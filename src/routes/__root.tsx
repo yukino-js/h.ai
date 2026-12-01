@@ -6,7 +6,13 @@ import {
 } from "@tanstack/react-router";
 import { RootProvider } from "fumadocs-ui/provider/tanstack";
 import { lazy } from "react";
-import { publicPath, siteName } from "../lib/site";
+import {
+  publicPath,
+  siteDescription,
+  siteLanguage,
+  siteLocale,
+  siteName,
+} from "../lib/site";
 import appCss from "../styles/app.css?url";
 
 const SearchDialog = lazy(() => import("../components/search"));
@@ -45,6 +51,22 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: siteName },
+      { name: "description", content: siteDescription },
+      { property: "og:description", content: siteDescription },
+      { property: "og:type", content: "website" },
+      { property: "og:site_name", content: siteName },
+      { property: "og:locale", content: siteLocale },
+      { name: "twitter:card", content: "summary" },
+      {
+        name: "theme-color",
+        media: "(prefers-color-scheme: light)",
+        content: "#f5f5f5",
+      },
+      {
+        name: "theme-color",
+        media: "(prefers-color-scheme: dark)",
+        content: "#121212",
+      },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -56,7 +78,7 @@ export const Route = createRootRoute({
 
 function RootDocument() {
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    <html lang={siteLanguage} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

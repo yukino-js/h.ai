@@ -31,18 +31,21 @@ export const Route = createFileRoute("/$")({
       url: page.url,
     };
   },
-  head: ({ loaderData }) =>
-    loaderData
-      ? {
-          meta: [
-            { title: `${loaderData.title} | ${siteName}` },
-            { name: "description", content: loaderData.description },
-          ],
-          links: [
-            { rel: "canonical", href: canonicalUrl(`${loaderData.url}/`) },
-          ],
-        }
-      : {},
+  head: ({ loaderData }) => {
+    if (!loaderData) return {};
+    const title = `${loaderData.title} | ${siteName}`;
+    const url = canonicalUrl(`${loaderData.url}/`);
+    return {
+      meta: [
+        { title },
+        { name: "description", content: loaderData.description },
+        { property: "og:title", content: title },
+        { property: "og:url", content: url },
+        { property: "og:description", content: loaderData.description },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
   component: DocumentPage,
 });
 

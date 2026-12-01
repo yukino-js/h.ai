@@ -10,8 +10,19 @@ const markdown = llms(source, {
 });
 
 export async function staticPaths() {
+  const pages = source.getPages();
+  if (pages.length === 0) {
+    throw new Error(
+      'No documentation pages found. Check `defineDocs({ dir: "docs" })` in src/lib/source.ts.',
+    );
+  }
+
+  const pagePaths = new Set(
+    pages.map((page) => `${page.url.replace(/\/$/, "")}/`),
+  );
+
   return {
-    pages: ["/", ...source.getPages().map((page) => `${page.url}/`)],
+    pages: ["/", ...pagePaths],
     files: ["/search.json", ...(await markdown.files())],
   };
 }

@@ -15,6 +15,9 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: siteName },
       { name: "description", content: siteDescription },
+      { property: "og:title", content: siteName },
+      { property: "og:url", content: canonicalUrl("/") },
+      { property: "og:description", content: siteDescription },
     ],
     links: [{ rel: "canonical", href: canonicalUrl("/") }],
   }),

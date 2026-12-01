@@ -4,7 +4,7 @@ import { defineDocs } from "fumadocs-mdx/macro";
 import { z } from "zod";
 
 const docs = defineDocs({
-  dir: "content",
+  dir: "docs",
   docs: {
     async: true,
     lastModified: true,
