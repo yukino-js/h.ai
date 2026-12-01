@@ -1,0 +1,23 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+:root {
+  --color-fd-primary: #0052d9;
+  --color-fd-primary-foreground: #fff;
+}
+
+.dark {
+  --color-fd-primary: #9cb7ff;
+  --color-fd-primary-foreground: #101830;
+}
+
+.mermaid-diagram svg {
+  display: block;
+  margin-inline: auto;
+  height: auto;
+}
+
+.home-index h1 {
+  text-wrap: balance;
+}

@@ -1,0 +1,69 @@
+{
+  "name": "h.ai",
+  "version": "0.0.0",
+  "private": true,
+  "description": "2026 autumn --- Best wishes",
+  "keywords": [
+    "2026",
+    "autumn"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "author": "https://github.com/yukino-js",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --fix --cache --quiet .",
+    "format": "prettier -w ./ --experimental-cli",
+    "git:config": "git config user.name hangtiancheng && git config user.email '161043261@qq.com'",
+    "git:commit": "git add -A && git commit -m \"feat: Introduce new features\"",
+    "git:push": "pnpm git:commit && git push origin main",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{json,jsonc,js,cjs,mjs,jsx,ts,cts,mts,tsx,html,vue,css,scss,md,mdx}": [
+      "sh -c 'pnpm format'"
+    ]
+  },
+  "dependencies": {
+    "@tanstack/react-router": "1.170.46",
+    "@tanstack/react-start": "1.169.5",
+    "fumadocs-core": "16.19.8",
+    "fumadocs-mdx": "15.6.4",
+    "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.8",
+    "lucide-react": "^1.71.0",
+    "mermaid": "^12.0.0",
+    "next-themes": "^0.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/mdast": "^4.0.4",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "eslint": "^10.15.0",
+    "globals": "^17.14.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.1",
+    "prettier": "^3.10.1",
+    "remark-directive": "^4.0.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.72.2",
+    "unified": "^11.0.5",
+    "unist-util-visit": "^5.2.0",
+    "vite": "^8.3.8",
+    "zod": "^4.0.0"
+  },
+  "packageManager": "pnpm@12.10.1",
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

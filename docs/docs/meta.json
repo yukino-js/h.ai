@@ -1,0 +1,27 @@
+{
+  "title": "工作文档",
+  "root": true,
+  "pages": [
+    "index",
+    "---工作实践---",
+    "tiktok",
+    "ieg",
+    "docker",
+    "k8s",
+    "agent-sandbox",
+    "---协议与方案调研---",
+    "a2ui",
+    "mcp-app",
+    "---Coding Agent 调研---",
+    "claude-code",
+    "pi",
+    "---AI 框架与平台调研---",
+    "langchain",
+    "langgraph",
+    "---项目---",
+    "yukino",
+    "yukino-dev-agent",
+    "yukino-ecomm-agent",
+    "..."
+  ]
+}

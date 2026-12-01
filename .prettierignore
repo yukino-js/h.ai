@@ -1,0 +1,5 @@
+pnpm-lock.yaml
+**/pnpm-lock.yaml
+.source/
+dist/
+src/routeTree.gen.ts
