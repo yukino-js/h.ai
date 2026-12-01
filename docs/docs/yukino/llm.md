@@ -2,12 +2,12 @@
 title: "LLM"
 description: "LLM 接入层 (src/llm/): 把对话历史翻译成 Anthropic / OpenAI Responses / OpenAI Chat Completions 三种协议的 API 请求, 把 SSE 流统一映射成 StreamEvent; 覆盖思考强度映射, token 计费与 prompt cache 打点, 消息构建与配对修复, 错误分类重试, 模型发现与 ConversationManager"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "7771be8c6707e93439be0dc6b53824da2a193649"
+local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/llm`、`src/conversation`、`src/config`、`src/mcp`）在 `7771be8c670` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/llm`、`src/conversation`、`src/config`、`src/mcp`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

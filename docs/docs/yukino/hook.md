@@ -2,12 +2,12 @@
 title: "Hook"
 description: "Hook: 在生命周期事件上挂载自动化动作 (事件/条件/动作三要素) — 写文件后自动 format、危险命令执行前拦截、会话开始时注入项目约定; 配置只来自 `~/.yukino/config.yaml` 顶层 hooks 数组"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "7771be8c6707e93439be0dc6b53824da2a193649"
+local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/hooks`、`src/config`、`src/agent`、`src/remote`、`src/ui`）在 `7771be8c670` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/hooks`、`src/config`、`src/agent`、`src/remote`、`src/ui`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

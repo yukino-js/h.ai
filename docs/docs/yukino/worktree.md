@@ -2,12 +2,12 @@
 title: "Worktree: git worktree 隔离子系统"
 description: "worktree 子系统: 用 git worktree 给每个并发工作单元一份独立检出, 覆盖路径与分支格式、创建与 HEAD 读取、创建后准备、进入/退出、变更检测与删除安全闸, 以及运行时所有权登记"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "7771be8c6707e93439be0dc6b53824da2a193649"
+local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/worktree/`、`src/permissions/`、`src/tools/enter-worktree.ts`、`src/tools/exit-worktree.ts`）在 `7771be8c670` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/worktree/`、`src/permissions/`、`src/tools/enter-worktree.ts`、`src/tools/exit-worktree.ts`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

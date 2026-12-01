@@ -1,13 +1,13 @@
 ---
 title: "Remote 模式: Express + 同端口 WebSocket 桥的浏览器 Agent 服务"
-description: "Remote 模式把 Yukino 变成本地 Web 服务: Express HTTP 与同端口 WebSocket 桥把终端 Agent 循环暴露给浏览器 React 前端; 覆盖 127.0.0.1:18888 默认地址, token + 同源 WS 接入控制, 18 种入站 / 44 种出站消息协议, 请求生命周期与心跳, 前端组件与离线队列, 优雅关闭"
+description: "Remote 模式把 Yukino 变成本地 Web 服务: Express HTTP 与同端口 WebSocket 桥把终端 Agent 循环暴露给浏览器 React 前端; 覆盖 127.0.0.1:18888 默认地址, token + 同源 WS 接入控制, 18 种入站 / 47 种出站消息协议, 请求生命周期与心跳, 前端组件与离线队列, 优雅关闭"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "7771be8c6707e93439be0dc6b53824da2a193649"
+local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `7771be8c670` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 :::
 
@@ -50,7 +50,7 @@ yukino --remote 0                # OS 分配端口, 实际地址打印到 stderr
 
 ### 1.2 WS 接入控制
 
-来源: `src/websocket-security.ts`（`authorizeWebSocketRequest`）。
+来源: `src/remote/websocket-security.ts`（`authorizeWebSocketRequest`）。
 
 - 每个 `RemoteServer` 实例构造时生成一次性访问 token: `randomBytes(32)` 编码为 base64url; 升级请求必须在 `?token=` 查询参数里携带, 用 `timingSafeEqual` 做时序安全比较（长度先比对再比较内容）, 不匹配返回 401。
 - 升级路径必须是 `/ws`（否则 404）; `Origin` 头存在时必须与 `Host` 同源且协议为 `http:`, 防浏览器跨站 WebSocket 劫持, 违反返回 403; 不带 Origin 的非浏览器客户端不受此限。
@@ -82,11 +82,11 @@ HTTP 层**没有任何账号体系**, 暴露到公网必须自己套反向代理
 
 ## 三、WebSocket 协议
 
-JSON 帧 `{ type, data }`。服务端先按宽松的 `WsInboundSchema`（`{ type: string, data: unknown }`）解析整帧, 再逐类型用对应 zod schema 校验 data, 畸形消息记警告后丢弃; 前端侧 schema 在 `src/remote/browser/src/types.ts`, 是一个 `z.discriminatedUnion("type", ...)` 严格校验整帧, 不认识的帧直接丢弃。
+JSON 帧为 `{ type, data }`。双向 schema 定义在 `src/remote/protocol.ts`，按 `type` 区分消息。服务端 JSON 解码后用 `ClientMessageSchema.safeParse()` 校验，失败时记警告并丢弃。浏览器用共享的 `isServerMessage()` 校验服务端帧。
 
 ### 3.1 client → server（18 种）
 
-来源: `src/remote/browser/src/types.ts` 的 `ClientMessage` 联合类型; 服务端分发在 `src/remote/server.ts` 的 `handleWsMessage` switch。
+`ClientMessageSchema` 定义客户端帧，`src/remote/server.ts` 的 `handleWsMessage` 负责分发。
 
 | type                   | 用途                                    |
 | ---------------------- | --------------------------------------- |
@@ -109,11 +109,11 @@ JSON 帧 `{ type, data }`。服务端先按宽松的 `WsInboundSchema`（`{ type
 | cancel                 | 中断当前 agent loop                     |
 | ping                   | 心跳, 回 pong                           |
 
-### 3.2 server → client（44 种）
+### 3.2 server → client（47 种）
 
-来源: `src/remote/browser/src/types.ts` 的 `ServerMessageSchema`（44 个 `z.literal` 分支）。
+`src/remote/protocol.ts` 的 `ServerMessageSchema` 定义 47 个消息类型。
 
-- **连接与会话**: connected（session/cwd/streaming）、commands（slash 命令列表）、status（model/provider/permissionMode/thinkingLevel/thinkingLevels/sandboxEnabled/sandboxAutoAllow/contextWindow 快照）、session_list、clear、command_done、run_state（streaming）、pong、system（系统消息, 可带 markdown 标记）。
+- **连接与会话**: connected（session/cwd/streaming）、commands（slash 命令列表）、status（model/provider/permissionMode/thinkingLevel/thinkingLevels/sandboxEnabled/sandboxAutoAllow/contextWindow 快照）、session_list、runtime_status（运行时状态）、session_tree（会话树）、input_prefill（填入输入框）、clear、command_done、run_state（streaming）、pong、system（系统消息, 可带 markdown 标记）。
 - **历史回放**: replay_user、replay_assistant。
 - **流式输出**: stream_text、stream_end、thinking_text。
 - **工具**: tool_use（toolId/toolName/args）、tool_result（output/isError/elapsed/mcpApp）、tool_output（增量输出）。

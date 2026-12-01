@@ -5,7 +5,7 @@ description: "Kafka 架构与存储模型、ISR 与 Leader 选举、Producer 幂
 
 :::note[版本基线]
 
-Kafka 行为以 **4.x** 为准; 涉及 KRaft、Log Compaction 与 <u>exactly-once</u> 的结论均按该基线表述. 参数默认值核对 Apache Kafka 4.x 官方配置参考（官方文档）, 实例化结论需以本机 broker 配置实测为准. 联合架构章节中涉及的 ClickHouse Kafka Engine 行为以 ClickHouse 25.x 为准.
+Kafka 的 KRaft、日志清理、幂等生产与事务示例以 **Kafka 4.x** 为基线。配置核对以 Apache Kafka 4.0 参考为起点，各组件的实际值以目标版本的 broker、producer 和 consumer 配置为准。联合架构里的 ClickHouse Kafka Engine 采用 ClickHouse 25.x 口径。[Apache Kafka 4.0 配置参考](https://kafka.apache.org/40/configuration/)
 
 :::
 

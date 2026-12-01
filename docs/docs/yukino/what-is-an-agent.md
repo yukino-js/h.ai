@@ -2,12 +2,12 @@
 title: "What is an Agent: 概念拆解与 Yukino 的形态"
 description: "agent 的概念拆解与 Yukino 的形态: provider 配置与三协议客户端、核心循环、五层架构、四种运行模式、内置工具分组, 以及 plan 文件、任务清单、持久目标三类一等公民制品"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "7771be8c6707e93439be0dc6b53824da2a193649"
+local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `7771be8c670` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 :::
 
@@ -35,7 +35,7 @@ agent 是 LLM 在循环中根据环境反馈自主使用工具的系统。拆开
 
 ## 二、Yukino 的形态
 
-Yukino 是一个基于终端的 AI coding agent: 以 npm 包 `@yukino.js/yukino`（`0.0.20`）发布, 只有一个 bin 入口 `yukino`（`package.json` 的 `bin` 指向 `dist/main.js`, 由 `src/cli.ts` 构建）, `engines` 要求 Node >= 20。它连接可配置的 LLM provider, 用 React `19.2.7` + Ink `^7.1.1` 渲染终端 UI, 在单个面板里提供流式输出、工具执行反馈、权限对话框和 slash 命令; 除了交互式使用, 还支持脚本化、远程浏览器、agent 互通等宿主形态。
+Yukino 是一个基于终端的 AI coding agent: 以 npm 包 `@yukino.js/yukino`（本检出为 `0.0.24`）发布, 只有一个 bin 入口 `yukino`（`package.json` 的 `bin` 指向 `dist/main.js`, 由 `src/cli.ts` 构建）, `engines.node` 声明 `^22.19.0 || >=23.5.0`。它连接可配置的 LLM provider, 用 React `19.2.7` + Ink `^7.1.1` 渲染终端 UI, 在单个面板里提供流式输出、工具执行反馈、权限对话框和 slash 命令; 除了交互式使用, 还支持脚本化、远程浏览器、agent 互通等宿主形态。
 
 ### 2.1 provider 配置与三协议客户端
 

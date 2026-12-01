@@ -23,12 +23,12 @@ flowchart TB
 ```
 
 > 定位: 本篇是 Docker 的完整面试知识体系, 每个知识点 = 一句话回答 (先背这个) + 追问展开 (应对深挖)。
-> 环境现状: 本机已装 Docker Engine 29.8.2 与 kubectl v1.36.1, cgroup v2, 无集群 context, 如需实操可启动 Docker Desktop 并开启其内置 Kubernetes。
+> 构建示例依赖 Docker Engine 与 BuildKit。运行示例前可用 `docker version` 核对客户端和服务端，用 `docker buildx version` 核对构建插件。[Docker 镜像构建实践](https://docs.docker.com/build/building/best-practices/)
 > 串联: Kubernetes 知识体系见 [k8s](./k8s.md); 把 Docker 与 Kubernetes 串起来做 JSError 自动修复的实战见 [agent-sandbox](./agent-sandbox.md)。
 
 :::note[版本基线]
 
-Docker 知识体系按当前稳定版本撰写: Docker Engine 29.x (Engine API 与 containerd shim 链路), cgroup v2 为现代发行版默认; Docker Compose v2 是 Go 实现的 CLI 插件。容器运行时链路 `dockerd → containerd → containerd-shim-runc-v2 → runc` 按 OCI image-spec / runtime-spec / distribution-spec 口径撰写, 与 Kubernetes 1.24 移除 dockershim 后经 CRI 直连 containerd/CRI-O 的现状对齐。供应链与运行时安全部分涉及的 Harbor、trivy/grype、cosign、syft 及 gVisor/Kata/Firecracker 均按当前主流版本口径, 不钉具体版本号。
+Docker 知识体系以正文采用的版本基线撰写: Docker Engine 29.x (Engine API 与 containerd shim 链路), cgroup v2 为现代发行版默认; Docker Compose v2 是 Go 实现的 CLI 插件。容器运行时链路 `dockerd → containerd → containerd-shim-runc-v2 → runc` 按 OCI image-spec / runtime-spec / distribution-spec 口径撰写, 与 Kubernetes 1.24 移除 dockershim 后经 CRI 直连 containerd/CRI-O 的现状对齐。供应链与运行时安全部分涉及的 Harbor、trivy/grype、cosign、syft 及 gVisor/Kata/Firecracker 均按当前主流版本口径, 不钉具体版本号。
 
 :::
 

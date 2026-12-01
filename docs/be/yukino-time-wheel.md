@@ -2,12 +2,12 @@
 title: "time_wheel: 进程内时间轮与跨实例 Redis 延迟队列"
 description: "解析 components/time_wheel: 槽位+圈数 O(1) 调度、单 goroutine 事件循环、zset 与索引哈希、三段 Lua 原子弹出、16 worker HTTP 回调与边界"
 local_path: "$HOME/github/yukino.go/components/time_wheel"
-local_commit: "91712867080bdab9d4b5cf37b2690db3eb253459"
+local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go/components/time_wheel` 在 `91712867080` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go/components/time_wheel` 在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

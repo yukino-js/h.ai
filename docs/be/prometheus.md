@@ -5,7 +5,7 @@ description: "Prometheus 的拉模型与架构、指标模型、PromQL、服务�
 
 :::note[版本基线]
 
-文中默认值与行为以 **Prometheus 3.x** 与 Grafana 当前主版本为准; 参数默认值核对对应官方配置文档（官方文档）, 实例化结论需以本机配置与指标实测为准.
+Prometheus 部分以 **3.x** 为基线。抓取间隔、规则求值间隔和目标发现以部署配置为准，Grafana 告警的查询与通知配置按对应产品文档核对。[Prometheus 配置参考](https://prometheus.io/docs/prometheus/latest/configuration/configuration/) · [Grafana Alerting](https://grafana.com/docs/grafana/latest/alerting/)
 
 :::
 

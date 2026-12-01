@@ -5,7 +5,7 @@ description: "gRPC 的调用分层、HTTP/2 关键能力、Protobuf 编码、四
 
 :::note[版本基线]
 
-gRPC 行为以当前主版本为准（HTTP/2 + Protobuf）; 状态码以 17 个标准 code 为准, 参数默认值核对对应官方文档（官方文档）, 实例化结论需以本机配置实测为准.
+协议部分基于 gRPC over HTTP/2 与 Protobuf。状态码使用 gRPC 定义的 17 个标准值，连接、keepalive 和重试设置以具体语言实现的配置为准。[gRPC 状态码参考](https://grpc.io/docs/guides/status-codes/)
 
 :::
 

@@ -2,12 +2,12 @@
 title: "raft: 从零实现的共识核心与单节点 KV 示例"
 description: "解析 components/raft: 四态选举、预投票、日志复制与 Match Next、成员变更 pendingConf、ReadIndex、Ready/Advance 驱动模型及传输层置空的示例边界"
 local_path: "$HOME/github/yukino.go/components/raft"
-local_commit: "91712867080bdab9d4b5cf37b2690db3eb253459"
+local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go/components/raft` 在 `91712867080` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go/components/raft` 在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

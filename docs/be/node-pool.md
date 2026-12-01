@@ -7,24 +7,24 @@ local_commit: "ee5db9ddb54ce3a142fde3500116b393d4f2f755"
 
 :::note[事实基线]
 
-本文依据 `$HOME/Downloads/node-pool` 在 `ee5db9ddb54` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/Downloads/node-pool` 在 `ee5db9ddb54` 的检出，`package.json` 声明 `generic-pool` 版本为 `3.9.0`。状态转移见 `lib/Pool.js` 与 `lib/PooledResource.js`。
 
 :::
 
 ```mermaid
 stateDiagram-v2
     [*] --> IDLE
-    IDLE --> VALIDATION: 借出前校验
+    IDLE --> ALLOCATED: 直接借出
+    IDLE --> VALIDATION: testOnBorrow
     VALIDATION --> ALLOCATED: 通过
     VALIDATION --> INVALID: 失败
-    ALLOCATED --> RETURNING: release
-    RETURNING --> IDLE: 归还入队
+    ALLOCATED --> IDLE: release 归还入队
     INVALID --> [*]
 ```
 
 :::tip[读图要点]
 
-五个状态来自 `PooledResourceStateEnum`; **Deferred** 把等待中的请求 Promise 化, 超时排队与<u>空闲驱逐</u>都围绕这套状态机展开, 理解它就能看懂借还两侧的竞态兜底。
+图中展示实际借还路径。`testOnBorrow` 默认关闭，开启后借出前先校验。归还由 `release()` 调用 `deallocate()`，资源直接回到 `IDLE`。
 
 :::
 

@@ -2,12 +2,12 @@
 title: "Yukino Code"
 description: "yukino 栏目: 终端 Coding Agent Yukino Code (npm 包 @yukino.js/yukino) 源码解析, 覆盖 ReAct 主循环与事件流、LLM 三协议接入、工具调用与 MCP、system prompt 与上下文压缩、权限/沙箱/Hook、AGENTS.md 与三层记忆、Skill 与 Slash Command、Subagent/Agent Team/Workflow/Worktree/Goal 多代理协作、TUI/Print/Remote/A2A 宿主形态, 以及遥测、任务跟踪与代码评审"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "7771be8c6707e93439be0dc6b53824da2a193649"
+local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `7771be8c670` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 
@@ -25,7 +25,7 @@ flowchart TB
   A --> I[TUI Print Remote A2A]
 ```
 
-yukino-code 仓库 `packages/yukino` (Yukino Code, npm 包 `@yukino.js/yukino`, Node >= 20) 的系统性源码笔记, 共 27 个页面 (含本落地页). CLI 用 React 19 + Ink 7 渲染单窗格终端界面, 通过可配置的 LLM Provider 驱动「模型到工具再回到模型」的自治循环; 全部文档以该仓库源码为唯一事实依据. 总览篇见 [what-is-an-agent](./what-is-an-agent.md) 与 [yukino-code](./yukino-code.md), 其余页面按子系统拆分, 顺序与侧边栏一致.
+yukino-code 仓库 `packages/yukino` (Yukino Code, npm 包 `@yukino.js/yukino`, Node `^22.19.0 || >=23.5.0`) 的系统性源码笔记, 共 27 个页面 (含本落地页). CLI 用 React 19 + Ink 7 渲染单窗格终端界面, 通过可配置的 LLM Provider 驱动「模型到工具再回到模型」的自治循环; 全部文档以该仓库源码为唯一事实依据. 总览篇见 [what-is-an-agent](./what-is-an-agent.md) 与 [yukino-code](./yukino-code.md), 其余页面按子系统拆分, 顺序与侧边栏一致.
 
 同一 monorepo 下的 `packages/app` 是基于 `@yukino.js/yukino` 的 Electron 桌面端 (Yukino Desktop, 包名 `@yukino.js/app`), 复用同一套 runtime 与 `~/.yukino/config.yaml`; `packages/mcp` 是官方 MCP 工具集, 见 [yukino-mcp](../../fe/yukino-mcp.md). 本栏目只解析 `packages/yukino` 这个 TypeScript 终端形态.
 
@@ -44,8 +44,8 @@ yukino-code 仓库 `packages/yukino` (Yukino Code, npm 包 `@yukino.js/yukino`, 
 | [permission](./permission.md)                     | 权限系统: 对每次工具调用回答 allow / ask / deny, 多层短路判定 — plan 守卫, 显式规则, 协调工具, 安全命令白名单, shell 结构分析, 路径沙箱, OS 沙箱自动放行, 模式矩阵; 覆盖规则文件语法与裁决优先级, remember scope 持久化与人在回路审批                                                                                                      |
 | [print-mode](./print-mode.md)                     | Print 模式 (-p): 非交互一次性执行, 自组装完整运行时并消费 agent.run() 事件流; 覆盖旗标解析, slash command 特判, 与交互模式的差异 (bypassPermissions, 无 hook/skill), 工具集装配, text / stream-json 输出, 退出码与清理, SyntheticOutput 结构化交付                                                                                         |
 | [react-and-agent-loop](./react-and-agent-loop.md) | ReAct 范式与 Agent 主循环: Agent.run() 是 AsyncGenerator<AgentEvent>, 每轮经 abort / 预算检查, reminder 注入, 上下文压缩, LLM 流消费, 错误自愈, max_tokens 恢复与分批工具执行; 覆盖退出条件, Steering, partitionToolCalls 与 StreamingExecutor, Plan Mode 约束                                                                             |
-| [remote](./remote.md)                             | Remote 模式: Express + 同端口 WebSocket 桥把 Yukino 变成本地 Web 服务, 浏览器 React 前端对齐终端 UI 功能; 覆盖 127.0.0.1:18888 默认地址, token + 同源 WS 接入控制, 18 种入站 / 44 种出站消息协议, 请求生命周期与心跳, 前端组件与离线队列, 优雅关闭                                                                                         |
-| [sandbox](./sandbox.md)                           | OS 级沙箱: Bash 命令放进 macOS seatbelt / Linux bubblewrap 隔离执行, 文件系统写入收敛到允许目录, 网络可整体关闭; 覆盖 sandbox 配置与 /sandbox 切换, Sandbox 接口, SBPL profile 生成与注入防护, bwrap 挂载顺序, BashTool 集成, worktree 联动与 auto_allow 免确认                                                                            |
+| [remote](./remote.md)                             | Remote 模式: Express + 同端口 WebSocket 桥把 Yukino 变成本地 Web 服务, 浏览器 React 前端对齐终端 UI 功能; 覆盖 127.0.0.1:18888 默认地址, token + 同源 WS 接入控制, 18 种入站 / 47 种出站消息协议, 请求生命周期与心跳, 前端组件与离线队列, 优雅关闭                                                                                         |
+| [sandbox](./sandbox.md)                           | OS 级沙箱: Bash 命令放进 macOS seatbelt / Linux bubblewrap 隔离执行, 文件系统写入收敛到允许目录, 网络可整体关闭; 覆盖 sandbox 配置与 /sandbox 切换, Sandbox 接口, RuntimeSandbox 策略映射, 每命令独立 worker 与 BashTool 集成, worktree 联动与 auto_allow 免确认                                                                           |
 | [skills](./skills.md)                             | Skill: 写给 AI 的 SOP (SKILL.md + YAML frontmatter), inline / fork 两种执行模式; 覆盖三层目录扫描与优先级, 渐进式披露两阶段加载, LoadSkill / InstallSkill 工具, $ARGUMENTS 替换, 热加载三层机制, 自动注册为 Slash Command 与目录型 skill 资产                                                                                              |
 | [slash-command](./slash-command.md)               | Slash Command: / 输入在进入 agent loop 前被拦截, 解析, 匹配注册表并按类型 (local / local_ui / prompt / skill_fork) 分派; 覆盖注册顺序与优先级, 内置命令清单, 用户自定义命令与参数替换, 命名 workflow, skill 命令, 输入补全与使用频率追踪, 各前端宿主差异                                                                                   |
 | [subagent](./subagent.md)                         | Yukino 的委派子系统: Agent 工具把有界子任务交给独立的 agent loop 执行, 覆盖参数与校验、角色定义、fork 上下文继承、五层工具过滤、后台异步任务, 以及 teammate 的多团队选择语义                                                                                                                                                               |

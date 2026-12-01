@@ -2,12 +2,12 @@
 title: "yukino_skiplist 源码解析"
 description: "libs/yukino_skiplist 的并发有序 map：泛型跳表节点与层级布局、descend 搜索路径、Insert/Set 语义差异、iter.Seq2 快照迭代、转义安全的行式 Dump/Load 与 RWMutex 并发模型"
 local_path: "$HOME/github/yukino.go/libs/yukino_skiplist"
-local_commit: "91712867080bdab9d4b5cf37b2690db3eb253459"
+local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go/libs/yukino_skiplist` 在 `91712867080` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go/libs/yukino_skiplist` 在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

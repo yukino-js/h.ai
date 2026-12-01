@@ -17,7 +17,7 @@ flowchart TB
   F --> I[yukino-ecomm-agent]
 ```
 
-本部分收录工作期间的技术复盘、开源项目调研与项目源码解析, 按主题分为五个部分, 直属页面共 12 个 (含本落地页), 三个项目专栏另含 40 个页面.
+本栏目收录工程复盘、协议和框架调研，以及三个项目的源码专栏。工程复盘在篇首注明工作记录、源码和设计示例各自的依据。
 
 ## 工作实践
 
@@ -36,7 +36,7 @@ flowchart TB
 
 ## Coding Agent 调研
 
-- [claude-code](./claude-code.md): 一个终端 AI 编码助手的工程实现剖析. Bun 代码分割构建、流式 Agent 循环与工具并发调度、核心白名单加延迟发现的工具系统, 以及把异构模型协议收敛到 Anthropic 内部格式的流适配器模式.
+- [claude-code](./claude-code.md): 第三方 Claude Code 兼容实现的源码解析。Bun 代码分割构建、流式 Agent 循环与工具并发调度、核心白名单加延迟发现的工具系统, 以及把异构模型协议收敛到 Anthropic 内部格式的流适配器模式.
 - [pi](./pi.md): Pi Agent Harness. 极简内核与扩展机制的边界、entry 树会话模型、TypeScript SDK 的进程内嵌入、durable 运行时的持久化不变量与执行环境抽象、pi-env 的远程执行协议、chord 应用组合运行时与遥测落库、codemode 的沙箱化脚本执行、统一 provider 面与容器化、五种接口形态与 TUI 渲染工程.
 
 ## AI 框架与平台调研
@@ -50,4 +50,4 @@ flowchart TB
 
 - [yukino](./yukino/index.md): 终端 Coding Agent Yukino Code (`@yukino.js/yukino`) 的引擎源码解析, 共 27 个页面 (含落地页). 覆盖 ReAct 主循环与事件流、LLM 三协议接入、工具调用与 MCP、system prompt 与上下文压缩、权限/沙箱/Hook、AGENTS.md 与三层记忆、Skill 与 Slash Command、Subagent/Agent Team/Workflow/Worktree/Goal 多代理协作、TUI/Print/Remote/A2A 宿主形态, 以及遥测、任务跟踪与代码评审.
 - [yukino-dev-agent](./yukino-dev-agent/index.md): Next.js 16 + AI SDK 全栈 AI 应用, 文档栏目共 4 篇 (含落地页). OnCall 值班助手与 DevFlow 工程副驾双产品面: Milvus 混合检索 RAG、ReAct 与 Plan-Execute-Replan 编排、A2UI 交互界面、MCP 工具体系、Langfuse/Prometheus 可观测性.
-- [yukino-ecomm-agent](./yukino-ecomm-agent/index.md): 电商客服 Agent (Yukino Select), 共 9 个页面 (含落地页). Hono + LangGraph 服务端与 Lit 控制台的总体组织、会话上下文分层、LLM 接入与表设计、MCP 工具、RAG 检索、图编排 workflow、HTTP API、可观测性与数据飞轮.
+- [yukino-ecomm-agent](./yukino-ecomm-agent/index.md): 电商客服 Agent (Yukino Ecomm), 共 9 个页面 (含落地页). Hono + LangGraph 服务端与 Lit 控制台的总体组织、会话上下文分层、LLM 接入与表设计、MCP 工具、RAG 检索、图编排 workflow、HTTP API、可观测性与数据飞轮.

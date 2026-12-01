@@ -2,12 +2,12 @@
 title: "Pi Agent Harness: 极简内核、树形会话与 durable 运行时"
 description: "拆解 Pi 的设计与实现: 极简内核与扩展机制的边界、entry 树会话模型、TypeScript SDK 的进程内嵌入、durable 运行时的持久化不变量与执行环境抽象、pi-env 的远程执行协议、chord 应用组合运行时与遥测落库、codemode 的沙箱化脚本执行、统一 provider 面与容器化、五种接口形态与 TUI 渲染工程"
 local_path: "$HOME/Downloads/pi"
-local_commit: "c11a73bfba1310dc4075ad836254ea87003f409b"
+local_commit: "9171697c0d3ec3cf0ec1b30442763dad474061d2"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/Downloads/pi` 在 `c11a73bfba1` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/Downloads/pi` 在 `9171697c0d3` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 
@@ -410,6 +410,8 @@ TUI 文档给出的集成点建议也是分层的: 优先用扩展上下文里�
 官方 AI 网关 Radius 作为一等 provider: 登录后其模型像其他 provider 一样出现在模型列表, 认证用网关目录并缓存刷新过的模型元数据以支持离线启动; 登录成功还会提议把网关的 MCP server 写进全局 MCP 配置, 形如 `{ url: RADIUS_MCP_URL, auth: { provider: providerId } }`, 以同一份登录取代 MCP 的 OAuth 登录。
 
 ### 8.3 MCP
+
+编辑 `mcp.json` 时可加入 `"$schema": "https://pi.dev/schemas/mcp.schema.json"`，启用编辑器校验与补全。Schema 随仓库发布于 `packages/coding-agent/schemas/mcp.schema.json`，对应定义在 `packages/coding-agent/src/core/mcp-config-schema.ts`。
 
 MCP 客户端是独立包 (pi-mcp): 传输无关的客户端核心、stdio 与 Streamable HTTP 传输 (SSE 传输被明确拒绝)、内存测试传输与 OAuth 子集, 不依赖官方 MCP SDK。coding-agent 里的 MCP 支持是可替换内置扩展, 也可以用 `registerMcpServer()` 编程注册。
 

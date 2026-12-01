@@ -2,12 +2,12 @@
 title: "yukino cloud_storage 源码解析"
 description: "apps/cloud_storage 把一个异步日志系统与两层云存储服务拼成三个守护进程：storaged 的 low/deep 分层上传与 Range 下载、storage-agent 的目录扫描去重上传、logbackupd 的 RPC 远程备份，以及 configs 三份 JSON 如何装配全局组件"
 local_path: "$HOME/github/yukino.go/apps/cloud_storage"
-local_commit: "91712867080bdab9d4b5cf37b2690db3eb253459"
+local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go/apps/cloud_storage` 在 `91712867080` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go/apps/cloud_storage` 在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

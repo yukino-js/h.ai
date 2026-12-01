@@ -1,11 +1,13 @@
 ---
 title: "TikTok Android 性能采集与数据链路: 双运行时抓栈与插桩到前端长列表"
 description: "以 TikTok Android (React Native + Java/Kotlin + 小程序容器) 为场景: JVM 系与 JS 侧性能数据的统一采集, 插桩与抓栈的底层原理、实现方式与坑点复盘, CPU profiling 火焰图分析, Kafka 至少一次语义与端到端不丢、消息去重与幂等写、消费顺序性、积压定位, 数据库与 MQ 一致性 (本地消息表), Hive/ClickHouse/MySQL/Redis 的链路分工与 ClickHouse 选型优化, RPC 与 BFF 分层, 以及不定高虚拟滚动的实现与取舍"
+local_path: "$HOME/github/r/src/data/default-resume.json"
+local_commit: "318495acf72c9463d82e264f13018a280eb0dd58"
 ---
 
-:::note[版本基线]
+:::note[事实基线]
 
-本文为移动端性能监控与数据链路的工程实践总结, 不绑定单一代码仓库。文中声明的技术栈: 客户端为 Android (Java/Kotlin/ART、React Native + Hermes、小程序容器 V8/JavaScriptCore); 后端为 Go + Kitex (Thrift RPC), BFF 为 Nest.js, 前端为 React; 数据链路按 Kafka 4.x、ClickHouse 25.x 口径撰写, 离线数仓为 Hive, 关系库 MySQL, 缓存 Redis。文中的批量大小、超时阈值、采样频率等均为设计取值或示例, 落地时需按目标环境实测标定。
+工作实践的范围依据 `$HOME/github/r/src/data/default-resume.json` 在 `318495acf72` 的 TikTok Performance 条目。条目记录了插桩与抓栈、Kafka 数据链路、ClickHouse 查询优化和不定高虚拟滚动。正文中的实现细节包含复盘与设计示例。文中声明的技术栈: 客户端为 Android (Java/Kotlin/ART、React Native + Hermes、小程序容器 V8/JavaScriptCore); 后端为 Go + Kitex (Thrift RPC), BFF 为 Nest.js, 前端为 React; 数据链路按 Kafka 4.x、ClickHouse 25.x 口径撰写, 离线数仓为 Hive, 关系库 MySQL, 缓存 Redis。文中的批量大小、超时阈值、采样频率等均为设计取值或示例, 落地时需按目标环境实测标定。
 
 :::
 

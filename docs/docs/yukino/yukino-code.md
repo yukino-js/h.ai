@@ -2,12 +2,12 @@
 title: "Yukino 源码解析: 终端 Coding Agent 的子系统机制"
 description: "按 Agent 主循环与事件流、Provider 适配与重试、工具系统与 MCP 延迟加载、上下文压缩与恢复、检查点与 fork、长期记忆、subagents 与团队、coordinator 与持久 goal、权限、Hooks 与沙箱、运行模式与遥测等子系统, 深入论述 Yukino Code 内置核的实现思路与设计取舍, 并以三十一问的设计问答篇补充边界与取舍"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "7771be8c6707e93439be0dc6b53824da2a193649"
+local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `7771be8c670` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 
@@ -376,7 +376,7 @@ Coordinator 模式把 leader 的工具面收窄为纯编排白名单: Workflow�
 
 ### 9.5 OS 沙箱与安全边界
 
-OS 沙箱在 macOS 用 Seatbelt (sandbox-exec)、Linux 用 bubblewrap, 其他平台返回 null 不可用; 配置是允许写目录、拒绝写目录 (拒绝优先) 与是否放行网络。接缝统一收敛到一个配置函数 (configureBashSandbox): 给 Bash 工具装上沙箱与沙箱配置, 并同步权限检查器的 sandboxEnabled 与 sandboxAutoAllow 开关。沙箱开启时可让 Bash 命令免确认 (对应 9.2 第 9 层), 但复合命令仍逐段查规则。沙箱声明为必需而平台不可用时按 fail closed 处理。
+OS 沙箱在 macOS 和 Linux 使用 `@anthropic-ai/sandbox-runtime`，由 `RuntimeSandbox` 为每条命令启动独立 worker。其他平台的 `createSandbox()` 返回 null。 配置是允许写目录、拒绝写目录 (拒绝优先) 与是否放行网络。接缝统一收敛到一个配置函数 (configureBashSandbox): 给 Bash 工具装上沙箱与沙箱配置, 并同步权限检查器的 sandboxEnabled 与 sandboxAutoAllow 开关。沙箱开启时可让 Bash 命令免确认 (对应 9.2 第 9 层), 但复合命令仍逐段查规则。沙箱声明为必需而平台不可用时按 fail closed 处理。
 
 其余安全边界包括:
 

@@ -2,12 +2,12 @@
 title: "Yukino Dev Agent"
 description: "OnCall 视角入门: 技术栈与双档模型、RAG 建库与在线问答、Milvus 混合检索流程、ReAct 对话 Agent、Plan-Execute-Replan 运维 Agent 与报告护栏、Tool/MCP、A2UI、知识库管理与自监控"
 local_path: "$HOME/github/yukino-dev-agent"
-local_commit: "537f207ec1d491d5f8a7664ee9cf103f28e5376a"
+local_commit: "7bfb2dd5abc35874ad2b2f9fb1302e08e9a2f3c3"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-dev-agent`（子路径 `app/`、`lib/ai/`、`components/`）在 `537f207ec1d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-dev-agent`（子路径 `app/`、`lib/ai/`、`components/`）在 `7bfb2dd5abc` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

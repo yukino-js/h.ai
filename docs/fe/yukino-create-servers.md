@@ -2,12 +2,12 @@
 title: Yukino create-servers：三协议并发监听与全有或全无的启动事务
 description: 基于 yukino.js 1afcb40eef9 的 packages/create-servers 源码解析，梳理 createServers 的监听器配置合并、TLS/SNI 预准备、AggregateError 回滚与 Promise/callback 双接口
 local_path: "$HOME/github/yukino.js/packages/create-servers"
-local_commit: "1afcb40eef9656adaae1d033c13cb02cb5194ab5"
+local_commit: "3ccfebe83fac95f154d24dbd751846781f0f54fd"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.js/packages/create-servers` 在 `1afcb40eef9` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.js/packages/create-servers` 在 `3ccfebe83fa` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

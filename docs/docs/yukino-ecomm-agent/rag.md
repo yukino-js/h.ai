@@ -2,12 +2,12 @@
 title: "RAG"
 description: "RAG 检索: Markdown 文档切割 (标题分节 / 表格按行 / 句子级 overlap)、embedding 策略、关系库与向量库双写状态位、可选 Milvus 与进程内 BM25/稠密检索, 以及召回 → RRF 粗排 → rerank 精排管线与置信度闸"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "a31e2f791e23c28b679482196a000b3703f13df0"
+local_commit: "0bb9d707e4608455a79f3d4e91ce3d17c315c102"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/kb/`、`server/data/kb/`）在 `a31e2f791e2` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/kb/`、`server/data/kb/`）在 `0bb9d707e46` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

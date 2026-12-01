@@ -2,12 +2,12 @@
 title: "Yukino Codegen: 从自然语言需求到可运行 Web 应用"
 description: "AI 全栈代码生成平台的技术解析: 服务端用 Yukino 编码 Agent 在真实磁盘上迭代产出 Vite 工程, 再在 OS 沙箱内完成依赖安装与生产构建, 以能力 URL 形式的静态预览发布 dist, 经 WebSocket 事件溯源与预览桥闭合生成/运行/修复回路"
 local_path: "$HOME/github/yukino-codegen"
-local_commit: "97f3ab06dbe222ed076baa378edc048b8a6c072c"
+local_commit: "ff75bf8fb1190edaae1bf76a623eb543fc17ac47"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-codegen` 在 `97f3ab06dbe` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-codegen` 在 `ff75bf8fb11` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 
@@ -311,7 +311,7 @@ Agent 实时协议走 `GET /app/:appId/agent/ws`(WebSocket 升级)。连接按�
 
 ### 5.2 SandboxSession: OS 沙箱与缩减环境
 
-构建命令不直接跑在宿主上: `SandboxSession` 经 Yukino 引擎的 `Sandbox.createSandbox()` 创建沙箱(Linux bubblewrap、macOS seatbelt), 沙箱不可用(未装 bubblewrap 或用户命名空间未开启)时**直接抛错而不执行任何命令**——失败关闭。命令准备时只放行对工作目录与 scratch 目录的写入, 允许网络, cwd 为工作目录。
+`SandboxSession` 通过 Yukino SDK 的 `Sandbox.createSandbox()` 创建受限执行环境，并调用 `available()` 检查运行时依赖。检查失败会抛错，命令不会启动。工作目录与 scratch 目录加入可写路径，网络保持开启，cwd 为工作目录。[Yukino 沙箱实现](../docs/yukino/sandbox.md)
 
 两个细节值得单独说明:
 
@@ -402,7 +402,7 @@ Agent 实时协议走 `GET /app/:appId/agent/ws`(WebSocket 升级)。连接按�
 
 ### 7.1 生成代码的执行隔离
 
-生成代码**从不在服务器进程内执行**, 但会在服务器主机上执行: 依赖安装与生产构建跑在 Yukino OS 沙箱(Linux bubblewrap / macOS seatbelt)包裹的子进程里(见 5.2), 写路径被限制在工作目录与 scratch 目录, 环境变量被白名单化, 网络放行。需要清醒认识的是, OS 沙箱是写路径限制而非虚拟机或完整的多租户隔离边界——托管不可信项目时应以专用 OS 账户或容器运行服务。浏览器侧不执行任何生成代码: 预览只是独立监听器服务的静态 `dist` 产物, iframe 还带 `sandbox` 属性。服务器侧对生成物的其余"执行"只有 git 命令(快照/回滚)与用户 shell, 且都在受控的工作目录内。
+生成代码**从不在服务器进程内执行**, 但会在服务器主机上执行: 依赖安装与生产构建跑在 Yukino OS 沙箱(Linux bubblewrap / macOS seatbelt)包裹的子进程里(见 5.2), 写路径被限制在工作目录与 scratch 目录, 环境变量被白名单化, 网络放行。需要清醒认识的是, OS 沙箱是写路径限制而非虚拟机或完整的多租户隔离边界——托管不可信项目时应以专用 OS 账户或容器运行服务。浏览器从独立预览监听器加载 `dist` 里的页面与脚本，由预览 iframe 的 `sandbox` 属性约束页面能力。服务器侧对生成物的其余"执行"只有 git 命令(快照/回滚)与用户 shell, 且都在受控的工作目录内。
 
 ### 7.2 密钥与凭据
 

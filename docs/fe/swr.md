@@ -5,7 +5,7 @@ description: "从 RFC 5861 的 stale-while-revalidate / stale-if-error 缓存扩
 
 :::note[版本基线]
 
-HTTP 缓存指令按 **RFC 9111** (缓存基线) 与 **RFC 5861** (`stale-while-revalidate` / `stale-if-error` 扩展) 口径描述; 前端数据模式对照 **TanStack Query v5**; Vercel `swr` npm 包按当前 **2.x** 口径描述, 其 API 名称与默认值以官方文档 (https://swr.vercel.app/docs/getting-started、/docs/advanced/cache、/docs/mutation、/docs/api) 本次抓取结果为准. 浏览器私有缓存对两条指令的实现差异已在文内标注, 不把实验行为写成通用保证; 与资源优先级调度的交叉点见 [fetchpriority](./fetchpriority.md).
+HTTP 部分以 RFC 9111 的缓存模型和 RFC 5861 定义的扩展指令为准。应用数据部分使用 Vercel SWR 2.x 与 TanStack Query v5 的 API。[RFC 9111](https://www.rfc-editor.org/info/rfc9111/) · [RFC 5861](https://www.rfc-editor.org/info/rfc5861/) · [SWR API 参考](https://swr.vercel.app/docs/api)
 
 :::
 

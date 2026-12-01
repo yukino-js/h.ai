@@ -2,12 +2,12 @@
 title: "A2UI 声明式 UI 协议"
 description: "A2UI 声明式 UI 协议的机制与工程实现: 消息信封与 Catalog 契约、数据绑定与事件回传语义、basic/MCP/VegaChart 三份官方 catalog、多语言 SDK 与渲染器能力面、A2A 集成, 以及仓库内示例链路。"
 local_path: "$HOME/Downloads/a2ui"
-local_commit: "a23b19c4f2102695c506adb7d1ded1f5f81a7688"
+local_commit: "0b51a173f1535e74cfd3887206d02318ca59ffd0"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/Downloads/a2ui` 在 `a23b19c4f21` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/Downloads/a2ui` 在 `0b51a173f15` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

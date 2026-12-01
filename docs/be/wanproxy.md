@@ -2,12 +2,12 @@
 title: "WANProxy 技术笔记"
 description: "WANProxy Go 移植工作区: XCodec 2048 字节段滚动哈希去重、HELLO/FRAME/ASK/LEARN/ADVANCE/EOS 管道协议会话、XCDFS 磁盘缓存、SSH-2 传输、TCP/UDP/SOCKS/SSH 代理中继与字节计数器, 纯 JSON 配置与 Draft 2020-12 JSON Schema 校验、合法/非法夹具, 以及 server 演示服务端、A/B 实验编排与 React 仪表盘的实现机制"
 local_path: "$HOME/github/wanproxy"
-local_commit: "f85247287850b3072698830b42e0a28a931f2d82"
+local_commit: "351bffaa90b3cd01808e0ef05cfaa89120059991"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/wanproxy` 在 `f8524728785` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/wanproxy` 在 `351bffaa90b` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

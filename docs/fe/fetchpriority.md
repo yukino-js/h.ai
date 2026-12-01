@@ -5,7 +5,7 @@ description: "fetchpriority 属性与 fetch() 的 priority 选项: 浏览器默�
 
 :::note[版本基线]
 
-本文按当前 HTML 规范口径描述 Priority Hints (`fetchpriority` 属性与 `fetch()` 的 `priority` 选项), 引擎支持版本以 MDN / Baseline 公开数据为准; 文中 Chrome 资源优先级分层、HTTP/2 与 HTTP/3 流权重映射 (RFC 9218) 与 Baseline 时间线均为公开资料口径, 不把实验行为写成通用保证. 与本文交叉的 HTTP 缓存层 SWR 指令与前端数据获取模式见 [swr](./swr.md).
+HTML 元素的 `fetchpriority` 与 `fetch()` 的 `priority` 由两份标准分别定义。优先级提示如何映射到浏览器调度与网络传输，取决于浏览器和连接，实现与测量在正文分开说明。[HTML 优先级属性](https://html.spec.whatwg.org/multipage/urls-and-fetching.html#fetch-priority-attributes) · [Fetch RequestInit](https://fetch.spec.whatwg.org/#dom-requestinit-priority)
 
 :::
 

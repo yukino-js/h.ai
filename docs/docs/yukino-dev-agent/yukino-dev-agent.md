@@ -2,12 +2,12 @@
 title: "Yukino Dev Agent 技术笔记"
 description: "Next.js 16 App Router + Vercel AI SDK 的 OnCall/DevFlow 双产品面应用: Milvus 混合检索 RAG、ReAct 与 SSE 流式 Plan-Execute-Replan 编排、A2UI 交互界面、多源告警聚合、MCP 工具体系、Langfuse 可观测性与 Prometheus 指标桥"
 local_path: "$HOME/github/yukino-dev-agent"
-local_commit: "537f207ec1d491d5f8a7664ee9cf103f28e5376a"
+local_commit: "7bfb2dd5abc35874ad2b2f9fb1302e08e9a2f3c3"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-dev-agent`（子路径 `app/`、`lib/`、`components/`、`hooks/`）在 `537f207ec1d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-dev-agent`（子路径 `app/`、`lib/`、`components/`、`hooks/`）在 `7bfb2dd5abc` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

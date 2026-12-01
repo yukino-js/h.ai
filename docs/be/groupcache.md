@@ -5,7 +5,7 @@ description: "groupcache 的缓存组与请求路径、一致性哈希、singlef
 
 :::note[版本基线]
 
-groupcache 不是独立部署的服务, 本文按其当前 Go 生态版本的源码行为口径表述; 文中的常量与概率（`rand.Intn(10) == 0` 的 1/10 概率、`hotBytes > mainBytes/8` 的驱逐切换）均来自其实现, 具体参数需以所用版本的源码为准.
+本文分析 Go 的 `golang/groupcache`。peer 命中后以约 1/10 概率写入 hot cache，容量超限后从 main cache 或 hot cache 驱逐最旧一项，选择由两者的字节数决定。[上游 groupcache.go](https://github.com/golang/groupcache/blob/master/groupcache.go)
 
 :::
 

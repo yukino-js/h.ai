@@ -2,12 +2,12 @@
 title: "LangGraph.js: Pregel 超步引擎、通道状态模型与检查点持久化"
 description: "从 monorepo 包分层讲到 StateGraph 到 Pregel 的超步执行循环、channels 与 reducers 的状态更新语义、节点间状态与上下文传递、上下文压缩与 Store 长期记忆、checkpointer 持久化与恢复、interrupt/resume 人机协同与严格恢复、流式输出模式与 SDK/前端集成"
 local_path: "$HOME/Downloads/langgraphjs"
-local_commit: "61aad39ef67051aa04cacd57b75a60538c5fd72d"
+local_commit: "00de0558c1be115f565583614a64887a7100f080"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/Downloads/langgraphjs` 在 `61aad39ef67` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/Downloads/langgraphjs` 在 `00de0558c1b` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 
@@ -310,6 +310,12 @@ Store 与 cache 分别以 `AsyncBatchedStore`/`AsyncBatchedCache` 包装后注�
 ### 6.3 MemorySaver 与生产后端
 
 `MemorySaver` (`libs/checkpoint/src/memory.ts`) 是进程内 Map 实现, 开发调试用。它做了两层原型污染防御: `POLLUTION_KEYS` (`__proto__`、`constructor`、`prototype`) 显式拦截, 内部容器用 `Object.create(null)`; `WRITES_IDX_MAP` 维护写入序号以支持幂等 put。生产选择见 1.3 的后端表: SQLite 适合单机, Postgres/Redis/MongoDB 适合服务化部署, Redis 后端额外提供 TTL 与 shallow 模式。
+
+### 6.4 PostgresSaver 的检查点裁剪
+
+`libs/checkpoint-postgres/src/index.ts` 提供 `prune(threadIds, { strategy })`。默认 `keep_latest` 按线程开启 `REPEATABLE READ` 事务，保留最新检查点所需的数据。该策略拒绝使用 `DeltaChannel` 的线程，因为它们的当前值可能依赖更早的增量。批量调用先检查所有目标，随后逐线程提交。处理中途遇到并发冲突时，已提交的线程保持裁剪结果，调用可以重试。
+
+`delete` 在同一事务内删除指定线程的检查点相关记录，包括使用 `DeltaChannel` 的线程。
 
 ## 七、线程、快照与时间旅行
 

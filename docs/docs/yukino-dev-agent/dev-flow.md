@@ -2,12 +2,12 @@
 title: "DevFlow"
 description: "DevFlow 视角入门: GitHub 同步与调度、确定性优先的分析 Agent、ActionDraft 安全草稿、每仓 RAG 与答案门禁、对话 Agent 韧性与记忆系统、多 Agent workflow、代码工作区/代码图/知识图"
 local_path: "$HOME/github/yukino-dev-agent"
-local_commit: "537f207ec1d491d5f8a7664ee9cf103f28e5376a"
+local_commit: "7bfb2dd5abc35874ad2b2f9fb1302e08e9a2f3c3"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-dev-agent`（子路径 `app/dev-flow/`、`app/api/dev-flow/`、`lib/dev-flow/`）在 `537f207ec1d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-dev-agent`（子路径 `app/dev-flow/`、`app/api/dev-flow/`、`lib/dev-flow/`）在 `7bfb2dd5abc` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

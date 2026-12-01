@@ -2,12 +2,12 @@
 title: "lit-jsx: 把自动 JSX 调用翻译成 Lit 模板的运行时"
 description: "解析 packages/lit-jsx: jsx/jsxs/jsxDEV 到 createElement 的转换链、标签注册表、spread 与 selectValue 指令、事件名映射与类型层"
 local_path: "$HOME/github/yukino.js/packages/lit-jsx"
-local_commit: "1afcb40eef9656adaae1d033c13cb02cb5194ab5"
+local_commit: "3ccfebe83fac95f154d24dbd751846781f0f54fd"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.js/packages/lit-jsx` 在 `1afcb40eef9` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.js/packages/lit-jsx` 在 `3ccfebe83fa` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

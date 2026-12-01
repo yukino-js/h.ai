@@ -2,12 +2,12 @@
 title: "AGENTS.md and Memory"
 description: "AGENTS.md 与三层记忆: 工作记忆 (上下文窗口本身)、持久化到磁盘的长期记忆 (用户/项目级指令文件 AGENTS.md、JSONL 会话日志加文件快照, 支撑恢复会话与检查点回退), 以及 Agent 在对话中自动积累经验的自动记忆"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "7771be8c6707e93439be0dc6b53824da2a193649"
+local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/memory`、`src/session`、`src/file-history`、`src/storage`、`src/config`）在 `7771be8c670` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/memory`、`src/session`、`src/file-history`、`src/storage`、`src/config`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 :::
 
@@ -306,7 +306,7 @@ frontmatter 支持 `name`、`description`、`type` 三个字段, 嵌套的 `meta
 
 ```md
 - [no-type-assertions](no-type-assertions.md) — 禁止使用 any、非空断言、@ts-ignore 和 as 类型断言
-- [validate-runtime-data-with-zod](../../../memory/validate-runtime-data-with-zod.md) — 运行时数据用 Zod 校验
+- [validate-runtime-data-with-zod](validate-runtime-data-with-zod.md) — 运行时数据用 Zod 校验
 ```
 
 索引有 200 行 (MAX_ENTRYPOINT_LINES) 或 25KB (MAX_ENTRYPOINT_BYTES = 25000) 的上限 (先到为准, 超过截断); 内容没变化时跳过写入, 写入在文件锁内用临时文件 + rename 原子完成

@@ -2,12 +2,12 @@
 title: "tcc: 日志先行的 Try/Confirm/Cancel 事务管理器"
 description: "解析 components/tcc: TCCComponent/TXStore 契约、getStatus 超时推断、Try 并发落日志、8 worker 恢复循环、指数退避与 MySQL+redis_lock 参考实现"
 local_path: "$HOME/github/yukino.go/components/tcc"
-local_commit: "91712867080bdab9d4b5cf37b2690db3eb253459"
+local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go/components/tcc` 在 `91712867080` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go/components/tcc` 在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

@@ -2,12 +2,12 @@
 title: "lsm_tree: 从 WAL 到分级合并的本地存储引擎"
 description: "解析 components/lsm_tree: 变长整数 WAL 与撕裂恢复、跳表 memtable、块式 SSTable 与布隆过滤、二分索引、分级 compaction 与并发锁模型"
 local_path: "$HOME/github/yukino.go/components/lsm_tree"
-local_commit: "91712867080bdab9d4b5cf37b2690db3eb253459"
+local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go/components/lsm_tree` 在 `91712867080` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go/components/lsm_tree` 在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

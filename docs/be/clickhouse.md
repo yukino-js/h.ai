@@ -5,7 +5,7 @@ description: "ClickHouse 列式存储、MergeTree 家族、分布式架构、查
 
 :::note[版本基线]
 
-ClickHouse 行为以 **25.x** 为准; 参数默认值核对 ClickHouse 25.x 官方文档（官方文档）, 实例化结论需以本机 `system.settings` 实测为准. 需要留意的是 ClickHouse 当前最新稳定版已是 **26.10**: 26.x 移除了旧查询分析器逻辑、`system.metric_log` 默认改用 `bucketed` 模式、`arrayCount` 返回类型由 `UInt32` 改为 `UInt64`, 凡涉及这几项的默认值或返回值类型, 升级实例后应按目标版本复核.
+正文示例以 **ClickHouse 25.x** 为版本基线。查询当前实例的会话设置与默认值时，可从 `system.settings` 入手。MergeTree 表设置与会话设置有各自的配置入口。[ClickHouse 会话设置参考](https://clickhouse.com/docs/reference/settings/session-settings)
 
 :::
 

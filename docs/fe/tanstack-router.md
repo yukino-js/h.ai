@@ -5,7 +5,7 @@ description: "@tanstack/react-router 的官方调研页: route tree 与 file/cod
 
 :::note[版本基线]
 
-本文以官方文档 `tanstack.com/router/latest` 的**当前稳定版**为准, 信息来源为官方 Overview、Quick Start、File-Based Routing、Code-Based Routing 与 basic-file-based 示例页 (本次抓取核实). 官方 quick start 要求 React 18+ / react-dom 18+ (需 `createRoot`), 推荐 TypeScript 5.3+ 并声明支持最近 5 个 minor 版本; 文档以 `/latest` 路径发布, 概览页未标注具体版本号, 因此本文不写死版本数字. 文中 API 与代码均来自上述官方页面, 未核实的细节降级为定性描述. 本站是 h/docs 的补充, 通用 React 与通用 React Router 教程由 h 覆盖, 这里只聚焦 TanStack Router 自家特性与取舍.
+React 示例以 TanStack Router v1 为基线。本站的 `package.json` 固定 `@tanstack/react-router` 为 `1.170.46`，实际文件路由位于 `src/routes/`，路由实例在 `src/router.tsx` 创建。[TanStack Router 快速上手](https://tanstack.com/router/latest/docs/quick-start)
 
 :::
 

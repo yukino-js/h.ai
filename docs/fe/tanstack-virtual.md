@@ -5,7 +5,7 @@ description: "@tanstack/react-virtual 的官方调研页: Virtualizer 的核心�
 
 :::note[版本基线]
 
-本文以官方文档 `tanstack.com/virtual/latest` 的**当前稳定版**为准, 信息来源为官方 Introduction 页 (本次抓取核实). 文档以 `/latest` 路径发布, 概览页未标注具体版本号, 因此本文不写死版本数字. 文中代码块与 API 名称 (`useVirtualizer`、`count`、`getScrollElement`、`estimateSize`、`getVirtualItems`、`getTotalSize`) 均来自官方示例; 概览页未展开具体签名的能力 (如 overscan、动态测量、程序化滚动、window 级 virtualization) 仅作定性描述, 细节以官方文档为准. 本站是 h/docs 的补充, 通用 DOM/CSS 与 React 教程由 h 覆盖, 这里只聚焦 TanStack Virtual 自家特性与取舍.
+正文使用 TanStack Virtual v3 的 React 适配器。核心虚拟化选项与实例方法可在 Virtualizer API 参考中核对。[Virtualizer API](https://tanstack.com/virtual/latest/docs/api/virtualizer)
 
 :::
 
@@ -56,21 +56,13 @@ Virtualizer 的关键输出:
 
 使用方遍历 `getVirtualItems()`, 用 `index` 去数据源取真实内容, 用 `start`/`size` 做绝对定位. 这一步是把"虚拟项"映射回"业务数据"的接缝.
 
-### 2.4 概览页未展开的扩展能力 (定性)
+### 2.4 动态测量与程序化滚动
 
-官方概览把细节导向后续指南, 以下能力按概念列出, **不在本文给出具体签名**:
+- `overscan` 控制可视范围两端额外渲染的项数。值越大，快速滚动时预渲染的余量越大，需要挂载的 DOM 也越多。
+- 不定高项目先使用 `estimateSize`。行元素挂载时，设置 `data-index={virtualRow.index}` 与 `ref={virtualizer.measureElement}`，让虚拟器把测得尺寸对应到该行。
+- `virtualizer.scrollToIndex(index, { align: "start" })` 可把目标项对齐到视口起点。以页面窗口作为滚动容器时使用 React 适配器的 `useWindowVirtualizer`。
 
-- **overscan**: 在视口上下额外渲染若干项, 减少快速滚动时的空白闪烁, 代价是多渲染一些 DOM.
-- **动态测量**: 用真实元素尺寸替换 `estimateSize` 的估算值, 适合高度不固定的内容.
-- **程序化滚动**: 按索引跳到指定项 (常见于"回到顶部""定位到某条消息").
-- **window 级虚拟化**: 以窗口作为滚动容器而非某个 div.
-- **反向 feed**: 聊天/AI 流的反向滚动与锚定, 见官方 Chat 指南.
-
-:::warning[不编造签名]
-
-上述扩展能力确实存在于 TanStack Virtual 的文档体系中, 但本次抓取的 Introduction 页未给出其准确函数名与参数. 此处只做定性说明; 接入时请以官方文档对应章节为准, 不要照抄本文的定性描述去调用不存在的签名.
-
-:::
+[Virtualizer API](https://tanstack.com/virtual/latest/docs/api/virtualizer)
 
 ## 三、典型用法: 一万行列表
 

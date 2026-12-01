@@ -1,6 +1,8 @@
 ---
 title: "JSError 自动修复云沙箱实战: K8s Job + Docker Agent、浅克隆钉死 commit、LLM 循环补丁、Playwright 复现与提交 PR"
 description: "前端 JSError 自动修复的端到端方案: sourcemap/componentStack 富化与任务 payload、K8s Job + 一次性 Docker Agent 沙箱、浅克隆并钉死 commit、LLM 循环生成补丁、Playwright 回放复现、验证门禁与提交 MR, 含 yukino-codegen 进程级沙箱对照、安全围栏、弹性成本、观测指标与分阶段落地"
+local_path: "$HOME/github/yukino-codegen/server"
+local_commit: "ff75bf8fb1190edaae1bf76a623eb543fc17ac47"
 ---
 
 **主线一览**
@@ -20,9 +22,9 @@ flowchart TB
 > Agent 会执行任意代码 (clone、npm install、build、跑测试), **必须在隔离沙箱中运行**——这就是 K8s + Docker 的用武之地, 也是 [docker](./docker.md) / [k8s](./k8s.md) 两篇知识点的综合应用。
 > 数据侧交叉引用: 本方案的富化输入与复现素材来自前端监控体系, 对应 [前端监控与数据请求工程实践](./ieg.md) 的「故障现场还原」「JSError 上报的数据模型」「Sourcemap 反解、堆栈聚合与报警」及 CodeGraph 静态代码图谱相关章节。
 
-:::note[版本基线]
+:::note[事实基线]
 
-Docker/K8s 底层知识点按当前稳定版本口径 (Docker Engine 29.x、Kubernetes v1.36 线), 分别见 [docker](./docker.md) 与 [k8s](./k8s.md) 的版本基线。本篇沙箱实现对照本地仓库 `~/github/yukino-codegen/server` @ `329c8a0cf7670ee320a0298ffc25c7357a4439dd` 核验, 源码路径标注于对应小节; §8.0 的进程级沙箱对照另标注 `~/github/yukino-codegen/server` @ `da904a23`。沙箱镜像按 `node:24-bookworm-slim` 与 Playwright 1.47 口径, K8s Job + Docker Agent 部分为目标架构设计方案, 不是该仓库现有实现。
+现有单机实现见 §8.0，依据 `$HOME/github/yukino-codegen/server` 的 `ff75bf8fb11` 检出。§8.1 起描述 JSError 自动修复的 Kubernetes Job 方案，其中镜像、超时和资源配额是设计示例。[Kubernetes Job 控制器](https://kubernetes.io/docs/concepts/workloads/controllers/job/)
 
 :::
 
@@ -186,14 +188,14 @@ Docker/K8s 底层知识点按当前稳定版本口径 (Docker Engine 29.x、Kube
 
 #### 8.0 现有实现对照: yukino-codegen 的进程级沙箱
 
-目标架构 (§8.1 起) 是面向多租户不可信代码的容器化方案; 本地仓库 `~/github/yukino-codegen/server` @ `da904a23` 落地的是**单机进程级沙箱**, 二者隔离层级不同, 先把现有实现的事实核对清楚, 再看容器化要补哪些能力。
+Yukino Codegen 的现有实现为每个应用创建工作目录，通过 Yukino SDK 启动受限进程。构建和预览流程另见 [Yukino Codegen](../fe/yukino-codegen.md)。
 
 **隔离模型** (`server/src/workspace/sandbox-session.ts`):
 
 - 每个应用一个工作目录 (`workDir`) 加一个临时目录 (`scratchDir`, `mkdtemp`), 命令经 `@yukino.js/yukino` 的 `Sandbox` 原生沙箱准备: Linux 上是 bubblewrap + user namespaces, macOS 上是 seatbelt; 沙箱不可用 (`available()` 返回 false) 直接抛错, 命令不执行。
 - 子进程用 `spawn` 拉起, `detached: true`, 超时/取消时按进程组 `SIGKILL` 回收; 退出时再 reap 一次遗留后代, 避免僵尸进程。
 - 环境变量显式白名单 (`workspaceEnvironment`): 只保留 `PATH`、`LANG`、`TERM`、`HOME`、`TMPDIR`、`XDG_CACHE_HOME`、`npm_config_cache`、`npm_config_update_notifier`, **不继承后端进程的凭证环境**。
-- 写路径白名单: `allowWrite: [workDir, scratchDir]`, `denyWrite: []`, `networkEnabled: true`; 准备产物带 `cleanup` 回调, 命令结束后执行。
+- 写路径白名单: `allowWrite: [workDir, scratchDir]`, `denyWrite: []`, `networkEnabled: true`; 命令结束后调用可选的 `cleanup` 回调。当前 Yukino 运行时的清理由 [每命令 worker](./yukino/sandbox.md) 执行。
 
 **工作区生命周期** (`server/src/workspace/workspace-manager.ts`):
 

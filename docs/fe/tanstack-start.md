@@ -5,7 +5,7 @@ description: "@tanstack/react-start 的官方调研页: full-document SSR、stre
 
 :::note[版本基线]
 
-本文以官方文档 `tanstack.com/start/latest` 的**当前稳定版**为准: 官方 Overview 明确写明 "TanStack Start is stable", 并给出从 RC 升级的迁移指南; 文档以 `/latest` 路径发布且未在概览页标注具体版本号, 因此本文不写死版本数字. API 名称与代码示例来自本次抓取的官方 Overview 与 Server Functions 指南, 未核实的签名降级为定性描述. 本站是 h/docs 的补充, React Server Components、通用 SSR 教学由 h 覆盖, 这里只聚焦 TanStack Start 自家能力与取舍.
+React 示例以 TanStack Start v1 为基线。本站的 `package.json` 固定 `@tanstack/react-start` 为 `1.169.5`，构建与预渲染入口在 `vite.config.ts`。[TanStack Start 静态预渲染指南](https://tanstack.com/start/latest/docs/framework/react/guide/static-prerendering)
 
 :::
 
@@ -203,7 +203,13 @@ export const Route = createFileRoute("/users/$id")({
 - 依赖 RSC 生态的团队: 官方将其标为实验性, 需评估成熟度.
 - 已有成熟后端框架且只需前端路由: 引入全栈框架会重复后端职责.
 
-## 六、小结与交叉链接
+## 六、本站如何静态发布
+
+`pnpm build` 通过 `vite.config.ts` 调用 `src/lib/llms.server.ts` 的 `staticPaths()`。页面路径取自 Fumadocs 的 `source.getPages()`，文件路径包含 `search.json` 与 Markdown 导出。配置显式关闭 `autoStaticPathsDiscovery` 和 `crawlLinks`，路径清单由本地文档集合决定。
+
+构建产物写入 `dist/client/`。站点以 `/h.ai/` 为基础路径，GitHub Pages 提供页面 HTML 与静态导出文件。需要请求时执行的 Server Functions 则需要服务端运行环境。[TanStack Start 静态预渲染指南](https://tanstack.com/start/latest/docs/framework/react/guide/static-prerendering)
+
+## 七、小结与交叉链接
 
 TanStack Start 的本质是"Router + 全栈能力": 路由完全交给 Router, 自己补上 SSR/streaming、server functions、server routes 与中间件, 并把类型安全贯穿网络边界. 它不是数据缓存库——服务端状态仍由 [tanstack-query](./tanstack-query.md) 管理, 只是在 loader 与组件里和 server functions 协作.
 

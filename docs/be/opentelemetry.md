@@ -5,7 +5,7 @@ description: "OpenTelemetry 的信号与总体架构、Trace 数据模型与上�
 
 :::note[版本基线]
 
-文中默认值与行为以 **OpenTelemetry 1.x** 为准; 参数默认值核对对应官方文档（官方文档）, 实例化结论需以本机配置与指标实测为准.
+Trace、Metrics、Logs、传播与 OTLP 按 OpenTelemetry 规范说明。SDK、语义约定和 Collector 分别发布，部署时分别核对这些组件的版本及对应信号的稳定性。[OpenTelemetry 规范索引](https://opentelemetry.io/docs/specs/)
 
 :::
 

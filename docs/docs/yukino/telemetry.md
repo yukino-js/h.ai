@@ -2,12 +2,12 @@
 title: "Telemetry: 三后端遥测、观测点与隐私洗消"
 description: "遥测子系统: OpenTelemetry/Langfuse/Sentry 三后端的启用条件与装配、agent/LLM/tool 三层观测点与指标、隐私洗消规则, 以及生命周期与环境变量参考"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "7771be8c6707e93439be0dc6b53824da2a193649"
+local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `7771be8c670` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 :::
 
@@ -130,7 +130,7 @@ histogram 单位统一为 `ms`。属性维度: `protocol`（anthropic / openai /
 - **启动**: `initializeTelemetry()` 幂等（缓存同一个 Promise）; 装配成功后注册 `process.once("beforeExit")` 钩子兜底 flush。
 - **运行**: `setTelemetryMode()` 标记模式; 打点全部经由 `getTelemetryRuntime()` 拿当前运行时, 未初始化时是 noop。
 - **退出**: `shutdownTelemetry()` 幂等, 并行 shutdown 三路 provider 并 `sentry.close()`, 整体套 `withTimeout` 上限 2000ms（`SHUTDOWN_TIMEOUT_MS`）, 超时也要放行退出; 完成后运行时替换回 noop。`flushTelemetry()` 只 forceFlush 不关闭, 供 beforeExit 使用。
-- **崩溃**: `recover()` 安装的 uncaughtException / unhandledRejection 处理器先 `captureTelemetryError` 再 `shutdownTelemetry()`, flush 完成后 `process.exit(1)`（`src/recover.ts`）。
+- **崩溃**: `recover()` 安装的 uncaughtException / unhandledRejection 处理器先 `captureTelemetryError` 再 `shutdownTelemetry()`, flush 完成后 `process.exit(1)`（`src/bootstrap/recover.ts`）。
 - **remote 模式**: `installRemoteTelemetrySignalHandlers` 监听 SIGINT（退出码 130）与 SIGTERM（退出码 143）, 先跑 `onShutdown` 回调 —— 停服务器（关 WS/HTTP、杀后台 shell 与 teammate、断 MCP 子进程）并 `recordExit` 记录真实退出码 —— 再等遥测 shutdown, 最后 `process.exit`（`src/main.tsx`）。
 
 ### 6.1 取舍与适用边界

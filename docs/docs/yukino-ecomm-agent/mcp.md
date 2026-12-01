@@ -2,12 +2,12 @@
 title: "MCP 和 Skill"
 description: "MCP 和 Skill: 物流/售后两个演示 MCP 服务器 (Hono + 官方 SDK, 确定性 Mock)、主服务 mcp-client 接入与 registry 合并注册、formatResult 状态码翻译、执行引擎、写前人工确认与审计, 以及测试与验收"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "a31e2f791e23c28b679482196a000b3703f13df0"
+local_commit: "0bb9d707e4608455a79f3d4e91ce3d17c315c102"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/mcp-servers/`、`server/src/tools/`）在 `a31e2f791e2` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/mcp-servers/`、`server/src/tools/`）在 `0bb9d707e46` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

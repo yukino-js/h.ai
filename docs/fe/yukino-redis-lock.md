@@ -2,12 +2,12 @@
 title: "redis-lock: token 所有权与多数派租约的 TypeScript 实现"
 description: "解析 packages/redis-lock: RedisLock/RedLock、24 字节 token、RELEASE/RENEW Lua、ttl/3 看门狗、drift 折减、bounded 命令超时与 SET 迟到清理"
 local_path: "$HOME/github/yukino.js/packages/redis-lock"
-local_commit: "1afcb40eef9656adaae1d033c13cb02cb5194ab5"
+local_commit: "3ccfebe83fac95f154d24dbd751846781f0f54fd"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.js/packages/redis-lock` 在 `1afcb40eef9` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.js/packages/redis-lock` 在 `3ccfebe83fa` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

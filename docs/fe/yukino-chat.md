@@ -2,12 +2,12 @@
 title: "Yukino Chat: 自托管 IM 平台的实时后端与内嵌 Agent"
 description: "自托管即时通讯平台的技术拆解: Hono 服务端、WebSocket 消息枢纽与投递语义、WebRTC 信令、分块断点续传、Redis 缓存双实现降级、前后端分离的 Nginx 边缘部署与移动端适配, 以及为每个用户进程内嵌入的只读 Yukino coding agent 与它的 JSON-RPC 桥。"
 local_path: "$HOME/github/yukino-chat"
-local_commit: "5dc3c8d2584a87d8de62cad84382ff96d7e8fc96"
+local_commit: "a32582f28c7fecca518104e75b43b55949f6aab7"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-chat` 在 `5dc3c8d2584` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-chat` 在 `a32582f28c7` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 
@@ -317,7 +317,7 @@ Agent 管理器维护"用户到运行时"的懒创建映射, 每个用户的工�
 
 1. **工具白名单**。`handle.toolFilter` 只放行读类工具(ReadFile/Glob/Grep/WebFetch/ToolSearch/McpCall/LoadSkill/AskUserQuestion/SyntheticOutput, 以及 TodoWrite/TaskOutput/Goal 这几个每会话内部状态工具), 外加全部 `mcp__*` MCP 工具——后者仍受权限 broker 把关。库虽把 EnterPlanMode/ExitPlanMode/TeamList/LSP 也归为读类, 但前两者会翻转权限模式、破坏"永远只读"的不变量, TeamList 在禁用团队编排(`enableCoordinatorMode: false`)下只能返回空表, LSP 在聊天宿主没有任何语言服务器接线, 故一并排除; 其余写/命令类工具(Bash、PowerShell、EditFile、WriteFile、worktree、团队、子代理派生等)从模型可见面与执行面同时消失。
 2. **路径圈禁**。Yukino 自身的权限层只对**写**做路径沙箱, 读是放行的; 因此 `containReadTools` 把 ReadFile/Glob/Grep 重新注册为带守卫的包装版: 路径参数按"展开 `~`、解析符号链接(逐层回溯到最近存在的祖先)、再判包含关系"归一化后必须落在本用户工作区内, Glob 的 pattern 还额外拒绝绝对路径与 `..` 段——否则直接返回"在工作区之外"的错误结果。没有这层, 一个 ReadFile 就能读到隔壁用户的工作区或宿主机的 `~/.yukino/config.yaml`。
-3. **网络与 fork 出口**。WebFetch 包装后先过一道本仓库自建的公网断言 `assertPublicHttpUrl`: 只允许 http/https、拒绝内嵌凭据, 对主机名做 DNS 解析后逐个地址用库的 `Utils.PublicHttp.isPublicIpAddress` 判定, 拒绝环回、私网、链路本地与保留段(Yukino 0.0.20 未导出该断言, 故自行拼装); fork 模式的技能子代理则通过 `FORK_DISALLOWED_TOOLS`(14 个写/命令工具)剥掉同一组能力, 并复用被包装的注册表、继承路径圈禁——委派不成为写的逃生舱。LoadSkill 工具本身也被替换为挂只读 fork host 的版本。
+3. **网络与 fork 出口**。WebFetch 包装后先过一道本仓库自建的公网断言 `assertPublicHttpUrl`: 只允许 http/https、拒绝内嵌凭据, 对主机名做 DNS 解析后逐个地址用库的 `Utils.PublicHttp.isPublicIpAddress` 判定, 拒绝环回、私网、链路本地与保留段（由 Chat 的 `server/src/agent/read-only-tools.ts` 负责）; fork 模式的技能子代理则通过 `FORK_DISALLOWED_TOOLS`(14 个写/命令工具)剥掉同一组能力, 并复用被包装的注册表、继承路径圈禁——委派不成为写的逃生舱。LoadSkill 工具本身也被替换为挂只读 fork host 的版本。
 
 再水化与持久化采用"数据库为唯一事实源"的策略, 但**不重置**对话: `createRemoteAgent` 已在会话头部注入了长期记忆提醒(项目指令加自动记忆), 重置会把它一并抹掉, 因此再水化只把数据库里的历史消息追加在后, 并过滤掉可再生的系统提醒包裹消息(`<system-reminder>...</system-reminder>`), 防止跨重启累积、同时让头部那条记忆提醒始终生效; 按 `activeSkills` 名单从磁盘当前内容重新内联执行技能, 让压缩后的上下文恢复仍带 SOP; 每回合结束把消息快照与激活技能名单一起写回数据库。
 

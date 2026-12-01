@@ -5,7 +5,7 @@ description: "@tanstack/react-form 的官方调研页: useForm、form.Field 的 
 
 :::note[版本基线]
 
-本文以官方文档 `tanstack.com/form/latest` 的**当前稳定版**为准, 信息来源为官方 Overview 页及其完整 React 示例 (本次抓取核实). 文档以 `/latest` 路径发布, 概览页未标注具体版本号, 因此本文不写死版本数字. 文中 API 与代码 (`useForm`、`form.Field`、`form.Subscribe`、`field.state`、`handleChange`/`handleBlur`、`validators`) 均来自官方示例; 概览页未展开的校验适配器与高级签名仅作定性描述, 细节以官方文档为准. 本站是 h/docs 的补充, 通用 React 受控表单教程由 h 覆盖, 这里只聚焦 TanStack Form 自家特性与取舍.
+示例按 TanStack Form v1 的 React API 编写。表单实例通过 `useForm` 创建，`form.Field` 绑定字段，`form.Subscribe` 订阅选定的表单状态。[TanStack Form 概览](https://tanstack.com/form/latest/docs/overview)
 
 :::
 

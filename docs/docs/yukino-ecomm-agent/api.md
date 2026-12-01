@@ -2,12 +2,12 @@
 title: "HTTP API 和管理台"
 description: "HTTP API 和管理台: API 服务拓扑与启动顺序、server/main.js 离线任务入口、统一错误约定, 对话 / 知识库 / 数据飞轮与评测 / 管理各端点的请求响应契约、job runner, 以及 Lit 前端控制台的路由与架构要点"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "a31e2f791e23c28b679482196a000b3703f13df0"
+local_commit: "0bb9d707e4608455a79f3d4e91ce3d17c315c102"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/api/`、`server/src/core/`、`client/`）在 `a31e2f791e2` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/api/`、`server/src/core/`、`client/`）在 `0bb9d707e46` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 
@@ -43,6 +43,12 @@ flowchart TD
     S6 --> S7[runtime.initGraph 建 checkpointer + 编译图]
     S7 --> S8[开始监听 127.0.0.1:8000]
 ```
+
+### 本地启动
+
+在仓库根目录执行 `pnpm install`，将 `server/.env.example` 复制为 `server/.env` 并填好 `DATABASE_URL` 与上游配置。首次启动前执行 `pnpm db:migrate`，它委托服务端执行 `prisma migrate deploy`。
+
+`pnpm server:dev` 启动 API 与两个演示 MCP 服务。另开终端执行 `pnpm client-dev` 启动 Vite，`/api` 默认代理到 `http://127.0.0.1:8000`。代理目标可通过 `BACKEND_URL` 修改，参见 `client/vite.config.ts`。生产构建后的 API 入口是 `pnpm -C server start:prod`。
 
 ### 任务入口 server/main.js
 
@@ -216,7 +222,7 @@ CSR-only SPA (`client/`): Lit + @yukino.js/lit-jsx (React 风格 JSX 编译成 l
 架构要点:
 
 - 所有组件继承 `LightElement` (`app/lib/light-element.ts`): `createRenderRoot()` 返回 `this`, 渲染到 light DOM, 全局 Tailwind 样式才能生效;
-- 页面组件继承 `DataLoaderElement<T>` (`app/lib/page-element.tsx`): `connectedCallback` 设置 `document.title` (统一前缀 "Yukino Select")、滚动到顶部, 首次 connect 自动调用 `load()`; `loading` / `loadError` / `data` 三个 `@state` 驱动三态 UI, `reload()` 支持手动刷新和 job 完成后的回调;
+- 页面组件继承 `DataLoaderElement<T>` (`app/lib/page-element.tsx`): `connectedCallback` 设置 `document.title` (统一前缀 "Yukino Ecomm")、滚动到顶部, 首次 connect 自动调用 `load()`; `loading` / `loadError` / `data` 三个 `@state` 驱动三态 UI, `reload()` 支持手动刷新和 job 完成后的回调;
 - 依赖查询串的页面从路由接收属性: `/review` 把 `location.search` 作为 `search` 属性传入, `search` 变化时自动重新加载, 页内切换 `?status=` 即切换队列视图;
 - `user_id` 来自 localStorage key `yukino_agent2_session_id`, 首次访问用 `crypto.randomUUID()` 生成;
 - API 客户端 `app/lib/api.ts`: 非 2xx 时从响应体提取 `detail` 作为错误消息 (与服务端统一错误约定对齐); SSE 解析在 `app/lib/sse.ts`: 按 `\n\n` 分帧、读 `data:` 行, `[DONE]` 结束, `event: error` 帧直接抛错;

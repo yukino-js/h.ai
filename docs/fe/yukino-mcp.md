@@ -2,12 +2,12 @@
 title: "Yukino 官方 MCP: 一个进程内的工具集合服务器"
 description: "把本地 RAG 文档检索、MCP Apps 交互式 UI、gh CLI 与 PostgreSQL/MySQL/ClickHouse/Redis/MongoDB/Prometheus/Grafana/MinIO/etcd/Milvus/Kafka 十一类数据后端收敛成 15 个 MCP 工具, 用 stdio 与无状态 Streamable HTTP 双传输对外暴露, 并以进程级单例承载向量索引与连接生命周期。"
 local_path: "$HOME/github/yukino-code/packages/mcp"
-local_commit: "7771be8c6707e93439be0dc6b53824da2a193649"
+local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/mcp` 在 `7771be8c670` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/mcp` 在 `19c91611569` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 
@@ -78,7 +78,7 @@ MCP(Model Context Protocol)让宿主(如 Yukino CLI)以统一协议发现并调�
         SQLite 向量索引 · 嵌入 Provider
 ```
 
-`main.ts` 是入口: 先选择传输(stdio 直接 `createServer()` + `StdioServerTransport`; HTTP 则 `startHttpServer(host, port)`), 连接/监听完成**之后**才 fire-and-forget 触发各模块的 `init()`。这个顺序是刻意的——传输先就绪, 工具立刻可被 `list`; 而真正的重活(打开索引、探测维度、后台同步文档)推迟到 init, 工具调用内部会 `await` 同一个 init Promise, 因此首个调用不会被大知识库拖到客户端超时。入口还在最前面依次 import `shared/quiet-sqlite-warning.js`(必须是第一个 import, 见下文)与 `dotenv/config`(加载 `.env`)。
+`main.ts` 是入口: 先选择传输(stdio 直接 `createServer()` + `StdioServerTransport`; HTTP 则 `startHttpServer(host, port)`), 连接/监听完成**之后**才 fire-and-forget 触发各模块的 `init()`。这个顺序是刻意的——传输先就绪, 工具立刻可被 `list`; 而真正的重活(打开索引、探测维度、后台同步文档)推迟到 init, 工具调用内部会 `await` 同一个 init Promise, 因此首个调用不会被大知识库拖到客户端超时。入口还在最前面依次 import `./shared/quiet-sqlite-warning.js`（对应源码 `src/shared/quiet-sqlite-warning.ts`，须先于 SQLite 初始化）与 `dotenv/config`(加载 `.env`)。
 
 ## 工具模块契约与注册
 

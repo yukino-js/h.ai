@@ -2,12 +2,12 @@
 title: "skiplist: 泛型有序映射与 Go 兼容文本持久化"
 description: "解析 packages/skiplist: SkipList 的层高/概率参数、compareOrdered 的 Go cmp.Compare 语义、分离快照迭代器与 dump/load 的转义格式和原子落盘"
 local_path: "$HOME/github/yukino.js/packages/skiplist"
-local_commit: "1afcb40eef9656adaae1d033c13cb02cb5194ab5"
+local_commit: "3ccfebe83fac95f154d24dbd751846781f0f54fd"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.js/packages/skiplist` 在 `1afcb40eef9` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.js/packages/skiplist` 在 `3ccfebe83fa` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

@@ -2,12 +2,12 @@
 title: "redis_lock: 用 token 所有权与多数派租约做跨进程互斥"
 description: "解析 components/redis_lock 的单锁与 RedLock: 24 字节 token、Lua 比较再执行、ttl/3 看门狗、50ms 阻塞轮询、多数派 leaseDrift 折减与租约边界"
 local_path: "$HOME/github/yukino.go/components/redis_lock"
-local_commit: "91712867080bdab9d4b5cf37b2690db3eb253459"
+local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go/components/redis_lock` 在 `91712867080` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go/components/redis_lock` 在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

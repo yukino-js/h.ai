@@ -2,12 +2,12 @@
 title: "Yukino-Chatbot: pnpm 全栈 LLM 聊天应用"
 description: "一个 pnpm workspace 组织的全栈 LLM 聊天应用: Koa 3 后端负责 JWT 会话、AI Provider 热切换、即时构建的 RAG 检索与 SSE 流式输出, React 19 前端以 Jotai 加 React Query 分层状态, 并把流式渲染的热路径移出 React。"
 local_path: "$HOME/github/yukino-chatbot"
-local_commit: "d3af2316b1e446ef8dcf6ba92f6be370d223d4e8"
+local_commit: "1d22aa42b800b86644ab53d02259e8ed741cf03b"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-chatbot` 在 `d3af2316b1e` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-chatbot` 在 `1d22aa42b80` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 

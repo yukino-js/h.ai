@@ -2,12 +2,12 @@
 title: "Yukino Ecomm Agent: 电商客服 Agent 的检索、编排、工具与持久化组织方式"
 description: "从 server 与 client 源码事实出发, 讲清客服 Agent 如何把 Hono HTTP 层、LangGraph 会话图、四策略检索与两道置信度门禁、可选 Milvus 向量路径、MCP 工具执行、分层记忆与上下文预算组织成一次可中断、可审计的对话"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "a31e2f791e23c28b679482196a000b3703f13df0"
+local_commit: "0bb9d707e4608455a79f3d4e91ce3d17c315c102"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/`、`client/`）在 `a31e2f791e2` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/`、`client/`）在 `0bb9d707e46` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 :::
 
@@ -25,7 +25,7 @@ flowchart TB
   C --> I[Postgres checkpointer]
 ```
 
-Yukino Ecomm Agent 是一个电商客服 (customer-service) Agent 的 Node.js/TypeScript 实现, 品牌为 Yukino Select, 客服人设名为 Yukino. 仓库是一个 pnpm workspace: `server/` 是 Hono + LangGraph 服务端, 把意图分类、知识库检索、ReAct 工具调用、工单与退款流程、低置信数据飞轮和运营后台放进同一个进程; `client/` 是一个 Lit 单页控制台. 各子系统另有专页展开: 图编排细节见 [workflow](./workflow.md), 检索细节见 [RAG](./rag.md), 工具与 MCP 见 [MCP 和 Skill](./mcp.md) 与 [LLM 接入、表设计与工具设计](./llm.md), 记忆与预算见 [会话上下文](./context.md), 端点清单见 [HTTP API 和管理台](./api.md), 评测与飞轮见 [可观测性和数据飞轮](./observable.md).
+Yukino Ecomm Agent 是一个电商客服 (customer-service) Agent 的 Node.js/TypeScript 实现, 控制台名为 Yukino Ecomm，客服人设名为 Yukino. 仓库是一个 pnpm workspace: `server/` 是 Hono + LangGraph 服务端, 把意图分类、知识库检索、ReAct 工具调用、工单与退款流程、低置信数据飞轮和运营后台放进同一个进程; `client/` 是一个 Lit 单页控制台. 各子系统另有专页展开: 图编排细节见 [workflow](./workflow.md), 检索细节见 [RAG](./rag.md), 工具与 MCP 见 [MCP 和 Skill](./mcp.md) 与 [LLM 接入、表设计与工具设计](./llm.md), 记忆与预算见 [会话上下文](./context.md), 端点清单见 [HTTP API 和管理台](./api.md), 评测与飞轮见 [可观测性和数据飞轮](./observable.md).
 
 本文讨论的不是逐文件走读, 而是这套系统为什么这样组织: 一次对话如何穿过 HTTP、图编排、检索、工具与持久化各层, 四策略检索与两道置信度门禁如何拦住无依据回答, Milvus 为什么是可选的第二条向量路径, 以及工具执行、分层记忆和上下文预算在什么场景下成立. 结论均以 server 与 client 的源码为准, 关键处给出仓库相对路径与符号名.
 

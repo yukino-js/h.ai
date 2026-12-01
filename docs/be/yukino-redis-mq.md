@@ -2,12 +2,12 @@
 title: "redis_mq: Redis Streams 之上的重试计数与死信策略"
 description: "解析 components/redis_mq: XADD 限长、消费组与 PEL、XAUTOCLAIM 遗弃回收、逐消息失败计数、死信先投递后确认与分段超时"
 local_path: "$HOME/github/yukino.go/components/redis_mq"
-local_commit: "91712867080bdab9d4b5cf37b2690db3eb253459"
+local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go/components/redis_mq` 在 `91712867080` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位 (目录名是下划线 `redis_mq`)。
+本文依据 `$HOME/github/yukino.go/components/redis_mq` 在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位 (目录名是下划线 `redis_mq`)。
 
 :::
 

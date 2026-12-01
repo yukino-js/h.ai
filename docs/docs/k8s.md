@@ -22,7 +22,7 @@ flowchart TB
 
 :::note[版本基线]
 
-Kubernetes 知识体系按当前稳定 minor (v1.36 线) 撰写: 原生 sidecar 1.33 GA、kube-proxy nftables 模式 1.33 GA、ReadWriteOncePod 1.27 GA、1.25 移除 PSP 后由 Pod Security Admission 承接、1.24 移除 dockershim 后 kubelet 经 CRI 直连 containerd/CRI-O。Ingress/Gateway API、HPA v2、EndpointSlice (1.21 起取代 Endpoints, 按 100 个端点分片) 与 CSI 均按当前稳定口径; 文中涉及的 ClickHouse 按 25.x、Kafka 按 4.x 口径。第四部分沙箱设计的目标架构见 [agent-sandbox](./agent-sandbox.md), 不是现有实现。
+Kubernetes 知识体系以 Kubernetes v1.36 为基线: 原生 sidecar 1.33 GA、kube-proxy nftables 模式 1.33 GA、ReadWriteOncePod 1.27 GA、1.25 移除 PSP 后由 Pod Security Admission 承接、1.24 移除 dockershim 后 kubelet 经 CRI 直连 containerd/CRI-O。Ingress/Gateway API、HPA v2、EndpointSlice (1.21 起取代 Endpoints, 按 100 个端点分片) 与 CSI 均按当前稳定口径; 文中涉及的 ClickHouse 按 25.x、Kafka 按 4.x 口径。沙箱设计的目标架构见 [agent-sandbox](./agent-sandbox.md)。
 
 :::
 
@@ -397,7 +397,9 @@ overlay (封包, 兼容任意底层网络) vs 路由 (不封包, 性能高但要
 | DNS 解析慢/超时              | ndots:5 放大 / conntrack UDP 竞态 / CoreDNS 过载         | Pod 内 `dig +trace`; 上 NodeLocal DNSCache                                              |
 | 发布期偶发 502               | 流量摘除与 SIGTERM 竞态 / 无 readiness / 无 preStop      | 见 §4 Pod 终止流程                                                                      |
 
-**万能三板斧**: `kubectl get pods -o wide` (定位 Pod 与节点) → `kubectl describe pod xxx` (看 Events) → `kubectl logs xxx [--previous]` (看应用输出); 再深入: `kubectl exec` 进容器验证、`kubectl debug` 注入工具、节点上 `crictl ps/logs` 看运行时层。
+镜像拉取失败时，先用 Pod Events 区分镜像不存在、仓库鉴权失败和网络超时。`imagePullPolicy` 的默认值在对象初次创建时确定，后续修改镜像标签不会重新推导该字段。需要固定镜像内容时可使用 digest。[Kubernetes 镜像与拉取策略](https://kubernetes.io/docs/concepts/containers/images/)
+
+**通用排障顺序** `kubectl get pods -o wide` (定位 Pod 与节点) → `kubectl describe pod xxx` (看 Events) → `kubectl logs xxx [--previous]` (看应用输出); 再深入: `kubectl exec` 进容器验证、`kubectl debug` 注入工具、节点上 `crictl ps/logs` 看运行时层。
 
 ### 20. kubectl 高频实操
 

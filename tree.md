@@ -42,7 +42,7 @@ docs
 │   ├── claude-code.md # local_path: $HOME/Downloads/claude-code
 │   ├── docker.md
 │   ├── k8s.md
-│   ├── agent-sandbox.md
+│   ├── agent-sandbox.md # local_path: $HOME/github/yukino-codegen/server
 │   ├── ieg.md # local_path: $HOME/github/r/src/data/default-resume.json
 │   ├── index.md
 │   ├── langchain.md # local_path: $HOME/Downloads/langchainjs

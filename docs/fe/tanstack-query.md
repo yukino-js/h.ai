@@ -5,7 +5,7 @@ description: "TanStack Query v5 的服务端状态缓存模型: queryKey 与确�
 
 :::note[版本基线]
 
-文中缓存与失效语义以 **TanStack Query v5** 为准: `staleTime` / `gcTime`、`isPending` 与 `useMutation` 回调均为 v5 现行 API.
+缓存、失效与示例以 **TanStack Query v5** 为基线。`staleTime` 控制数据新鲜度，`gcTime` 控制无活跃订阅后的缓存回收时间。[TanStack Query 默认行为](https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults)
 
 :::
 
