@@ -9,6 +9,8 @@ local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
 
 本文依据 `$HOME/github/yukino.go`（子路径 `libs/yukino_cache`）在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`group.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_cache/group.go)、[`group_test.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_cache/group_test.go)、[`register.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_cache/register.go)、[`store.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_cache/store.go)
+
 :::
 
 **主线一览**

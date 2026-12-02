@@ -9,6 +9,8 @@ local_commit: "87bcdc8cb626d214917f7485595169d1540db61d"
 
 协议与 SDK 以 `$HOME/Downloads/ext-app` 的 `87bcdc8cb62` 检出为准。该仓库的 `package.json` 声明 SDK 版本 `2.1.0`，`src/spec.types.ts` 声明协议版本 `2026-01-26`。扩展能力标识为 `io.modelcontextprotocol/ui`，UI 资源 MIME 为 `text/html;profile=mcp-app`。工程案例见 [Yukino MCP 的 create_app](../fe/yukino-mcp.md)，其依赖版本以项目的 lockfile 为准。
 
+最新源码入口见[`src/spec.types.ts`](https://github.com/modelcontextprotocol/ext-apps/blob/main/src/spec.types.ts)、[`src/app.ts`](https://github.com/modelcontextprotocol/ext-apps/blob/main/src/app.ts)、[`src/app-bridge.ts`](https://github.com/modelcontextprotocol/ext-apps/blob/main/src/app-bridge.ts)、[`src/app-bridge.test.ts`](https://github.com/modelcontextprotocol/ext-apps/blob/main/src/app-bridge.test.ts)
+
 :::
 
 **主线一览**

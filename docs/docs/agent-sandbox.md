@@ -26,6 +26,8 @@ flowchart TB
 
 现有单机实现见 §8.0，依据 `$HOME/github/yukino-codegen/server` 的 `ff75bf8fb11` 检出。§8.1 起描述 JSError 自动修复的 Kubernetes Job 方案，其中镜像、超时和资源配额是设计示例。[Kubernetes Job 控制器](https://kubernetes.io/docs/concepts/workloads/controllers/job/)
 
+最新源码入口见[`src/workspace/sandbox-session.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/workspace/sandbox-session.ts)、[`src/workspace/workspace-manager.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/workspace/workspace-manager.ts)、[`src/agent-runtime/command-dispatcher.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/agent-runtime/command-dispatcher.ts)
+
 :::
 
 ---

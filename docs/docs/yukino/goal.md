@@ -9,6 +9,8 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/goal`、`src/tools`、`src/agent`、`src/subagent`、`src/session`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/goal/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/goal/index.ts)、[`src/tools/goal.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/tools/goal.ts)、[`tests/goal.test.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/tests/goal.test.ts)
+
 :::
 
 持久目标 (Persistent Goal): 让 agent 跨轮次、跨用户消息地朝一个目标自动推进, 直到完成、受阻或预算耗尽

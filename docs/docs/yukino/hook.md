@@ -9,6 +9,8 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/hooks`、`src/config`、`src/agent`、`src/remote`、`src/ui`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/hooks/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/hooks/index.ts)、[`src/hooks/constants.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/hooks/constants.ts)、[`tests/hooks.test.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/tests/hooks.test.ts)
+
 :::
 
 **主线一览**

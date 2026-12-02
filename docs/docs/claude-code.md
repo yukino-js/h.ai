@@ -9,6 +9,8 @@ local_commit: "27589d0eb97c57c5c5e7bb066e35b4f2df925d01"
 
 本文分析本地检出 `$HOME/Downloads/claude-code` 在 `27589d0eb97` 的第三方兼容实现 [claude-code-best/claude-code](https://github.com/claude-code-best/claude-code)。构建、工具和 Provider 细节均以该仓库为准。Anthropic 产品的功能与安装方式见 [Claude Code 官方文档](https://code.claude.com/docs/en/overview)。
 
+最新源码入口见[`src/entrypoints/cli.tsx`](https://github.com/claude-code-best/claude-code/blob/main/src/entrypoints/cli.tsx)、[`src/QueryEngine.ts`](https://github.com/claude-code-best/claude-code/blob/main/src/QueryEngine.ts)、[`src/Tool.ts`](https://github.com/claude-code-best/claude-code/blob/main/src/Tool.ts)、[`scripts/post-build.ts`](https://github.com/claude-code-best/claude-code/blob/main/scripts/post-build.ts)
+
 :::
 
 **主线一览**

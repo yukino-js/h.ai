@@ -9,6 +9,8 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/telemetry/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/telemetry/index.ts)、[`src/main.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/main.tsx)、[`src/telemetry/providers.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/telemetry/providers.ts)
+
 :::
 
 遥测回答的问题: 每个 agent 会话消耗了多少 token? 哪些工具调用最慢? 首 token 延迟是多少? 哪些请求失败了、为什么失败?

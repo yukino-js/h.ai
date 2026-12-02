@@ -3,7 +3,7 @@ title: "前端"
 description: "前端栏目: fetchpriority 资源优先级调度、SWR 的两层含义与 Vercel SWR、TanStack Query/Router/Start/Virtual/Form 五库专题, 以及 Yukino 前端、Agent 与 JS 包源码解析"
 ---
 
-本栏目收录 Web 平台与 TanStack 专题、Yukino 应用以及独立 JavaScript 包的源码解析。[TanStack Start](./tanstack-start.md) 的站点实践小节记录了本知识库的静态构建和发布方式。
+前端专题可结合三段实现跟读：在 [Yukino Chatbot](./yukino-chatbot.md) 观察查询缓存与消息虚拟列表，在 [Yukino Codegen](./yukino-codegen.md) 观察表单校验和应用状态，在 [TanStack Start](./tanstack-start.md) 查看本站的静态发布链路。
 
 ### 栏目地图
 

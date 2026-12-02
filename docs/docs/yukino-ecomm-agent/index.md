@@ -9,9 +9,11 @@ local_commit: "0bb9d707e4608455a79f3d4e91ce3d17c315c102"
 
 本文依据 `$HOME/github/yukino-ecomm-agent` 在 `0bb9d707e46` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`README.md`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/README.md)、[`server/package.json`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/package.json)、[`client/package.json`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/client/package.json)
+
 :::
 
-**主线一览**
+跟读单次客服对话可从 [HTTP API](./api.md) 进入 [LangGraph 会话图](./workflow.md)，再按问题追踪[上下文预算](./context.md)、[检索与置信度](./rag.md)或 [MCP 工具与人工确认](./mcp.md)。处理低置信样本与回归评估时看[可观测性和数据飞轮](./observable.md)。
 
 ```mermaid
 flowchart TB

@@ -155,3 +155,7 @@ TanStack Virtual 的定位是"只做窗口化": 用 `count`、`getScrollElement`
 - [tanstack-query](./tanstack-query.md): 分页与无限查询, 与 Virtual 的 `fetchNextPage` 协作点.
 - [tanstack-router](./tanstack-router.md): 路由层 loader 与 search params, 与列表数据来源的关系.
 - [tanstack-form](./tanstack-form.md) / [tanstack-start](./tanstack-start.md): 同家族库各自的职责边界.
+
+## 项目实例：Yukino Chatbot 消息列表
+
+Chatbot 的消息列表初始估算每行 120 像素，在可见范围前后各最多额外渲染 5 行，并用 `measureElement` 测量实际行高。用户发消息时滚动到末条。接收回复时，列表会根据滚动位置判断是否继续跟随；流式正文使列表主体增高时，`ResizeObserver` 也受该条件限制。阅读实现时可同时跟踪行高测量和滚动跟随这两条路径。[`client/src/pages/ai-chat/components/message-list/index.tsx`](https://github.com/hangtiancheng/yukino-chatbot/blob/main/client/src/pages/ai-chat/components/message-list/index.tsx)

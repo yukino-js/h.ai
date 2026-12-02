@@ -544,3 +544,7 @@ Pod 是牲口: 重建/漂移后 IP 必变, 直接依赖 Pod IP 的调用方会�
 
 - [docker](./docker.md): Docker 底层原理、镜像构建、网络、存储与运行时安全。
 - [agent-sandbox](./agent-sandbox.md): JSError 自动修复云沙箱——实践本篇 Job/探针/资源/RBAC/NetworkPolicy 等知识点的综合案例。
+
+## 在 JSError 修复方案中核对 Job 行为
+
+[JSError 自动修复沙箱](./agent-sandbox.md) 将单次修复建模为一个 Job。阅读 YAML 示例时，分别核对重试上限、执行时限与完成后清理这三个控制点。Job 控制器根据完成条件跟踪任务，因此外部写入、回调和结果记录需要有明确的任务标识与重试语义。项目对照小节记录了 Yukino Codegen 已有的单机沙箱能力，Kubernetes Job 内容为方案设计。[Kubernetes Job 控制器](https://kubernetes.io/docs/concepts/workloads/controllers/job/)

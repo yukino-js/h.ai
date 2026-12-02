@@ -698,3 +698,7 @@ kafka-consumer-groups.sh --bootstrap-server broker:9092 \
 
 - [ClickHouse 技术手册](./clickhouse.md): 列存、MergeTree 家族、物化视图、TTL 与 ORDER BY 设计等分析存储主题.
 - [etcd 技术手册](./etcd.md)、[gRPC 技术手册](./grpc.md)、[Prometheus 与 Grafana 技术手册](./prometheus.md)、[OpenTelemetry 技术手册](./opentelemetry.md): Kafka 之外的协调、通信与可观测性组件在数仓链路中的配套作用.
+
+## 项目对照：从性能事件到分析明细
+
+在 TikTok 性能链路复盘中，采集事件经 Kafka 进入后续存储。技术评审可以沿三个位置追踪一条事件：它被分到哪个分区，消费者何时提交 offset，以及下游重放时用什么业务键去重。Broker 的生产确认与业务侧的幂等写需要分别核对。[TikTok Android 性能采集与数据链路](../docs/tiktok.md) · [ClickHouse 技术手册](./clickhouse.md)

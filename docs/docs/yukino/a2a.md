@@ -9,6 +9,8 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/a2a`、`src/remote`、`src/permission`、`src/session`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/a2a/server.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/a2a/server.ts)、[`src/a2a/card.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/a2a/card.ts)、[`src/a2a/executor.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/a2a/executor.ts)
+
 :::
 
 A2A (Agent2Agent) 是一个开放的 agent 互通协议: 一个 agent 以标准化服务的形式对外暴露能力, 其他 agent 或编排器可以发现它、给它派发任务、消费它的流式状态更新

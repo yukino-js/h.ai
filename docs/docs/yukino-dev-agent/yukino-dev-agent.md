@@ -9,6 +9,8 @@ local_commit: "7bfb2dd5abc35874ad2b2f9fb1302e08e9a2f3c3"
 
 本文依据 `$HOME/github/yukino-dev-agent`（子路径 `app/`、`lib/`、`components/`、`hooks/`）在 `7bfb2dd5abc` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`README.md`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/README.md)、[`prisma/schema.prisma`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/prisma/schema.prisma)、[`components/a2ui-view.tsx`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/components/a2ui-view.tsx)、[`lib/dev-flow/codegraph-client.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/lib/dev-flow/codegraph-client.ts)
+
 :::
 
 本文讲解 Yukino Dev Agent 这一 Node.js/TypeScript AI 应用的技术实现:它用 Next.js 16 App Router 把前端页面与后端 API 收进同一个进程,同时承载两个产品面——面向值班运维的 AI OnCall 助手(根路径),以及面向 GitHub 协作场景的 DevFlow 工程副驾(`/dev-flow`). 文档围绕产品定位、分层架构、端到端数据流、检索与编排实现、模型抽象、数据模型、前端状态、可观测性、配置体系、部署形态与性能成本取舍逐层展开,适合需要在既有 AI 应用上做二次开发,或正在设计 RAG + Agent 编排系统的工程师阅读. 所有机制描述均以当前源码为准,Milvus 是唯一向量后端. 两个产品面的入门视角另有姊妹篇 [Yukino Dev Agent](./agent.md) 与 [DevFlow](./dev-flow.md).

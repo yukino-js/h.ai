@@ -53,6 +53,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.6.1",
     "prettier": "^3.10.1",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "remark-directive": "^4.0.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",

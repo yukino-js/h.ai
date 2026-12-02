@@ -7,7 +7,7 @@ local_commit: "318495acf72c9463d82e264f13018a280eb0dd58"
 
 :::note[事实基线]
 
-工作实践的范围依据 `$HOME/github/r/src/data/default-resume.json` 在 `318495acf72` 的 TikTok Performance 条目。条目记录了插桩与抓栈、Kafka 数据链路、ClickHouse 查询优化和不定高虚拟滚动。正文中的实现细节包含复盘与设计示例。文中声明的技术栈: 客户端为 Android (Java/Kotlin/ART、React Native + Hermes、小程序容器 V8/JavaScriptCore); 后端为 Go + Kitex (Thrift RPC), BFF 为 Nest.js, 前端为 React; 数据链路按 Kafka 4.x、ClickHouse 25.x 口径撰写, 离线数仓为 Hive, 关系库 MySQL, 缓存 Redis。文中的批量大小、超时阈值、采样频率等均为设计取值或示例, 落地时需按目标环境实测标定。
+工作实践的范围依据 `$HOME/github/r/src/data/default-resume.json` 在 `318495acf72` 的 TikTok Performance 条目。条目记录了插桩与抓栈、Kafka 数据链路、ClickHouse 查询优化和不定高虚拟滚动。正文把采集、处理和查询按职责串起。涉及 Kafka offset、ClickHouse 排序键或虚拟列表参数时，可结合[Kafka 手册](../be/kafka.md)、[ClickHouse 手册](../be/clickhouse.md)及[虚拟列表专题](../fe/tanstack-virtual.md)阅读。文中声明的技术栈: 客户端为 Android (Java/Kotlin/ART、React Native + Hermes、小程序容器 V8/JavaScriptCore); 后端为 Go + Kitex (Thrift RPC), BFF 为 Nest.js, 前端为 React; 数据链路按 Kafka 4.x、ClickHouse 25.x 口径撰写, 离线数仓为 Hive, 关系库 MySQL, 缓存 Redis。文中的批量大小、超时阈值、采样频率等均为设计取值或示例, 落地时需按目标环境实测标定。
 
 :::
 

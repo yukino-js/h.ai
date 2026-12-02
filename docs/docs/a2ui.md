@@ -9,6 +9,8 @@ local_commit: "0b51a173f1535e74cfd3887206d02318ca59ffd0"
 
 本文依据 `$HOME/Downloads/a2ui` 在 `0b51a173f15` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`specification/versions.json`](https://github.com/a2ui-project/a2ui/blob/main/specification/versions.json)、[`specification/v1_0/json/agent_to_renderer.json`](https://github.com/a2ui-project/a2ui/blob/main/specification/v1_0/json/agent_to_renderer.json)、[`catalogs/mcp/v1/catalog.json`](https://github.com/a2ui-project/a2ui/blob/main/catalogs/mcp/v1/catalog.json)
+
 :::
 
 **主线一览**

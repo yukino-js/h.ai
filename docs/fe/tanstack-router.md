@@ -195,3 +195,7 @@ TanStack Router 的定位可以压缩成三句话: 用 route tree 把路由组�
 - [tanstack-start](./tanstack-start.md): 基于 Router 的全栈框架, server functions 与 SSR.
 - [tanstack-form](./tanstack-form.md) / [tanstack-virtual](./tanstack-virtual.md): 表单与虚拟化的职责边界.
 - [swr](./swr.md): 前端数据获取的另一种缓存模型与 stale-while-revalidate 语义.
+
+## 项目实例：本站的文档路由
+
+站点由 `src/router.tsx` 创建 router，并使用生成的 `src/routeTree.gen.ts`。动态文档入口位于 `src/routes/$.tsx`，loader 按斜线拆分 splat 参数，交给 Fumadocs 查找页面。首页、搜索 JSON 和 Markdown 导出各有单独的文件路由。新增 Markdown 页面时，内容清单由 Fumadocs 提供，文档由同一个 splat 路由渲染。[站点维护与发布](../docs/site-maintenance.md)

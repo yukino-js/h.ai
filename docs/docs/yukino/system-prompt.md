@@ -9,6 +9,8 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/prompt/builder.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/prompt/builder.ts)、[`src/conversation/prompts.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/conversation/prompts.ts)、[`src/prompt/prompts.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/prompt/prompts.ts)
+
 :::
 
 system prompt 是每次 LLM 请求里 system 字段携带的稳定前缀。本页讲它由哪些模块拼成、环境上下文如何探测, 以及整个 prompt 的 3 个来源字段（system / tools / messages）如何分工, 特别是会话过程中动态注入的 `<system-reminder>` 消息。

@@ -9,6 +9,8 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/bootstrap/sandbox.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/bootstrap/sandbox.ts)、[`src/tools/bash.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/tools/bash.ts)、[`src/permissions/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/permissions/index.ts)
+
 :::
 
 OS 级沙箱: 把 Bash 命令放进操作系统提供的隔离环境执行, 文件系统写入被收敛到允许的目录内, 网络可以整体关闭。

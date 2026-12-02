@@ -9,6 +9,8 @@ local_commit: "0bb9d707e4608455a79f3d4e91ce3d17c315c102"
 
 本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/api/`、`server/src/core/`、`client/`）在 `0bb9d707e46` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`server/src/core/jobs.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/core/jobs.ts)、[`client/vite.config.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/client/vite.config.ts)、[`server/src/api/http.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/api/http.ts)
+
 :::
 
 yukino-ecomm-agent 的对外表面分三块: API 服务 (Hono)、两个 MCP 服务 (见 [MCP 和 Skill](./mcp.md)) 和前端控制台. API 服务是唯一连接 <u>agent 图</u>、知识库、数据飞轮和管理页面的入口, 所有路由都挂在 `server/src/server.ts` 的 `createApp()` 里.

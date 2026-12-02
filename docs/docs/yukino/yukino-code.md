@@ -9,6 +9,8 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/cli.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/cli.ts)、[`src/main.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/main.tsx)、[`src/agent/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/index.ts)、[`src/bootstrap/tool-registry.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/bootstrap/tool-registry.ts)
+
 :::
 
 **主线一览**

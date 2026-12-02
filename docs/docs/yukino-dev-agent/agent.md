@@ -9,6 +9,8 @@ local_commit: "7bfb2dd5abc35874ad2b2f9fb1302e08e9a2f3c3"
 
 本文依据 `$HOME/github/yukino-dev-agent`（子路径 `app/`、`lib/ai/`、`components/`）在 `7bfb2dd5abc` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`app/api/chat_stream/route.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/app/api/chat_stream/route.ts)、[`app/api/ai_ops/stream/route.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/app/api/ai_ops/stream/route.ts)、[`hooks/aiops-stream.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/hooks/aiops-stream.ts)、[`lib/metrics.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/lib/metrics.ts)
+
 :::
 
 yukino-dev-agent 是一个 AI 智能运维 (OnCall) 助手, 把两个产品面合并进单一 Next.js 16 + AI SDK 应用:

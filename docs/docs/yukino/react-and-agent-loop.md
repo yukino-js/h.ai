@@ -9,6 +9,8 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/agent`、`src/llm`、`src/compact`、`src/prompt`、`src/permissions`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/agent/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/index.ts)、[`src/agent/streaming-executor.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/streaming-executor.ts)、[`src/compact/recovery.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/compact/recovery.ts)
+
 :::
 
 ReAct (Reasoning + Acting) 是 Yukino agent loop 遵循的范式: 推理与行动交替进行, 每一步行动都建立在对上一步结果的观察之上。本页讲清这个范式如何落成代码 — `Agent.run()` 事件循环的每一轮做什么、何时退出、出错如何自愈, 以及工具如何分批执行。

@@ -57,7 +57,7 @@ function Home() {
         </section>
         <nav
           aria-label="文档栏目"
-          className="border-y border-fd-border md:border-s md:border-y-0 md:ps-8"
+          className="border-y border-fd-border md:border-y-0 md:border-s md:ps-8"
         >
           {sections.map(({ text, url, description }) => (
             <Link

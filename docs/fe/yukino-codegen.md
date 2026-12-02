@@ -9,6 +9,8 @@ local_commit: "ff75bf8fb1190edaae1bf76a623eb543fc17ac47"
 
 本文依据 `$HOME/github/yukino-codegen` 在 `ff75bf8fb11` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`server/src/app.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/app.ts)、[`server/src/agent-runtime/agent-runtime.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/agent-runtime/agent-runtime.ts)、[`server/src/workspace/workspace-manager.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/workspace/workspace-manager.ts)、[`client/src/main.tsx`](https://github.com/hangtiancheng/yukino-codegen/blob/main/client/src/main.tsx)
+
 :::
 
 **主线一览**

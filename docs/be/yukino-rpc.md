@@ -9,6 +9,8 @@ local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
 
 本文依据 `$HOME/github/yukino.go`（子路径 `libs/yukino_rpc`）在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`pkg/rpc/client.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_rpc/pkg/rpc/client.go)、[`pkg/rpc/server.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_rpc/pkg/rpc/server.go)、[`internal/protocol/message.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_rpc/internal/protocol/message.go)、[`pkg/rpc/stream_test.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_rpc/pkg/rpc/stream_test.go)
+
 :::
 
 **主线一览**

@@ -444,3 +444,7 @@ TanStack Query 只负责服务端状态, 与相邻库的边界可以用一张表
 - [tanstack-form](./tanstack-form.md): 表单字段值与校验, 在提交点与 mutation 汇合.
 - [tanstack-virtual](./tanstack-virtual.md): 长列表的 DOM 测量与定位, 数据来源仍是查询缓存.
 - [../docs/ieg](../docs/ieg.md): 手写预加载、去重与 SWR 数据方案的工程取舍对照.
+
+## 项目中的缓存默认值
+
+Yukino Chat 在全局 `QueryClient` 中设置 30 秒的 `staleTime`，关闭窗口聚焦时的重新获取，并按业务错误与网络错误选择是否重试。Yukino Chatbot 同样关闭聚焦重新获取，但将默认新鲜期设为 5 分钟、重试次数设为 1。对照这两份配置可看出应用默认值如何覆盖库默认行为。排查某个查询时，还要核对该查询自己的选项。[`client/src/lib/query-client.ts`](https://github.com/hangtiancheng/yukino-chat/blob/main/client/src/lib/query-client.ts) · [`client/src/api/query-client.ts`](https://github.com/hangtiancheng/yukino-chatbot/blob/main/client/src/api/query-client.ts)

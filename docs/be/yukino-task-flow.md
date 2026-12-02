@@ -9,6 +9,8 @@ local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
 
 本文依据 `$HOME/github/yukino.go`（子路径 `apps/task_flow`）在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`server/cmd/task_flow/main.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/task_flow/server/cmd/task_flow/main.go)、[`server/internal/engine/dispatcher.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/task_flow/server/internal/engine/dispatcher.go)、[`docker-compose.yml`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/task_flow/docker-compose.yml)、[`docs/operations.md`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/task_flow/docs/operations.md)
+
 :::
 
 **主线一览**

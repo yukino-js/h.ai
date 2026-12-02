@@ -9,6 +9,8 @@ local_commit: "3ccfebe83fac95f154d24dbd751846781f0f54fd"
 
 本文依据 `$HOME/github/yukino.js/packages/create-servers` 在 `3ccfebe83fa` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/index.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/create-servers/src/index.ts)、[`tests/index.test.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/create-servers/tests/index.test.ts)、[`NOTICE.md`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/create-servers/NOTICE.md)
+
 :::
 
 **主线一览**

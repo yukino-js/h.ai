@@ -9,6 +9,8 @@ local_commit: "7bfb2dd5abc35874ad2b2f9fb1302e08e9a2f3c3"
 
 本文依据 `$HOME/github/yukino-dev-agent`（子路径 `app/dev-flow/`、`app/api/dev-flow/`、`lib/dev-flow/`）在 `7bfb2dd5abc` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`lib/dev-flow/agents/analysis.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/lib/dev-flow/agents/analysis.ts)、[`lib/dev-flow/agents/workflow.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/lib/dev-flow/agents/workflow.ts)、[`lib/dev-flow/code-graph.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/lib/dev-flow/code-graph.ts)、[`lib/dev-flow/content-index.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/lib/dev-flow/content-index.ts)
+
 :::
 
 DevFlow 是 yukino-dev-agent 的第二个产品面: 一个 GitHub 工程副驾, UI 在 `/dev-flow`, REST 在 `/api/dev-flow/*`. 它连接 GitHub 仓库, 把 issues / pull requests / CI runs 同步进 PostgreSQL, 跑「确定性优先」的 AI 分析 Agent, 维护每仓 RAG 知识库, 并提供对话、记忆、代码工作区、代码图、知识图、多 Agent workflow 编排和多仓 workspace.

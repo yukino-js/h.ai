@@ -194,3 +194,7 @@ OpenTelemetry 与 Prometheus 并不互斥: 可以用 OTel 指标 SDK 产生指�
 - [ClickHouse 技术手册](./clickhouse.md) 与 [Kafka 技术手册](./kafka.md): 列存分析、消息语义与实时数仓链路的完整落地.
 - [Go RPC 框架原理](./yukino-rpc.md): 服务注册发现、负载均衡、超时重试与 gRPC 机制在工程框架中的封装.
 - [Go 缓存库实践](./yukino-cache.md): singleflight、本地缓存与一致性哈希在应用侧的落地对照.
+
+## 项目实例：Yukino Code 的遥测接入
+
+Yukino Code 将遥测初始化、Provider 生命周期、运行时打点和隐私处理放在 `src/telemetry/`。跟读时先从配置与 exporter 选择入手，再追踪模型请求和工具调用的打点。电商客服 Agent 的 Langfuse 追踪与离线评测提供另一条项目路径，可用来对照运行时遥测与结果评估的用途。[Yukino Code 遥测](../docs/yukino/telemetry.md) · [电商客服 Agent 可观测性](../docs/yukino-ecomm-agent/observable.md)

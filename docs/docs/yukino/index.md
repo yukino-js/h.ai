@@ -9,9 +9,11 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`README.md`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/README.md)、[`package.json`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/package.json)、[`src/cli.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/cli.ts)
+
 :::
 
-**主线一览**
+首次阅读可从 [Yukino Code 总览](./yukino-code.md) 和 [Agent 循环](./react-and-agent-loop.md) 入手。排查工具执行时顺着[工具调用](./function-calling.md)、[权限判定](./permission.md)和[系统沙箱](./sandbox.md)阅读。排查历史和 token 消耗时查看[上下文压缩](./context-compaction.md)与[遥测](./telemetry.md)。
 
 ```mermaid
 flowchart TB

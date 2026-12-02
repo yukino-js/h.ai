@@ -9,6 +9,8 @@ local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
 
 本文依据 `$HOME/github/yukino.go/apps/cloud_storage` 在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`configs/log.json`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/cloud_storage/configs/log.json)、[`cmd/logbackupd/main.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/cloud_storage/cmd/logbackupd/main.go)、[`configs/agent.json`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/cloud_storage/configs/agent.json)
+
 :::
 
 **主线一览**

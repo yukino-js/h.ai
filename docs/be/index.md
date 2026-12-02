@@ -3,6 +3,8 @@ title: "后端"
 description: "后端栏目: ClickHouse、Kafka 与 etcd/groupcache/gRPC/Prometheus/OpenTelemetry 存储中间件, generic-pool 源码解析与 WANProxy Go 移植笔记, 以及 Yukino Go 系列的组件、应用与库源码解析"
 ---
 
+沿着实际系统阅读时，可从 [groupcache](./groupcache.md) 的缓存组出发，串联 [Yukino Go 缓存](./yukino-cache.md) 的节点发现与 gRPC。对调度和持久化感兴趣时，可从 [定时任务服务](./yukino-scheduled-task.md) 与 [Raft KV](./yukino-raft-kv.md) 的装配入口开始。
+
 ```mermaid
 flowchart TB
     A[后端技术笔记] --> C[存储与中间件]

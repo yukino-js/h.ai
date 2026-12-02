@@ -9,6 +9,8 @@ local_commit: "3ccfebe83fac95f154d24dbd751846781f0f54fd"
 
 本文依据 `$HOME/github/yukino.js/packages/lit-jsx` 在 `3ccfebe83fa` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/jsx-runtime.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/jsx-runtime.ts)、[`src/core/create-element.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/core/create-element.ts)、[`src/core/element-registry.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/core/element-registry.ts)
+
 :::
 
 **主线一览**

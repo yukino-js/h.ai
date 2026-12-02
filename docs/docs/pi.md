@@ -9,6 +9,8 @@ local_commit: "9171697c0d3ec3cf0ec1b30442763dad474061d2"
 
 本文依据 `$HOME/Downloads/pi` 在 `9171697c0d3` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`packages/agent/src/agent-loop.ts`](https://github.com/earendil-works/pi/blob/main/packages/agent/src/agent-loop.ts)、[`packages/coding-agent/src/core/agent-session.ts`](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/agent-session.ts)、[`packages/coding-agent/src/core/session-manager.ts`](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/session-manager.ts)、[`packages/codemode/src/runtime/inline.ts`](https://github.com/earendil-works/pi/blob/main/packages/codemode/src/runtime/inline.ts)
+
 :::
 
 **主线一览**

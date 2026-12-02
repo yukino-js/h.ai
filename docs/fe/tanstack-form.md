@@ -231,3 +231,7 @@ TanStack Form 的定位是"表单状态与校验的 headless 引擎": `useForm` 
 - [tanstack-router](./tanstack-router.md): search params 作为全局状态, 与表单草稿的分工.
 - [tanstack-start](./tanstack-start.md) / [tanstack-virtual](./tanstack-virtual.md): 同家族库各自的职责边界.
 - [swr](./swr.md): 另一种前端数据获取模式, 帮助理解"本地状态 vs 服务端状态"的分野.
+
+## 项目实例：Yukino Codegen 应用编辑
+
+Yukino Codegen 的 `AppEditForm` 先通过 Zod schema 整理初始值，再用同一 schema 校验提交。名称字段由 `form.Field` 绑定；封面和优先级字段按 `admin` 属性渲染。提交状态与保存回调由父组件提供，因此追踪保存失败时应继续查看调用方。[`client/src/pages/app-edit/app-edit-form.tsx`](https://github.com/hangtiancheng/yukino-codegen/blob/main/client/src/pages/app-edit/app-edit-form.tsx) · [Yukino Codegen 源码解析](./yukino-codegen.md)

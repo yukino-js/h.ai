@@ -207,7 +207,7 @@ export const Route = createFileRoute("/users/$id")({
 
 `pnpm build` 通过 `vite.config.ts` 调用 `src/lib/llms.server.ts` 的 `staticPaths()`。页面路径取自 Fumadocs 的 `source.getPages()`，文件路径包含 `search.json` 与 Markdown 导出。配置显式关闭 `autoStaticPathsDiscovery` 和 `crawlLinks`，路径清单由本地文档集合决定。
 
-构建产物写入 `dist/client/`。站点以 `/h.ai/` 为基础路径，GitHub Pages 提供页面 HTML 与静态导出文件。需要请求时执行的 Server Functions 则需要服务端运行环境。[TanStack Start 静态预渲染指南](https://tanstack.com/start/latest/docs/framework/react/guide/static-prerendering)
+构建产物写入 `dist/client/`。站点以 `/h.ai/` 为基础路径，GitHub Pages 提供页面 HTML 与静态导出文件。需要请求时执行的 Server Functions 则需要服务端运行环境。页面、搜索索引和 Markdown 的部署验收见[站点维护与发布](../docs/site-maintenance.md)。[TanStack Start 静态预渲染指南](https://tanstack.com/start/latest/docs/framework/react/guide/static-prerendering)
 
 ## 七、小结与交叉链接
 

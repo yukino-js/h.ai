@@ -290,3 +290,7 @@ ENTRYPOINT ["/app"]
 
 - [k8s](./k8s.md): Kubernetes 架构、Pod/控制器/Service/调度/探针/资源/RBAC/排障完整知识体系; 文末自检清单含 Docker 部分的口述自查项。
 - [agent-sandbox](./agent-sandbox.md): 把 Docker 与 Kubernetes 组合起来的前端 JSError 自动修复云沙箱实战。
+
+## 项目实例：Yukino Chat 的多阶段构建
+
+Yukino Chat 使用两个 Dockerfile。后端构建在 `deps` 安装依赖，在 `server-builder` 生成构建产物，另由 `prod-deps` 安装运行依赖，最后组装 Node 运行镜像。前端由边缘镜像的构建阶段产出静态文件，复制进 Nginx，`/api/*` 由 Nginx 转发给后端。定位构建体积或启动问题时，可以先判断涉及哪个镜像和构建阶段。[`Dockerfile`](https://github.com/hangtiancheng/yukino-chat/blob/main/Dockerfile) · [`docker/nginx.Dockerfile`](https://github.com/hangtiancheng/yukino-chat/blob/main/docker/nginx.Dockerfile) · [Docker 多阶段构建](https://docs.docker.com/build/building/multi-stage/)

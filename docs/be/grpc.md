@@ -120,3 +120,7 @@ Protobuf 是二进制、带字段编号的编码格式, 每个字段写成“标
 ### 1.9 适用边界
 
 gRPC 适合内部服务间的高性能同步调用、需要流式传输的场景、多语言团队共享强类型契约. 它不适合: 需要浏览器直接访问且无法引入代理、对外公开的简单 API (HTTP/JSON 更通用)、消息量小且团队不愿引入代码生成与契约维护成本的场景.
+
+## 项目对照：缓存 RPC 与自定义 TCP RPC
+
+Yukino Go 缓存用 `pb/yukino.proto` 定义节点间的缓存 RPC。Yukino RPC 的传输层使用自己的二进制帧和 TCP 连接，公开 API 使用 `Dial`、`Invoke` 等熟悉的命名。定位网络问题时，可从各自协议定义和传输实现确认 deadline、状态和流结束由哪一层负责。[Yukino Go 缓存](./yukino-cache.md) · [Yukino RPC](./yukino-rpc.md)

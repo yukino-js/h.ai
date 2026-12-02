@@ -9,6 +9,8 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/ui/app.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/ui/app.tsx)、[`src/ui/input.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/ui/input.tsx)、[`src/bootstrap/interaction-summary.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/bootstrap/interaction-summary.ts)
+
 :::
 
 交互式 TUI: React 19 + Ink 7 渲染的单窗格终端界面（`src/ui/`）。入口是 `runUiMode()`（`src/main.tsx`）: 装好终端输出层和 stdin 过滤层后, 用 Ink 的 `render()` 挂载 App 组件（`src/ui/app.tsx`, `exitOnCtrlC: false`, 键盘语义全部自管）。流式回复、工具卡片、权限对话框、用户 Bash、slash 命令、Agents 列表都发生在这一屏里。

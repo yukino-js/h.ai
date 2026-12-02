@@ -9,6 +9,8 @@ local_commit: "1d22aa42b800b86644ab53d02259e8ed741cf03b"
 
 本文依据 `$HOME/github/yukino-chatbot` 在 `1d22aa42b80` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`server/src/main.ts`](https://github.com/hangtiancheng/yukino-chatbot/blob/main/server/src/main.ts)、[`server/src/router/ai.ts`](https://github.com/hangtiancheng/yukino-chatbot/blob/main/server/src/router/ai.ts)、[`server/src/rag/index.ts`](https://github.com/hangtiancheng/yukino-chatbot/blob/main/server/src/rag/index.ts)、[`client/src/api/fetch-client.ts`](https://github.com/hangtiancheng/yukino-chatbot/blob/main/client/src/api/fetch-client.ts)
+
 :::
 
 **主线一览**

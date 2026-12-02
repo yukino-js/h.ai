@@ -9,6 +9,8 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/commands/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/commands/index.ts)、[`src/commands/commands.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/commands/commands.ts)、[`src/commands/loader.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/commands/loader.ts)
+
 :::
 
 Slash Command: 以 `/` 开头的输入在进入 agent loop 之前被命令系统拦截, 先解析、匹配注册表, 再按命令类型分派 —— 要么就地执行本地 UI 动作, 要么构造 prompt 发给 LLM。命令的定义、解析、注册集中在 `src/commands/`, 分派逻辑由各前端宿主（终端 UI、remote WebSocket server 等）各自实现。本文按「解析与注册 → 四种类型 → TUI 分派流程 → 内置命令清单 → prompt 命令 → 自定义命令 → 命名 workflow → skill 命令 → 补全与频率追踪 → 宿主差异」的顺序展开。

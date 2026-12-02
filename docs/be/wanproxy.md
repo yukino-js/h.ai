@@ -9,6 +9,8 @@ local_commit: "351bffaa90b3cd01808e0ef05cfaa89120059991"
 
 本文依据 `$HOME/github/wanproxy` 在 `351bffaa90b` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`server/demo/wanproxy.example.json`](https://github.com/hangtiancheng/wanproxy/blob/main/server/demo/wanproxy.example.json)、[`server/internal/daemon/config_test.go`](https://github.com/hangtiancheng/wanproxy/blob/main/server/internal/daemon/config_test.go)、[`wanproxy/xcodec/hash_test.go`](https://github.com/hangtiancheng/wanproxy/blob/main/wanproxy/xcodec/hash_test.go)
+
 :::
 
 **主线一览**

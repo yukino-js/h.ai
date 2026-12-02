@@ -9,6 +9,8 @@ local_commit: "0bb9d707e4608455a79f3d4e91ce3d17c315c102"
 
 本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/`、`client/`）在 `0bb9d707e46` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`server/src/index.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/index.ts)、[`server/src/server.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/server.ts)、[`server/src/graph/build.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/graph/build.ts)、[`server/prisma/schema.prisma`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/prisma/schema.prisma)
+
 :::
 
 **主线一览**

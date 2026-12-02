@@ -9,6 +9,8 @@ local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
 
 本文依据 `$HOME/github/yukino.go`（子路径 `apps/agent_proxy`）在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`cmd/agent_proxy/main.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/agent_proxy/cmd/agent_proxy/main.go)、[`config.example.yaml`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/agent_proxy/config.example.yaml)、[`internal/config/config.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/agent_proxy/internal/config/config.go)、[`internal/daemon/serve.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/agent_proxy/internal/daemon/serve.go)
+
 :::
 
 :::note[阅读路径]

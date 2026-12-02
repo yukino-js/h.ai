@@ -9,6 +9,8 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 本文依据 `$HOME/github/yukino-code/packages/mcp` 在 `19c91611569` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/main.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/mcp/src/main.ts)、[`src/server.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/mcp/src/server.ts)、[`src/tools/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/mcp/src/tools/index.ts)
+
 :::
 
 **主线一览**

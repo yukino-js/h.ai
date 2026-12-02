@@ -9,6 +9,8 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/commands`、`src/subagent`、`src/ui`、`src/remote`、`src/session`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/commands/commands.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/commands/commands.ts)、[`src/subagent/constants.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/subagent/constants.ts)、[`tests/review.test.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/tests/review.test.ts)
+
 :::
 
 Code Review 在 Yukino 中不是独立子系统: 一条 `/review` slash command + 一个内置的 `review` subagent 角色。审查 agent 用 `gh` CLI 拉取 PR 详情和 diff, 用常规只读工具读代码和项目指令, 最后把发现以文字形式直接返回当前会话, 主 agent 下一轮可以基于发现继续动作 (比如直接按发现修复)

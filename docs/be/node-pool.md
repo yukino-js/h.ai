@@ -9,6 +9,8 @@ local_commit: "ee5db9ddb54ce3a142fde3500116b393d4f2f755"
 
 本文依据 `$HOME/Downloads/node-pool` 在 `ee5db9ddb54` 的检出，`package.json` 声明 `generic-pool` 版本为 `3.9.0`。状态转移见 `lib/Pool.js` 与 `lib/PooledResource.js`。
 
+最新源码入口见[`lib/Pool.js`](https://github.com/coopernurse/node-pool/blob/master/lib/Pool.js)、[`lib/PooledResource.js`](https://github.com/coopernurse/node-pool/blob/master/lib/PooledResource.js)、[`lib/errors.js`](https://github.com/coopernurse/node-pool/blob/master/lib/errors.js)
+
 :::
 
 ```mermaid

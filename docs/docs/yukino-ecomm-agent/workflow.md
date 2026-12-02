@@ -9,6 +9,8 @@ local_commit: "0bb9d707e4608455a79f3d4e91ce3d17c315c102"
 
 本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/graph/`、`server/src/api/`、`client/`）在 `0bb9d707e46` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`server/src/graph/build.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/graph/build.ts)、[`server/src/graph/nodes.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/graph/nodes.ts)、[`server/src/graph/routing.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/graph/routing.ts)、[`server/src/api/chat.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/api/chat.ts)
+
 :::
 
 一次对话轮次不是「一个模型从头答到尾」, 而是穿过一张预先编排好的状态图: 能写死的步骤 (指代消解、意图分类、知识检索、兜底话术) 用确定性的 workflow 节点串起来, 真正需要模型自主决定「下一步调什么工具」的部分才交给 ReAct agent loop. 整张图用 LangGraph 的 `StateGraph` 声明, 编排代码集中在 `server/src/graph/` 的五个文件:

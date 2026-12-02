@@ -9,6 +9,8 @@ local_commit: "befbaf76c9c03597981a75771dbffd9544946d52"
 
 本文依据 `$HOME/Downloads/langchainjs` 在 `befbaf76c9c` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`libs/langchain/src/agents/ReactAgent.ts`](https://github.com/langchain-ai/langchainjs/blob/main/libs/langchain/src/agents/ReactAgent.ts)、[`libs/langchain/src/agents/middleware/index.ts`](https://github.com/langchain-ai/langchainjs/blob/main/libs/langchain/src/agents/middleware/index.ts)、[`libs/langchain-core/src/runnables/base.ts`](https://github.com/langchain-ai/langchainjs/blob/main/libs/langchain-core/src/runnables/base.ts)
+
 :::
 
 **主线一览**

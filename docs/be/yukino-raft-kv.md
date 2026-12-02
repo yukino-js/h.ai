@@ -9,6 +9,8 @@ local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
 
 本文依据 `$HOME/github/yukino.go/apps/raft_kv` 在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`kvserver/kvserver.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/raft_kv/kvserver/kvserver.go)、[`raft/persister.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/raft_kv/raft/persister.go)、[`raft/raft.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/raft_kv/raft/raft.go)
+
 :::
 
 **主线一览**

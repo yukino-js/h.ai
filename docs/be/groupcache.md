@@ -140,3 +140,7 @@ groupcache 自身不提供服务发现. 节点集合通常由外部系统 (如 e
 | 额外依赖 | 无, 只需节点发现        | 需要运维缓存集群   |
 
 适合 groupcache 的场景: 读多写少、数据可视为不可变、对延迟极敏感、希望避免引入并运维独立缓存服务、能接受“更新靠换键”. 不适合: 需要频繁写或删除、需要 TTL、需要跨语言访问、数据规模超出单机内存. 它与集中式缓存并不互斥——常见做法是用 groupcache 挡住进程内热点, 用 Redis 承担需要共享状态和过期语义的部分.
+
+## 项目对照：Yukino 的两种缓存实现
+
+从 `Group.Get` 的本地查询、peer 读取与回源路径入手，可对照 Yukino Go 与 TypeScript 实现如何处理同键并发。再阅读各自的 `Set`、`Delete` 及节点发现章节，核对 Upstream groupcache 的只读模型与 Yukino 写传播的实现差异。[Yukino Go 缓存](./yukino-cache.md) · [Yukino TypeScript 缓存](../fe/yukino-cache.md)

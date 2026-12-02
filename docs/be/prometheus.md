@@ -236,3 +236,7 @@ Grafana 的统一告警把告警规则、评估与通知统一到一处, 支持�
 ### 2.5 适用边界
 
 Grafana 适合: 统一查询与可视化多数据源、对外/对内交付监控大盘、基于指标的告警编排. 它不适合: 作为唯一的数据存储 (它不持久化业务数据)、需要复杂交互式探索的临时分析 (专业分析工具更合适)、在没有数据源与指标治理的前提下“一键出好看大盘”.
+
+## 项目实例：Yukino Dev Agent 的指标抓取
+
+仓库的 `prometheus.yml` 将抓取和规则求值周期配置为 15 秒，并从 `host.docker.internal:3000/api/metrics` 抓取 Yukino Dev Agent。排查无数据时，可先从运行 Prometheus 的环境验证目标地址和路径，再核对规则使用的指标和标签。[`prometheus.yml`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/prometheus.yml) · [`prometheus.rules.yml`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/prometheus.rules.yml)

@@ -9,6 +9,8 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/workflow/`、`src/ui/workflows-dialog.tsx`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/workflow/workflow-tool.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/workflow/workflow-tool.ts)、[`src/workflow/run-workflow.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/workflow/run-workflow.ts)、[`src/workflow/vm.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/workflow/vm.ts)
+
 :::
 
 Workflow (`src/workflow/`) 用一段确定性的 JavaScript 脚本编排多个 subagent, 在后台并发跑完一整套「拆解 → 执行 → 验证」流程, 最终结果经任务通知回流主 agent。

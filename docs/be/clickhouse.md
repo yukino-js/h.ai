@@ -399,3 +399,7 @@ ClickHouse 的 part 是**不可变的 (immutable)**, `UPDATE`/`DELETE` 不是原
 **延伸阅读**
 
 - [Kafka 技术手册](./kafka.md): Kafka Engine 消费链路、分区与 ISR、幂等与事务的完整落地; 原联合架构与综合方案设计也一并收录在该篇.
+
+## 项目对照：移动端性能明细查询
+
+TikTok 性能采集复盘把 ClickHouse 放在明细分析路径，将 Hive 用于离线分析，MySQL 和 Redis 承担关系数据与缓存职责。对照本篇的表设计章节，可先从实际查询筛选条件与读取范围理解排序键，再查看 Kafka 到明细表的写入路径。复盘中的表结构和容量参数以其事实基线为准。[TikTok Android 性能采集与数据链路](../docs/tiktok.md) · [Kafka 表引擎](https://clickhouse.com/docs/reference/engines/table-engines/integrations/kafka)

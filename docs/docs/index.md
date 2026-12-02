@@ -17,7 +17,7 @@ flowchart TB
   F --> I[yukino-ecomm-agent]
 ```
 
-本栏目收录工程复盘、协议和框架调研，以及三个项目的源码专栏。工程复盘在篇首注明工作记录、源码和设计示例各自的依据。
+本栏目收录工程复盘、协议和框架调研，以及三个项目的源码专栏。工程复盘在篇首注明工作记录、源码和设计示例各自的依据。修改本站内容或排查发布问题时，可查阅[站点维护与发布](./site-maintenance.md)。
 
 ## 工作实践
 
@@ -27,7 +27,7 @@ flowchart TB
 - [ieg](./ieg.md): NoSQL 管理端与前端监控工程实践. 类组件迁移函数组件的语义映射与请求竞态、ffi 调用的内存模型与进程池隔离、TCP 连接池的四类异常处理、闭包引用导致的内存泄漏排查、可观测性体系, 以及 JSError 上报、rrweb 现场还原、sourcemap 定位、资源竞态、FSP 计算与手写 SWR 方案.
 - [docker](./docker.md): Docker 容器原理与工程实践. namespace/cgroups/UnionFS、镜像构建、网络与存储、运行时安全, 以及面试知识体系.
 - [k8s](./k8s.md): Kubernetes 架构与排障. Pod/控制器/Service/调度/探针/资源管理/RBAC, 以及场景题与速刷自检.
-- [agent-sandbox](./agent-sandbox.md): JSError 自动修复云沙箱实战. 基于 K8s Job + Docker Agent 沙箱的前端 JSError 自动定位、修复、Playwright 复现验证与提 MR 的端到端方案, 上游衔接 ieg 的监控采集与静态代码图谱上下文.
+- [agent-sandbox](./agent-sandbox.md): JSError 自动修复沙箱设计。结合 Yukino Codegen 的进程级工作区隔离，讨论 Kubernetes Job 中的修复流程、复现验证与发布门禁。
 
 ## 协议与方案调研
 

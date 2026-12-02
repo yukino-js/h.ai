@@ -9,6 +9,8 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/skills/catalog.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/skills/catalog.ts)、[`src/skills/executor.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/skills/executor.ts)、[`src/skills/prompts.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/skills/prompts.ts)
+
 :::
 
 skill 是写给 AI 的 SOP（Standard Operation Procedure）: 一个带 YAML frontmatter 的 SKILL.md, 描述一类任务该怎么一步步做。相比硬编码在代码里的 prompt, skill 可（热）更新、可复用、可移植; 可以显式指定（`/skill-name` 或让 LLM 调用 LoadSkill）提高准确率; 可以携带资产（API reference、docs、example、scripts）; 有 inline / fork 两种执行模式; 支持参数占位符 `$ARGUMENTS`。

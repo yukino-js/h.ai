@@ -7,7 +7,7 @@ local_commit: "318495acf72c9463d82e264f13018a280eb0dd58"
 
 :::note[事实基线]
 
-本文由「NoSQL 管理端工程实践」与「前端监控与数据请求工程实践」两部分合并而成, 依据 `$HOME/github/r/src/data/default-resume.json` 在 `318495acf72` 的简历事实整理。简历提供工作经历与项目背景，SDK 实现另见下方独立检出。
+本文由「NoSQL 管理端工程实践」与「前端监控与数据请求工程实践」两部分合并而成, 依据 `$HOME/github/r/src/data/default-resume.json` 在 `318495acf72` 的简历事实整理。简历提供工作经历与项目背景，SDK 实现另见下方独立检出。可先从浏览器与 Node 的 SDK 入口，追踪错误采集和链路追踪的初始化。[`sentry/src/index.ts`](https://github.com/hangtiancheng/yukino-sentry/blob/main/sentry/src/index.ts) · [`sentry/src/node/setup.ts`](https://github.com/hangtiancheng/yukino-sentry/blob/main/sentry/src/node/setup.ts)
 
 **NoSQL 管理端部分**不绑定单一代码仓库: native 侧为第三方 C++ `.so` 动态库, JS 绑定经 ffi-napi (评估迁移 N-API Addon), 进程池/连接池基于 generic-pool; 可观测性栈为 prom-client + Prometheus + Grafana、OpenTelemetry (OTLP/Prometheus 导出)、Sentry Node。文中给出的包名、指标名与 API 名称按当前主流版本口径撰写; 具体依赖版本以落地项目的 lockfile 为准, 本文不钉版本号。
 

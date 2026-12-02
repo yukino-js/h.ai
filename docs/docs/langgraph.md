@@ -9,6 +9,8 @@ local_commit: "00de0558c1be115f565583614a64887a7100f080"
 
 本文依据 `$HOME/Downloads/langgraphjs` 在 `00de0558c1b` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`libs/langgraph-core/src/interrupt.ts`](https://github.com/langchain-ai/langgraphjs/blob/main/libs/langgraph-core/src/interrupt.ts)、[`libs/checkpoint/src/base.ts`](https://github.com/langchain-ai/langgraphjs/blob/main/libs/checkpoint/src/base.ts)、[`libs/checkpoint-postgres/src/index.ts`](https://github.com/langchain-ai/langgraphjs/blob/main/libs/checkpoint-postgres/src/index.ts)
+
 :::
 
 **主线一览**

@@ -9,6 +9,8 @@ local_commit: "3ccfebe83fac95f154d24dbd751846781f0f54fd"
 
 本文依据 `$HOME/github/yukino.js/packages/cache` 在 `3ccfebe83fa` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/index.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/cache/src/index.ts)、[`src/cache.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/cache/src/cache.ts)、[`src/proto/yukino.proto`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/cache/src/proto/yukino.proto)、[`tests/single-flight.test.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/cache/tests/single-flight.test.ts)
+
 :::
 
 **主线一览**

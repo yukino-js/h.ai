@@ -9,9 +9,11 @@ local_commit: "7bfb2dd5abc35874ad2b2f9fb1302e08e9a2f3c3"
 
 本文依据 `$HOME/github/yukino-dev-agent` 在 `7bfb2dd5abc` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`README.md`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/README.md)、[`package.json`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/package.json)、[`prisma/schema.prisma`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/prisma/schema.prisma)
+
 :::
 
-**主线一览**
+先读[系统总览](./yukino-dev-agent.md)了解两套产品面共用的基础组件。排查值班助手的流式响应和工具调用时看 [OnCall Agent](./agent.md)。分析 Issue、PR 或代码图谱时从 [DevFlow](./dev-flow.md) 的 API 和编排入口开始。
 
 ```mermaid
 flowchart TB

@@ -9,6 +9,8 @@ local_commit: "0bb9d707e4608455a79f3d4e91ce3d17c315c102"
 
 本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/kb/`、`server/data/kb/`）在 `0bb9d707e46` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`server/src/kb/documents.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/kb/documents.ts)、[`server/src/core/retrieval.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/core/retrieval.ts)、[`server/deploy/milvus/docker-compose.yml`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/deploy/milvus/docker-compose.yml)
+
 :::
 
 **主线一览**

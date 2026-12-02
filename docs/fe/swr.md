@@ -433,3 +433,7 @@ Vercel `swr` 把"先回旧数据、后台重验证"的前端模式做成了一�
 - [fetchpriority](./fetchpriority.md): 后台重新验证请求的 `priority: "low"` 调度信号与度量方法.
 - [tanstack-query](./tanstack-query.md): 查询缓存的 `staleTime` / `gcTime`、失效与写后同步, 前端层 SWR 的完整工程化对照.
 - [ieg](../docs/ieg.md): 手写预加载、在途去重与 SWR 数据方案的完整实现与选型权衡.
+
+## 项目中的数据与 HTTP 缓存
+
+Yukino Chatbot 的 `QueryClient` 在应用层管理查询新鲜度，默认 `staleTime` 为 5 分钟。这个配置只决定客户端如何看待已有查询数据。排查实际网络流量时，分别观察查询触发时机和响应中的 `Cache-Control`，后者决定 HTTP 缓存层能否复用响应。[`client/src/api/query-client.ts`](https://github.com/hangtiancheng/yukino-chatbot/blob/main/client/src/api/query-client.ts) · [TanStack Query](./tanstack-query.md)

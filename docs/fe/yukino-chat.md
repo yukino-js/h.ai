@@ -9,6 +9,8 @@ local_commit: "a32582f28c7fecca518104e75b43b55949f6aab7"
 
 本文依据 `$HOME/github/yukino-chat` 在 `a32582f28c7` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`server/src/app.ts`](https://github.com/hangtiancheng/yukino-chat/blob/main/server/src/app.ts)、[`server/src/agent/read-only-tools.ts`](https://github.com/hangtiancheng/yukino-chat/blob/main/server/src/agent/read-only-tools.ts)、[`docker-compose.yml`](https://github.com/hangtiancheng/yukino-chat/blob/main/docker-compose.yml)、[`docs/OPERATIONS.md`](https://github.com/hangtiancheng/yukino-chat/blob/main/docs/OPERATIONS.md)
+
 :::
 
 **主线一览**

@@ -9,6 +9,8 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/llm`、`src/conversation`、`src/config`、`src/mcp`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
+最新源码入口见[`src/llm/client.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/llm/client.ts)、[`src/llm/anthropic.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/llm/anthropic.ts)、[`src/llm/openai.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/llm/openai.ts)、[`src/llm/retry.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/llm/retry.ts)
+
 :::
 
 **主线一览**
