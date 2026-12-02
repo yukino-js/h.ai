@@ -70,8 +70,39 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: publicPath("/favicon.svg"), type: "image/svg+xml" },
+      {
+        rel: "icon",
+        href: publicPath("/h-mark.svg"),
+        type: "image/svg+xml",
+        media: "(prefers-color-scheme: light)",
+      },
+      {
+        rel: "icon",
+        href: publicPath("/h-icon.svg"),
+        type: "image/svg+xml",
+        media: "(prefers-color-scheme: dark)",
+      },
+      {
+        rel: "icon",
+        href: publicPath("/h-mark.png"),
+        type: "image/png",
+        sizes: "1024x1024",
+        media: "(prefers-color-scheme: light)",
+      },
+      {
+        rel: "icon",
+        href: publicPath("/h-icon.png"),
+        type: "image/png",
+        sizes: "1024x1024",
+        media: "(prefers-color-scheme: dark)",
+      },
+      {
+        rel: "apple-touch-icon",
+        href: publicPath("/apple-touch-icon-180x180.png"),
+        sizes: "180x180",
+      },
     ],
+    scripts: [{ src: publicPath("/theme-icon.js") }],
   }),
   component: RootDocument,
 });

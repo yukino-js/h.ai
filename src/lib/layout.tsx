@@ -5,7 +5,20 @@ export const layoutOptions = {
   nav: {
     title: (
       <>
-        <img src={publicPath("/favicon.svg")} width={24} height={24} alt="" />
+        <img
+          src={publicPath("/h-mark.svg")}
+          width={24}
+          height={24}
+          alt=""
+          className="dark:hidden"
+        />
+        <img
+          src={publicPath("/h-icon.svg")}
+          width={24}
+          height={24}
+          alt=""
+          className="hidden dark:block"
+        />
         {siteName}
       </>
     ),
