@@ -2,12 +2,12 @@
 title: "Subagent: 委派子系统与隔离 agent loop"
 description: "Yukino 的委派子系统: Agent 工具把有界子任务交给独立的 agent loop 执行, 覆盖参数与校验、角色定义、fork 上下文继承、五层工具过滤、后台异步任务, 以及 teammate 的多团队选择语义"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
+local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/subagent/constants.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/subagent/constants.ts)、[`src/prompt/prompts.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/prompt/prompts.ts)、[`src/subagent/agent-tool.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/subagent/agent-tool.ts)
 

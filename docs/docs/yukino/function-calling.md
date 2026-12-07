@@ -2,12 +2,12 @@
 title: "工具调用"
 description: "工具调用 (function calling): LLM 负责决策、CLI 负责执行 — 覆盖协议本身、Tool 接口与 ToolRegistry、内置工具的实现要点、各宿主的装配差异, 以及流式解析和执行管线"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
+local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/tools`、`src/bootstrap`、`src/conversation`、`src/agent`、`src/llm`）在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/tools`、`src/bootstrap`、`src/conversation`、`src/agent`、`src/llm`）在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/tools/types.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/tools/types.ts)、[`src/tools/registry.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/tools/registry.ts)、[`src/agent/streaming-executor.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/streaming-executor.ts)
 
@@ -142,7 +142,7 @@ export interface ToolResult {
 ```
 
 - `category`: `read` / `write` / `command` 三档, 是权限矩阵 (见 [permission](./permission.md)) 和并发默认值的依据
-- `deferred`: 延迟加载标记。MCP 工具按项目配置, 单个 server 动辄几十个长 schema 的工具, 全塞进 tools[] 会吃掉大块上下文; 内置工具数量固定可控, 隐藏它们只会逼模型多绕一圈 ToolSearch, 所以内置工具永不延迟、始终带完整 schema (见 [mcp](./mcp.md))
+- `deferred`: 延迟加载标记。MCP 工具的曝光由 server 配置的 `exposure` 决定 (缺省 deferred, 可逐工具用 `tool_exposure` 覆盖): 单个 server 动辄几十个长 schema 的工具, 全塞进 tools[] 会吃掉大块上下文; 内置工具数量固定可控, 隐藏它们只会逼模型多绕一圈 ToolSearch, 所以内置工具永不延迟、始终带完整 schema (见 [mcp](./mcp.md))
 - `isConcurrencySafe(args)`: 按本次实参判断能否与其他调用并发, 而不只看分类。同样是 Bash, `ls` 可以和 ReadFile 并发, `rm` 必须独占; 缺省时回退到 `category === "read"`
 - `contentBlocks` 支持的类型 (按 Anthropic tool_result 内容块归一化, `normalizeToolResultContentBlock` 校验): text、image (base64 的 jpeg/png/gif/webp 或 url)、document (base64 PDF / text/plain 文本 / content 块数组 / url)、tool_reference (native 延迟加载展开)、search_result
 - `dispose`: 注册表释放时调用 (如 BashTool 释放其沙箱实例)

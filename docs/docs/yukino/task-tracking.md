@@ -2,12 +2,12 @@
 title: "Task Tracking: 任务板与后台任务两套机制"
 description: "两套同名不同义的 task 机制: TodoWrite 任务板 (私有板与团队共享板、原子增量编辑、依赖校验) 与 TaskManager 后台任务 (登记、通知、TaskOutput/TaskStop), 含多团队下的板选择语义"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
+local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/print/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/print/index.ts)、[`src/todo/store.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/todo/store.ts)、[`src/ui/app.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/ui/app.tsx)
 

@@ -2,12 +2,12 @@
 title: "Yukino Code"
 description: "yukino 栏目: 终端 Coding Agent Yukino Code (npm 包 @yukino.js/yukino) 源码解析, 覆盖 ReAct 主循环与事件流、LLM 三协议接入、工具调用与 MCP、system prompt 与上下文压缩、权限/沙箱/Hook、AGENTS.md 与三层记忆 (SQLite 会话树)、Skill 与 Slash Command、Subagent/Agent Team/Workflow/Worktree/Goal 多代理协作、TUI/Print/Remote/A2A/ACP 宿主形态, 以及遥测、任务跟踪与代码评审"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
+local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `461ba85c72e` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`README.md`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/README.md)、[`package.json`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/package.json)、[`src/cli.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/cli.ts)
 

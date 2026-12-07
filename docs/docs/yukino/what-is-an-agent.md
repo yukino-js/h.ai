@@ -2,12 +2,12 @@
 title: "What is an Agent: 概念拆解与 Yukino 的形态"
 description: "agent 的概念拆解与 Yukino 的形态: provider 配置与三协议客户端、核心循环、五层架构、七种运行模式、内置工具分组, 以及 plan 文件、任务清单、持久目标三类一等公民制品"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
+local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/cli.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/cli.ts)、[`src/agent/constants.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/constants.ts)、[`src/agent/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/index.ts)
 

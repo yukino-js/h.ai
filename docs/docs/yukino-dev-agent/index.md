@@ -2,12 +2,12 @@
 title: "Yukino Dev Agent"
 description: "yukino-dev-agent 栏目: TanStack Start + Nitro + AI SDK 全栈 AI 应用的深度技术笔记, 覆盖 OnCall 值班助手与 DevFlow 工程副驾两个产品面的 RAG 检索、Agent 编排、A2UI 交互界面、MCP 工具体系与可观测性"
 local_path: "$HOME/github/yukino-dev-agent"
-local_commit: "7739de642204ff6e0f5d32d24e4e9fad00b9f8aa"
+local_commit: "a254ba6e102db950e6ff001ee9a545e32589395c"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-dev-agent` 在 `7739de64220` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-dev-agent` 在 `a254ba6e102` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`README.md`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/README.md)、[`package.json`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/package.json)、[`prisma/schema.prisma`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/prisma/schema.prisma)
 

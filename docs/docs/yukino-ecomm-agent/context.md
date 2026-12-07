@@ -2,12 +2,12 @@
 title: "会话上下文"
 description: "会话上下文管理: 三层记忆结构 (层 1 原文 / 层 2 规则压缩 / 摘要层)、token 估算、上下文预算分账与启动自检、层降级与异步摘要的轮末结算, 以及模型上下文注入方式和 LangGraph state 字段清单"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "8d17c35f49606d7504c8c00b6bf2c300bce8d95f"
+local_commit: "47d8bcda9b6ca2bdd4e7211212796c203a5b91dd"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/graph/`、`server/src/core/`）在 `8d17c35f496` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/graph/`、`server/src/core/`）在 `47d8bcda9b6` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/core/memory.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/core/memory.ts)、[`server/src/config.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/config.ts)、[`server/src/core/budget.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/core/budget.ts)
 

@@ -2,12 +2,12 @@
 title: "LLM"
 description: "LLM 接入层 (src/llm/): 把对话历史翻译成 Anthropic / OpenAI Responses / OpenAI Chat Completions 三种协议的 API 请求, 把 SSE 流统一映射成 StreamEvent; 覆盖思考强度映射, token 计费与 prompt cache 打点, 消息构建与配对修复, 错误分类重试, 模型发现与 ConversationManager"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
+local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/llm`、`src/conversation`、`src/config`、`src/mcp`）在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/llm`、`src/conversation`、`src/config`、`src/mcp`）在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/llm/client.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/llm/client.ts)、[`src/llm/anthropic.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/llm/anthropic.ts)、[`src/llm/openai.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/llm/openai.ts)、[`src/llm/retry.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/llm/retry.ts)
 

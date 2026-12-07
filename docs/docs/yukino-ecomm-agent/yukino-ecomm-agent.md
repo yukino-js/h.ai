@@ -2,12 +2,12 @@
 title: "Yukino Ecomm Agent: 电商客服 Agent 的检索、编排、工具与持久化组织方式"
 description: "从 server 与 client 源码事实出发, 讲清客服 Agent 如何把 Hono HTTP 层、LangGraph 会话图、四策略检索与两道置信度门禁、可选 Milvus 向量路径、MCP 工具执行、分层记忆与上下文预算组织成一次可中断、可审计的对话"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "8d17c35f49606d7504c8c00b6bf2c300bce8d95f"
+local_commit: "47d8bcda9b6ca2bdd4e7211212796c203a5b91dd"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/`、`client/`）在 `8d17c35f496` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/`、`client/`）在 `47d8bcda9b6` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/index.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/index.ts)、[`server/src/server.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/server.ts)、[`server/src/graph/build.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/graph/build.ts)、[`server/prisma/schema.prisma`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/prisma/schema.prisma)
 

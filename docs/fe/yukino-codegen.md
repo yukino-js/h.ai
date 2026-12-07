@@ -2,12 +2,12 @@
 title: "Yukino Codegen: 从自然语言需求到可运行 Web 应用"
 description: "AI 全栈代码生成平台的技术解析: 服务端用 Yukino 编码 Agent 在真实磁盘上迭代产出 Vite 工程, 再在 OS 沙箱内完成依赖安装与生产构建, 以能力 URL 形式的静态预览发布 dist, 经 WebSocket 事件溯源与预览桥闭合生成/运行/修复回路"
 local_path: "$HOME/github/yukino-codegen"
-local_commit: "a7b74737954249b5b910798e459f45ba8ae3ffe3"
+local_commit: "4769bf86f9b55d5c0f983f5cc28090b8053daad1"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-codegen` 在 `a7b74737954` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-codegen` 在 `4769bf86f9b` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/app.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/app.ts)、[`server/src/agent-runtime/agent-runtime.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/agent-runtime/agent-runtime.ts)、[`server/src/workspace/workspace-manager.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/workspace/workspace-manager.ts)、[`client/src/main.tsx`](https://github.com/hangtiancheng/yukino-codegen/blob/main/client/src/main.tsx)
 
@@ -179,12 +179,12 @@ WebSocket 的 `run` 消息统一进入 `submit()`, 由它按运行时状态分�
 1. `mkdir` 工作目录;
 2. 并行读取启用的 MCP 服务器行与 Hook 行;
 3. 用 `buildProviderConfig(env, workspace.modelOverride, workspace.thinkingLevel)` 组装 Provider(端点/协议/密钥/token 上限来自服务器配置, 模型与思考强度可被工作区覆盖);
-4. 调 `Remote.Server.createRemoteAgent({ askUser, cwd, enableCoordinatorMode: false, enableModelPlanMode: true, hooks, mcpServers, memoryEnabled, provider, sandboxConfig?, onSubagentEvent })`——`askUser` 把引擎提问接到交互代理, `onSubagentEvent` 把子代理生命周期接到活动面板(见 8.3);
+4. 调 SDK 的 `createAgentSession({ provider, cwd, persist: false, disabled: true, signal: lifetime.signal, permissions, askUser, onPermissionRequest, planApproval, config })`——`askUser` 把引擎提问接到交互代理, `onPermissionRequest` 在句柄就绪前一律 `deny`(避免拿不到 checker 时放行);`config` 里装配 `providers`(单 provider)、`enable_coordinator_mode: false`、`hooks`、`mcp_servers`(行经 `toYukinoMcpConfig` 转换并过滤掉返回 `null` 的旧 SSE 行)、`enable_memory`、`code_mode` 与 `sandbox`;子代理生命周期则改为订阅 `session` 的 `subagent` 事件接到活动面板(见 8.3);
 5. `rehydrate` 把 DB 里的历史灌回句柄的会话。
 
 ### 3.3 rehydrate: 让 restoreContext 成为唯一注入点
 
-`createRemoteAgent` 在建句柄时会向会话做一次性注入: 项目指令总是注入, 长期记忆按创建参数 `memoryEnabled` 门控(平台传入工作区当前设置), 并置下 `longTermMemoryInjected` 标志——引擎的 `injectLongTermMemory` 只生效一次。平台在 rehydrate 时**先 `handle.conv.reset()` 抹掉这次注入与标志**, 理由是: 引擎的 `Agent.restoreContext()` 才是唯一的注入点——它在首轮重新注入指令、技能清单, 并按工作区当前的 `memoryEnabled` 门控记忆。不重置的话, 创建期注入会占住一次性标志使 `restoreContext` 被跳过, 会话将一直携带创建时快照的旧指令与记忆, 运行期的记忆开关与指令文件编辑都不再生效。
+SDK 的会话创建会向会话做一次性注入: 项目指令总是注入, 长期记忆按创建参数 `memoryEnabled` 门控(平台传入工作区当前设置), 并置下 `longTermMemoryInjected` 标志——引擎的 `injectLongTermMemory` 只生效一次。平台在 rehydrate 时**先 `handle.conv.reset()` 抹掉这次注入与标志**, 理由是: 引擎的 `Agent.restoreContext()` 才是唯一的注入点——它在首轮重新注入指令、技能清单, 并按工作区当前的 `memoryEnabled` 门控记忆。不重置的话, 创建期注入会占住一次性标志使 `restoreContext` 被跳过, 会话将一直携带创建时快照的旧指令与记忆, 运行期的记忆开关与指令文件编辑都不再生效。
 
 历史恢复有两条路径, 优先用规范路径:
 
@@ -289,7 +289,7 @@ Agent 实时协议走 `GET /app/:appId/agent/ws`(WebSocket 升级)。连接按�
 
 ### 4.5 输入增强: @ 提及、图片、用户 shell、历史与恢复
 
-- **`@` 文件提及**: 输入框键入 `@` 触发 `file_complete_request`, 服务器在工作目录里匹配(30 秒文件缓存, `FILE_CACHE_TTL_MS`)并经 `file_complete_response` 回最多 8 个路径(引擎默认匹配上限, 协议帧上限 50); 提交时 `AtExpand.expandAtRefsWithImages` 把提及的文件内容(与图片)内联进会话消息;
+- **`@` 文件提及**: 输入框键入 `@` 触发 `file_complete_request`, 服务器在工作目录里扫描匹配(30 秒缓存, `FILE_CACHE_TTL_MS`)并经 `file_complete_response` 回最多 8 个路径(引擎默认匹配上限, 协议帧上限 50). 缓存挂在运行时上而不带工作目录键(一个运行时只有一个工作区), 并额外用一个在途 promise(`fileScan`)合并并发请求——同时到达的多个补全请求共用一次目录扫描, 扫描本身绑定运行时的 lifetime 信号, 运行时销毁时扫描随之取消, 不会在拆卸后继续遍历磁盘; 提交时 `AtExpand.expandAtRefsWithImages` 把提及的文件内容(与图片)内联进会话消息;
 - **图片上传**: `image_upload` 的 base64 解码后上限 32MB(`MAX_UPLOAD_IMAGE_BYTES`, 协议帧上限 64MiB), 按魔数嗅探只接受 png/jpeg/gif/webp, 以 0o600 权限写入该应用专属的 `{appId}.uploads` 目录, 成功回 `image_saved { clientId, path }`——路径随后可被 `@` 引用进对话;
 - **用户 shell**: `!` 与 `!!` 前缀经 `Conversation.UserBash.parseUserBashCommand` 解析, 复用工作区的 `Bash` 工具在工作目录执行, 输出经 `tool_output` 帧流式推送并落库 `tool_use`/`tool_result`; `!` 的执行结果(命令/耗时/状态/输出)会以 user message 形式进入模型上下文, `!!` 则执行但不进上下文, 均支持中止;
 - **提示词历史**: 连接建立后随 `ready` 一并下发, 服务器从 transcript 取最近 200 条(`HISTORY_LIMIT`)用户消息, 以 `history` 帧发送(协议上限 500 条);
@@ -390,7 +390,7 @@ Agent 实时协议走 `GET /app/:appId/agent/ws`(WebSocket 升级)。连接按�
 - **Memory**: 查看与清空长期记忆(运行时的 `Memory.Manager.MemoryManager` 暴露 name/description/type/path);
 - **Hooks**: 生命周期钩子的增删改查; 事件枚举为 `session_start`/`session_end`/`turn_start`/`turn_end`/`pre_send`/`post_receive`/`pre_tool_use`/`post_tool_use`/`shutdown`, 超时 100–120000ms(默认 10000ms), 由 `hooksEnabled` 总开关门控;
 - **Subagents / Teams**: 只读列出子代理定义(来自引擎的 `Subagent.Loader.loadAgentDefinitions()`, 含 model/background/worktree 等字段)与团队及其共享任务(读 `{teamDir}/tasks.json`);
-- **MCP 服务器**: 支持 `stdio`/`http`/`sse` 三种传输; `headers` 与 `env` 里的敏感值以 AES-256-GCM 加密落库(见 7.2); 返回给前端的 VO 是脱敏的(只有 `hasHeaders`/`hasEnv` 布尔); 任一写操作后 `invalidate` 运行时; 专门的 `POST /:mcpId/test` 端点做连接测试, 结果(`CONNECTED`/`ERROR` + 错误信息)回写配置行。
+- **MCP 服务器**: 传输枚举仍是 `stdio`/`http`/`sse`, 但当前 SDK **已不再支持 legacy SSE 端点**——`toYukinoMcpConfig` 对 `sse` 行直接返回 `null`, 运行时与连接测试都会带出 `UNSUPPORTED_MCP_SSE` 的说明(改用 Streamable HTTP). 转换出的配置额外固定 `expand_env: false` 与 `inherit_env: false`: 工作区里填的 `args`/`env` 原样交给子进程, `$VAR` 不会被宿主环境展开, 宿主环境变量也不会被隐式继承——凭据来源因此只有加密落库的那一份, 不依赖部署环境的偶然变量. `headers` 与 `env` 里的敏感值以 AES-256-GCM 加密落库(见 7.2); 返回给前端的 VO 是脱敏的(只有 `hasHeaders`/`hasEnv` 布尔); 任一写操作后 `invalidate` 运行时; 专门的 `POST /:mcpId/test` 端点做连接测试, 结果(`CONNECTED`/`ERROR` + 错误信息)回写配置行。
 
 设置的生效方式分两类: **软设置**(`permissionMode`/`sandboxEnabled`/`sandboxAutoAllow`/`memoryEnabled`)经 `applySoftSettings` 直接打到存活运行时, 下一轮即生效; **需要重建的**(`hooksEnabled`/`modelOverride`/`thinkingLevel`)则 `invalidate` 运行时, 下次访问时按新配置重建句柄。这条区分避免了"改个权限模式就要重建整个 Agent"的浪费, 同时保证真正影响 Agent 栈的配置一定走重建。
 

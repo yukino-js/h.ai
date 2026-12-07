@@ -2,12 +2,12 @@
 title: "Yukino 源码解析: 终端 Coding Agent 的子系统机制"
 description: "按 Agent 主循环与事件流、Provider 适配与重试、工具系统与 MCP 延迟加载、上下文压缩与恢复、检查点与 fork、长期记忆、subagents 与团队、coordinator 与持久 goal、权限、Hooks 与沙箱、运行模式与遥测等子系统, 深入论述 Yukino Code 内置核的实现思路与设计取舍, 并以三十一问的设计问答篇补充边界与取舍"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
+local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `461ba85c72e` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/cli.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/cli.ts)、[`src/main.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/main.tsx)、[`src/agent/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/index.ts)、[`src/bootstrap/tool-registry.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/bootstrap/tool-registry.ts)
 
@@ -131,15 +131,19 @@ dispose 是幂等的, 只对自有工具执行释放, 并把聚合失败以 Aggr
 
 工具指引由 reminder 逐轮生成 (见 1.2)。除逐工具规则外, 还要处理「可见但不可调用」的情况: 延迟工具在被发现前不在工具数组里, 只出现在延迟指引中; dispatch 模式下还要引导模型经统一入口调用, 且延迟清单里不列 MCP 工具名 (除非入口工具 McpCall 可用)。延迟工具名列表按字典序排序, 不是为了好看, 而是为了让「工具面是否变化」的比较稳定——顺序抖动会导致同样的工具集生成不同文本, 进而误判为变化。
 
-### 3.3 MCP 三种加载模式
+### 3.3 MCP 曝光与三种加载模式
 
-MCP 工具默认延迟加载, 但具体怎么进入上下文分三种模式, 在 MCP 连接后决定一次 (交互式界面在切换 Provider 时重新决定):
+「加载多少 MCP 工具」拆成两个正交的决定: **曝光**由配置声明, **加载模式**由线协议决定。
 
-- eager: MCP 工具 schema 总量不足上下文窗口的 10% (DEFAULT_EAGER_THRESHOLD_PERCENT), 全部直接进工具数组, 不做延迟。省下的上下文不值得承担额外风险。
+曝光是每个 server 自己的字段 (`exposure`: direct / deferred / code-mode / hidden, 缺省 deferred, `tool_exposure` 可逐工具覆盖), 注册表按它判断工具该不该进模型可见面。旧的全局开关 `mcp_loading` 已删除, 配置里仍出现会直接报错并提示改用 server 级曝光——一个 server 想要零发现开销就标 direct, 想省上下文就留 deferred, 不需要在用户与模型之间再插一层自动策略。
+
+加载模式在 MCP 连接后决定一次 (交互式界面在切换 Provider 时重新决定), 只做线上形状的适配:
+
+- eager: 没有任何 deferred 曝光时才用, 全部直接进工具数组, 不做延迟。
 - native: 官方 Anthropic 端点 (baseUrl 为空或指向 api.anthropic.com) 且协议为 anthropic。工具留在数组里但标记 defer_loading, 由服务端决定是否展示; ToolSearch 返回 tool_reference 让服务端展开 schema。这需要 beta 头。
 - dispatch: 其他端点 (国内厂商、各类代理网关) 既不支持 defer_loading 也不支持 tool_reference, 于是模拟: MCP 工具完全不进工具数组, 统一经一个入口工具调用。
 
-模式判定的输入是 MCP schema 的字符数、上下文窗口、协议与端点是否官方。估算用「字符除以 2.5」的经验比率, 因为 MCP schema 是符号密集的 JSON, 每 token 字符数低于对话估算用的 3.5。是否暴露 ToolSearch 与 McpCall 也在这一次决定后固化。模式可用配置项 mcp_loading 强制覆盖, 但强制 native 仅在 Anthropic 协议下有效, 否则降级为 dispatch——否则 OpenAI 协议客户端会丢掉 tool_reference 又隐藏入口工具, 使所有延迟工具不可达。
+判定只读协议与端点, 不再看 schema 字符数或上下文窗口 (旧的字符除以 2.5 估算与 DEFAULT_EAGER_THRESHOLD_PERCENT 已移除): 换模型最多改变工具以什么形状进请求, 不会把用户声明的 deferred 改写成 direct。是否暴露 ToolSearch 与 McpCall 在这一步一并固化: 存在 deferred 工具才暴露 ToolSearch, native 之外才需要 McpCall——否则 OpenAI 协议客户端会丢掉 tool_reference 又隐藏入口工具, 使所有延迟工具不可达。
 
 ### 3.4 工具名消歧与参数归一
 

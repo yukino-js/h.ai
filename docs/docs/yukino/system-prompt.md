@@ -2,12 +2,12 @@
 title: "System Prompt: 8 模块构成、三字段分工与 system-reminder 注入"
 description: "system prompt 的构成: 8 个模块与环境探测、system/tools/messages 三字段的分工与 prompt cache 取舍, 以及 <system-reminder> 动态指令注入与周期性提醒机制"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
+local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/prompt/builder.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/prompt/builder.ts)、[`src/conversation/prompts.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/conversation/prompts.ts)、[`src/prompt/prompts.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/prompt/prompts.ts)
 

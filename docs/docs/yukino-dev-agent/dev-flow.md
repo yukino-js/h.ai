@@ -2,12 +2,12 @@
 title: "DevFlow"
 description: "DevFlow 视角入门: GitHub 同步与调度、确定性优先的分析 Agent、ActionDraft 安全草稿、每仓 RAG 与答案门禁、对话 Agent 韧性与记忆系统、多 Agent workflow、代码工作区/代码图/知识图"
 local_path: "$HOME/github/yukino-dev-agent"
-local_commit: "7739de642204ff6e0f5d32d24e4e9fad00b9f8aa"
+local_commit: "a254ba6e102db950e6ff001ee9a545e32589395c"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-dev-agent`（子路径 `src/routes/dev-flow/`、`src/features/dev-flow/`、`src/server/api/dev-flow/`、`src/server/dev-flow/`）在 `7739de64220` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-dev-agent`（子路径 `src/routes/dev-flow/`、`src/features/dev-flow/`、`src/server/api/dev-flow/`、`src/server/dev-flow/`）在 `a254ba6e102` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/server/dev-flow/agents/analysis.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/dev-flow/agents/analysis.ts)、[`src/server/dev-flow/agents/workflow.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/dev-flow/agents/workflow.ts)、[`src/server/dev-flow/code-graph.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/dev-flow/code-graph.ts)、[`src/server/dev-flow/content-index.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/dev-flow/content-index.ts)
 
@@ -118,6 +118,7 @@ flowchart TD
 
 - Agent 不写 GitHub, 只创建 `ActionDraft` 行 (状态 `pending_confirmation`); 动作类型: `issue_comment` / `create_issue` / `close_issue` / `add_labels` / `send_report`
 - 只有 `PATCH /api/dev-flow/drafts/:id` 带 `{ "action": "execute" }` 才真正调用 GitHub 写 API (`src/server/dev-flow/drafts.ts` 的 `executeDraft`), 拒绝走 `{ "action": "reject" }`; 执行后状态变为 `executed` / `failed`
+- 状态迁移是原子的: 执行/拒绝都用"带 `status: pending_confirmation` 条件的单条 update", 执行时先抢占为 `executing`, 并发确认只有一个成功, 另一个得到 `DraftStateError` (不存在 → 404, 状态不符 → 409); `executing` 中的草稿不允许删除
 - 执行草稿要求 `draft:approve` 权限 (见下文权限节)
 - 对话 Agent 通过 `create_action_draft` 工具走同一条路径
 
@@ -127,7 +128,7 @@ flowchart TD
 
 - 文档 SHA-256 `contentHash` 去重 (同内容不重复 embed) -> 结构感知分块 (`chunk_strategy = structure_aware_v1`, chunk 800 字符 / overlap 100 字符) -> embed -> 存进共享 Milvus collection (`config.milvus.collection`, 默认 `yukino_knowledge`), `source = "dev_flow:kb:<repoId>:<docId>"`, 检索时用 `source like` 过滤限定到单仓
 - 接受 `TEXT_EXTENSIONS` 里的 text/markdown/code/JSON/CSV/log/YAML/XML/HTML 以及 PDF/DOCX (`src/server/ai/doc-extract.ts`)
-- 检索方法 hybrid/dense/bm25, 每仓可配 (`KnowledgeBaseConfig`, 缺省回退: hybrid、rerank 开、topK 5、scoreThreshold 0.5); embedding 不可用 (未配置 `OPENAI_EMBEDDING_API_KEY` 或远端调用失败) 时共享检索器整体降级为纯 BM25, 写入改用 1024 维占位向量, 稠密检索返回空
+- 检索方法 hybrid/dense/bm25, 每仓可配 (`KnowledgeBaseConfig`, 缺省回退: hybrid、rerank 开、topK 5、scoreThreshold 0.5); embedding 不可用 (未配置 `OPENAI_EMBEDDING_API_KEY` 或远端调用失败) 时共享检索器整体降级为纯 BM25: `embedText()` 返回 `null`, 写入不含稠密向量的行 (由 Milvus 客户端按集合既有维度补占位向量), 稠密检索返回空
 - `askKnowledge()` 做证据支撑的问答, 带编号引用, 拒绝伪造; 输出结论四选一: answer / insufficient_evidence / conflict / ask_clarification. **答案门控**: 问题的强信号 (标识符类 token、`#123` 引用、3 位以上数字, 由 `STRONG_SIGNAL_RE` 提取) 若一个都没出现在证据里则拒答, 模糊指代则要求澄清
 - 周报 (`agents/report.ts` 的 `generateWeeklyReport`) 经 `addKnowledgeDocument` (sourceType `weekly_report`) 写进这里, 失败时回退 `deterministicWeeklyReport`; 建索引失败不会丢弃已生成的报告
 

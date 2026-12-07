@@ -2,12 +2,12 @@
 title: "Terminal UI: 交互式 TUI 渲染、输入与快捷键"
 description: "交互式 TUI: 主屏原生滚动加实时帧的渲染模型、stdin 过滤、输入框 (粘贴折叠、剪贴板图片、补全菜单)、快捷键、用户 Bash、Agents 列表、prompt 历史与退出摘要"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
+local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/ui/app.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/ui/app.tsx)、[`src/ui/input.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/ui/input.tsx)、[`src/bootstrap/interaction-summary.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/bootstrap/interaction-summary.ts)
 

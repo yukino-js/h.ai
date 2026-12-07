@@ -2,12 +2,12 @@
 title: "MCP 和 Skill"
 description: "MCP 和 Skill: 物流/售后两个演示 MCP 服务器 (Hono + 官方 SDK, 确定性 Mock)、主服务 mcp-client 接入与 registry 合并注册、formatResult 状态码翻译、执行引擎、写前人工确认与审计, 以及测试与验收"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "8d17c35f49606d7504c8c00b6bf2c300bce8d95f"
+local_commit: "47d8bcda9b6ca2bdd4e7211212796c203a5b91dd"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/mcp-servers/`、`server/src/tools/`）在 `8d17c35f496` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/mcp-servers/`、`server/src/tools/`）在 `47d8bcda9b6` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/config.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/config.ts)、[`server/src/mcp-servers/aftersales.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/mcp-servers/aftersales.ts)、[`server/src/mcp-servers/logistics.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/mcp-servers/logistics.ts)
 

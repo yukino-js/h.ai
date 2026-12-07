@@ -2,12 +2,12 @@
 title: "Skill: 写给 AI 的 SOP, 三层目录扫描与渐进式披露"
 description: "Skill 是带 YAML frontmatter 的 SKILL.md SOP, 支持 inline / fork 两种执行模式; 覆盖三层目录扫描与优先级, 渐进式披露两阶段加载, LoadSkill / InstallSkill 工具, $ARGUMENTS 替换, 热加载三层机制, 自动注册为 Slash Command 与目录型 skill 资产"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
+local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/skills/catalog.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/skills/catalog.ts)、[`src/skills/executor.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/skills/executor.ts)、[`src/skills/prompts.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/skills/prompts.ts)
 

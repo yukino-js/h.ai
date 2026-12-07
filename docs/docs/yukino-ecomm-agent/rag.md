@@ -2,12 +2,12 @@
 title: "RAG"
 description: "RAG 检索: Markdown 文档切割 (标题分节 / 表格按行 / 句子级 overlap)、embedding 策略、关系库与向量库双写状态位、可选 Milvus 与进程内 BM25/稠密检索, 以及召回 → RRF 粗排 → rerank 精排管线与置信度闸"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "8d17c35f49606d7504c8c00b6bf2c300bce8d95f"
+local_commit: "47d8bcda9b6ca2bdd4e7211212796c203a5b91dd"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/kb/`、`server/data/kb/`）在 `8d17c35f496` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/kb/`、`server/data/kb/`）在 `47d8bcda9b6` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/kb/documents.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/kb/documents.ts)、[`server/src/core/retrieval.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/core/retrieval.ts)、[`server/deploy/milvus/docker-compose.yml`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/deploy/milvus/docker-compose.yml)
 

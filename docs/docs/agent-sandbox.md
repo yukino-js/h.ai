@@ -2,7 +2,7 @@
 title: "JSError 自动修复云沙箱实战: K8s Job + Docker Agent、浅克隆钉死 commit、LLM 循环补丁、Playwright 复现与提交 PR"
 description: "前端 JSError 自动修复的端到端方案: sourcemap/componentStack 富化与任务 payload、K8s Job + 一次性 Docker Agent 沙箱、浅克隆并钉死 commit、LLM 循环生成补丁、Playwright 回放复现、验证门禁与提交 MR, 含 yukino-codegen 进程级沙箱对照、安全围栏、弹性成本、观测指标与分阶段落地"
 local_path: "$HOME/github/yukino-codegen/server"
-local_commit: "a7b74737954249b5b910798e459f45ba8ae3ffe3"
+local_commit: "4769bf86f9b55d5c0f983f5cc28090b8053daad1"
 ---
 
 **主线一览**
@@ -24,7 +24,7 @@ flowchart TB
 
 :::note[事实基线]
 
-现有单机实现见 §8.0，依据 `$HOME/github/yukino-codegen/server` 的 `a7b74737954` 检出。§8.1 起描述 JSError 自动修复的 Kubernetes Job 方案，其中镜像、超时和资源配额是设计示例。[Kubernetes Job 控制器](https://kubernetes.io/docs/concepts/workloads/controllers/job/)
+现有单机实现见 §8.0，依据 `$HOME/github/yukino-codegen/server` 的 `4769bf86f9b` 检出。§8.1 起描述 JSError 自动修复的 Kubernetes Job 方案，其中镜像、超时和资源配额是设计示例。[Kubernetes Job 控制器](https://kubernetes.io/docs/concepts/workloads/controllers/job/)
 
 最新源码入口见[`src/workspace/sandbox-session.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/workspace/sandbox-session.ts)、[`src/workspace/workspace-manager.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/workspace/workspace-manager.ts)、[`src/agent-runtime/command-dispatcher.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/agent-runtime/command-dispatcher.ts)
 
@@ -226,7 +226,7 @@ Yukino Codegen 的现有实现为每个应用创建工作目录，通过 Yukino 
 | `MAX_REWIND_POINTS`                   | 50            | 可回退快照点数上限                   |
 | `LLM_RATE_LIMIT` / 窗口               | 10 次 / 60 秒 | 模型调用限流                         |
 
-命令面分两组 (`command-dispatcher.ts`): `TERMINAL_ONLY_COMMANDS` (login/provider/quit/feedback/resume/session, 服务端不可执行) 与 `SERVER_SUPPORTED_COMMANDS` (help/status/clear/compact/skills/skill/memory/mcp/rewind/goal/plan/model/thinking/sandbox/worktree/workflows/review); MCP 连接支持 `stdio`/`http`/`sse` 三种传输, 敏感配置经 `mcp-crypto` 加解密。
+命令面分两组 (`command-dispatcher.ts`): `TERMINAL_ONLY_COMMANDS` (login/provider/quit/feedback/resume/session, 服务端不可执行) 与 `SERVER_SUPPORTED_COMMANDS` (help/status/clear/compact/skills/skill/memory/mcp/rewind/goal/plan/model/thinking/sandbox/worktree/workflows/review); MCP 连接的传输枚举保留了 `stdio`/`http`/`sse`, 但当前 SDK 已不支持 legacy SSE(`sse` 行在转换时被丢弃并报 `UNSUPPORTED_MCP_SSE`, 应改用 Streamable HTTP); 转换出的配置固定关闭环境变量展开与宿主环境继承, 敏感配置经 `mcp-crypto` 加解密。
 
 **与 §8 容器化方案的差距**: 进程级沙箱依赖同一台机器的原生隔离 (bubblewrap/seatbelt), 工作区在内存 Map 中随进程重启丢失, 无一次性销毁、无资源硬限额、无网络围栏、无跨节点调度; 当 Agent 要执行外部提交的不可信代码、需要按任务隔离磁盘/网络/凭证并弹性扩缩时, 才需要升级到 §8 的 K8s Job + 容器沙箱形态。
 

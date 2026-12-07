@@ -2,12 +2,12 @@
 title: "Yukino Dev Agent 技术笔记"
 description: "TanStack Start + Nitro + Vercel AI SDK 的 OnCall/DevFlow 双产品面应用: Milvus 混合检索 RAG、ReAct 与 SSE 流式 Plan-Execute-Replan 编排、A2UI 交互界面、多源告警聚合、MCP 工具体系、Langfuse 可观测性与 Prometheus 指标桥"
 local_path: "$HOME/github/yukino-dev-agent"
-local_commit: "7739de642204ff6e0f5d32d24e4e9fad00b9f8aa"
+local_commit: "a254ba6e102db950e6ff001ee9a545e32589395c"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-dev-agent`（子路径 `src/routes/`、`src/server/`、`src/features/`、`src/lib/`）在 `7739de64220` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-dev-agent`（子路径 `src/routes/`、`src/server/`、`src/features/`、`src/lib/`）在 `a254ba6e102` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`README.md`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/README.md)、[`prisma/schema.prisma`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/prisma/schema.prisma)、[`src/features/oncall/components/a2ui-view.tsx`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/features/oncall/components/a2ui-view.tsx)、[`src/server/dev-flow/codegraph-client.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/dev-flow/codegraph-client.ts)
 
@@ -86,7 +86,7 @@ DevFlow 表面(`/dev-flow` 页面组,`/api/dev-flow/*` 接口组)把同一个技
 | 接入 | DevFlow 路由组          | repos/sync、issues/pulls/runs 分析、chat、knowledge 与 content-index、code-graph、graph、memory、workspaces、drafts、feedback、webhooks、workflow-runs、reports、stats、skills 等                                                                                                   |
 | 编排 | chat 管线               | 检索 + system prompt 组装 + ReAct 工具循环,同时提供非流式与流式两条出口                                                                                                                                                                                                             |
 | 编排 | plan-execute-replan     | LangGraph StateGraph 把 planner→executor→replanner 循环编码为节点与条件边,产出结构化事件流                                                                                                                                                                                          |
-| 编排 | knowledge-index         | 读取文件(含 pdf/docx 抽取)、markdown 感知切分、写 Milvus,并在启动时重建全目录索引                                                                                                                                                                                                   |
+| 编排 | knowledge-index         | 读取文件(含 pdf/docx 抽取)、markdown 感知切分、以修订哈希写 Milvus 并原子发布;上传/删除各有一个入口,同一文档的操作按路径串行,启动时重建全目录索引 |
 | 编排 | diagnostic-cases        | 把完成的诊断报告写成 case markdown 并即时索引,回填结构化案例登记表                                                                                                                                                                                                                  |
 | 编排 | DevFlow agents          | 聊天 agent、issue/PR/CI 分析、仓库报告、多 agent 工作流                                                                                                                                                                                                                             |
 | 能力 | 模型与检索              | 双模型工厂、Embedding 封装、可选 Rerank、Milvus 客户端与索引器/检索器                                                                                                                                                                                                               |
@@ -184,7 +184,7 @@ providerOptions = {
 
 ### Embedding 与 Rerank
 
-Embedding 只有唯一合法 provider(OpenAI 兼容 `/v1/embeddings`),换服务只需改 baseURL、apiKey、model 三个环境变量. 批量嵌入按固定条数分片(每批 10 条):OpenAI 兼容端点对单请求输入条数有上限,而 SDK 默认一次发 2048 条,大文档会报 "batch size is invalid",因此上层调用对分片完全透明. 批量接口的顺序保证也被依赖:返回的向量顺序与输入严格对应,索引器据此做对位. 默认模型是 `qwen3.7-text-embedding-flash`(`OPENAI_EMBEDDING_MODEL` 可覆盖). 若未配置 `OPENAI_EMBEDDING_API_KEY` 或远端调用失败,`src/server/ai/embedder.ts` 会把这个进程标记为不可用并只告警一次,此后 `embedText` / `embedTexts` 返回 1024 维均匀占位向量,检索侧据 `embeddingFallbackActive()` 改走纯 BM25(`retrieveDense` 返回空),引用中只剩 BM25 阶段名次——这是"没有向量模型也能查到东西"的降级路径,代价是失去语义召回.
+Embedding 只有唯一合法 provider(OpenAI 兼容 `/v1/embeddings`),换服务只需改 baseURL、apiKey、model 三个环境变量. 批量嵌入按固定条数分片(每批 10 条):OpenAI 兼容端点对单请求输入条数有上限,而 SDK 默认一次发 2048 条,大文档会报 "batch size is invalid",因此上层调用对分片完全透明. 批量接口的顺序保证也被依赖:返回的向量顺序与输入严格对应,索引器据此做对位. 默认模型是 `qwen3.7-text-embedding-flash`(`OPENAI_EMBEDDING_MODEL` 可覆盖). 若未配置 `OPENAI_EMBEDDING_API_KEY` 或远端调用失败,`src/server/ai/embedder.ts` 会把这个进程标记为不可用并只告警一次,此后 `embedText` / `embedTexts` 返回 **`null`** 而不是伪造向量——"拿不到向量"这一事实由返回值直接表达,调用方不必再去问一个进程级开关. 检索侧据 `vector === null` 改走纯 BM25(`retrieveDense` 返回空),引用中只剩 BM25 阶段名次;索引侧写入不含稠密向量的行,由 Milvus 客户端在 upsert 时按集合既有维度补齐占位向量,让 BM25-only 的写入仍落在同一张带稠密字段的表上. 这是"没有向量模型也能查到东西"的降级路径,代价是失去语义召回.
 
 Rerank 是可选的第二阶段精排,指向 DashScope 风格的文本重排端点. 它是 fail-open 设计:未配置 API Key 时直接跳过;配置了但服务抖动时,包装函数捕获异常并返回 null,检索退回融合顺序——精排是质量增强,不稳定的上游不应该拖垮 RAG 对话. 响应校验也很严格:索引必须唯一且在范围内、分数必须有限且落在 [0,1],违反即判为无效响应;重试只针对限流与 5xx/传输层错误,用指数退避.
 
@@ -192,11 +192,13 @@ Rerank 是可选的第二阶段精排,指向 DashScope 风格的文本重排端�
 
 ### 索引侧链路
 
-`POST /api/upload` 接收 multipart 文件后依次:校验扩展名(允许 md/markdown/txt/pdf/docx)、校验大小上限(50MB)、对纯文本做 UTF-8 合法性与 NUL 字节嗅探、把用户提供的文件名规约为安全 basename(去除路径分隔与特殊字符,保留中日韩汉字区 `\u4e00-\u9fff`,防目录穿越)、按内容 sha256 跳过同内容重复上传,最后落盘并立即建索引. 上传接口带一个可选的知识分类提示,取值必须在允许集合内,否则回退到索引器的启发式分类.
+`POST /api/upload` 接收 multipart 文件后依次:校验扩展名(允许 md/markdown/txt/pdf/docx)、校验大小上限(50MB)、对纯文本做 UTF-8 合法性嗅探、把用户提供的文件名规约为安全 basename(去除路径分隔与特殊字符,保留中日韩汉字区 `\u4e00-\u9fff`,防目录穿越),随后把"落盘 + 建索引"整体交给 `indexKnowledgeUpload(target, buffer, knowledgeType)`. 上传路由只负责请求合法性,文件比对、暂存与发布都在管线里:目标文件已存在且字节完全相同时直接跳过重建(`allowSkip`,修订计数命中就不再写库);否则先在目标目录下的 `.upload-*` 临时目录写入暂存文件,对暂存文件建索引,成功后 `rename` 覆盖目标文件完成发布,失败则清理暂存目录. 上传接口带一个可选的知识分类提示,取值必须在允许集合内,否则回退到索引器的启发式分类.
 
 pdf/docx 的文本抽取有完整护栏:PDF 限制文件字节数(12MB)、页数(500 页)与抽取字符数(400 万),拒绝加密与纯扫描件,并在每页前插入页码标记以便后续按页溯源;DOCX 先做 zip 炸弹防御(解析中央目录、限制条目数 1 万条与解压后总字节 64MB、拒绝加密标志与 OLE 复合文档头)再转 markdown. 抽取失败会明确返回"无可抽取文本"而不是把空内容索引进库.
 
-索引器把文档按 markdown 感知的递归切分器切成块(chunk 约 1000 字符、overlap 200 字符),这个尺寸远低于索引器存储上限(8192 字符)与 Embedding 提供商输入限制,保证"被嵌入的文本"与"被存储的文本"始终一致. 每个块取块内首个标题作为 title,无标题则继承前一块标题(块按文档顺序到达);知识分类的判定顺序是显式 frontmatter > 文件名前缀 `aiops-case-` > 文件名含 sop > 正文前部的语义启发 > 默认 document,允许的分类值是 sop、document、diagnostic-case 三种. 写入前先按来源删除旧块,再整批 embed 并 upsert——upsert 以主键幂等,同一文件重复重建天然收敛,不需要分布式锁. 批量写不是关系型事务:它提供的是按主键幂等覆盖与写后即读可见,不提供部分失败整体回滚;上层重跑整个"删除 + upsert"流程即可收敛.
+索引器把文档按 markdown 感知的递归切分器切成块(chunk 约 1000 字符、overlap 200 字符),这个尺寸远低于索引器存储上限(8192 字符)与 Embedding 提供商输入限制,保证"被嵌入的文本"与"被存储的文本"始终一致. 每个块取块内首个标题作为 title,无标题则继承前一块标题(块按文档顺序到达);知识分类的判定顺序是显式 frontmatter > 文件名前缀 `aiops-case-` > 文件名含 sop > 正文前部的语义启发 > 默认 document,允许的分类值是 sop、document、diagnostic-case 三种.
+
+块主键不再随机生成,而是**修订哈希 + 块序号**:哈希取 `sha256(source + knowledgeType + 全部块的 JSON)` 的十六进制,因此同一份内容重复索引得到同一批主键,任何内容改动则换出一个新前缀. 写入流程相应变成"先建新修订、再切换、最后删旧修订":先 upsert 新修订的块(以主键幂等);有发布动作时(上传场景即 `rename` 覆盖目标文件)在发布成功后才删除 `source` 下不属于新前缀的块,无发布动作时(启动重建、直接对已落盘文件建索引)新修订写完即删旧修订. 上传路径因此不会出现"文件写了一半、索引已经空了"的窗口,旧版本在切换前始终可检索. 若发布失败且本次是全新建修订,则回滚删除刚写入的块,避免留下无人认领的孤儿. 跳过判断同样精确:先 `count(source == ... and id like '前缀%')`,计数等于本次块数才算"已是当前修订";这次计数只在需要跳过判断或需要回滚判据的上传路径上执行,启动重建不做. 同一文档的 build/upload/delete 由 `withKnowledgeDocumentLock` 按绝对路径串行(进程内一条 Promise 链);Milvus 写入本身以主键幂等,因此不需要跨实例的分布式锁,多实例部署时才需要外部协调. 删除文档走 `removeKnowledgeDocument`:先 `lstat` 确认目标是文件,按来源清空 Milvus 块,再 `unlink`;路径不存在返回 404、其它失败返回 500,而不是把删除错误吞掉. 预览切分与建索引共用同一段文本读取(`readKnowledgeText`),两条路径对 pdf/docx 的抽取口径因此不会漂移. 批量写不是关系型事务:它提供的是按主键幂等覆盖与写后即读可见,不提供部分失败整体回滚;上层重跑整个"新修订 + 发布 + 删旧"流程即可收敛.
 
 ### 检索侧链路
 
@@ -222,8 +224,8 @@ flowchart LR
 
 | 字段/能力         | 设计                                                                                                     |
 | ----------------- | -------------------------------------------------------------------------------------------------------- |
-| 主键 `id`         | VarChar,由索引器生成 UUID                                                                                |
-| 稠密 `vector`     | FloatVector,维度从首个 upsert 向量的长度推断,索引 AUTOINDEX + COSINE                                     |
+| 主键 `id`         | VarChar,`<修订哈希>:<块序号>`,同内容重复索引得到同一批主键                                            |
+| 稠密 `vector`     | FloatVector,维度以集合已存字段为准(仅首次创建用实际向量长度,纯 BM25 部署用 1024 占位),可空,索引 AUTOINDEX + COSINE |
 | 全文 `content`    | VarChar,启用 analyzer(默认 standard,可切 chinese 以支持中英混合语料),截断到 8192 字符                    |
 | 稀疏 `sparse`     | SparseFloatVector,`is_function_output`——由集合内的 BM25 Function 从 content 服务端派生,upsert 从不直接写 |
 | 标量 `source`     | 由 metadata 的 `_source` 提升而来,支持按来源等值删除与布尔过滤                                           |
@@ -241,7 +243,7 @@ flowchart LR
 
 :::
 
-维度管理是另一处易错点. 向量维度是集合的物理属性,换用输出维度不同的 Embedding 模型后,旧集合与新向量根本不兼容;若不自检,表现是"静默失败"(检索全错或直接拒绝). 客户端把防御做在启动路径上:写入前读回既有集合的维度比对,不一致则告警并整体 drop 重建,而启动时的目录重建会把数据重新填满. 维度从不静态配置,以实际模型输出为权威来源——"换模型 = 知识库静默失效"于是变成"换模型 = 集合自动重建". 客户端的懒加载单例也做了针对性处理:构造是同步的,消除了异步单例的检查-赋值竞态;SDK 在构造时后台发起的连接请求若失败,其 rejection 会被显式接住,避免 Node 把它当致命错误,而真正被 await 的调用会通过自己的 promise 把同一个错误抛给调用方.
+维度管理是另一处易错点. 向量维度是集合的物理属性,换用输出维度不同的 Embedding 模型后,旧集合与新向量根本不兼容;若不自检,表现是"静默失败"(检索全错或直接拒绝). 客户端把防御做在写入路径上:`upsert` 把首行向量的实际维度传给 `ensureCollection`,由它读回既有集合的维度作为权威——只有显式给了新维度且与存量不一致时才告警并整体 drop 重建(换模型即触发),纯 BM25 写入(没有向量)既不重建也不改写维度,只按存量维度补占位向量;`storedDim()` 读不出合法正整数维度就直接抛错,而不是把它当成 0 继续跑. 启动时的目录重建会把重建后的集合重新填满,因此"换模型 = 知识库静默失效"变成"换模型 = 集合自动重建". 维度从不静态配置,以实际模型输出为权威来源. 客户端的懒加载单例也做了针对性处理:构造是同步的,消除了异步单例的检查-赋值竞态;SDK 在构造时后台发起的连接请求若失败,其 rejection 会被显式接住,避免 Node 把它当致命错误,而真正被 await 的调用会通过自己的 promise 把同一个错误抛给调用方.
 
 :::danger[最危险的静默失败]
 
@@ -358,7 +360,7 @@ type PlanExecuteEvent =
 | `get_current_time`        | 时间锚点     | 消除模型的时间幻觉;OnCall 场景大量"最近一小时"类查询依赖它          |
 | `query_prometheus_alerts` | 告警事实源   | 多源聚合;同名去重;单源失败不丢弃其它结果                            |
 | `query_internal_docs`     | 知识源       | 把 RAG 检索暴露为模型可按需调用的能力(与管线预检索互补)             |
-| `postgres_query`          | 业务数据源   | 对隔离的 OnCall 库执行 SQL,护栏是配置隔离、静态比对与运行时角色自检 |
+| `postgres_query`          | 业务数据源   | 对隔离的 OnCall 库执行只读单语句,护栏是配置隔离、静态比对、角色自检与 `BEGIN READ ONLY` |
 | `load_skill`              | 技能正文加载 | 渐进式披露:system prompt 只带技能名与描述,正文按需加载              |
 
 工具的 `execute` 统一返回 JSON 字符串. 这不仅是因为 function calling 的 tool result 最终以文本进入消息流,也因为一致的输出风格降低了模型的理解负担. 工具结果会原样计入上下文 token,因此工具实现要有输出预算意识:告警查询做了字段裁剪与同名去重,`postgres_query` 目前依赖模型自行生成带 LIMIT 的 SQL,执行层只有超时约束没有行数截断,更稳妥的做法是在工具侧强制截断行数并标注截断.
@@ -373,14 +375,14 @@ type PlanExecuteEvent =
 
 ### postgres_query 的四层隔离
 
-该工具允许模型对专用库执行任意 SQL,因此护栏必须严密:
+该工具允许模型对专用库执行 SQL,因此护栏必须严密:
 
-- 配置层:连接串只来自管理员配置的环境变量(`ONCALL_DATABASE_URL`),模型能给的只有 SQL 与操作类型两个参数(operate_type 取 query/insert/update/delete,只决定返回形状——查询回行集,写操作回受影响行数),"连哪个库"从不交给模型;未配置时工具直接报错并提示需要配置独立数据库与受限角色.
+- 配置层:连接串只来自管理员配置的环境变量(`ONCALL_DATABASE_URL`),模型能给的只有 SQL 与操作类型两个参数,而 `operate_type` 已被收窄为字面量 `"query"`——写操作在 schema 层就不存在,"连哪个库""能不能写"都不交给模型;未配置时工具直接报错并提示需要配置独立数据库与受限角色.
 - 静态比对:解析目标 URL 与应用库 URL,库名或用户名相同直接拒绝,防止配置失误把工具指回应用库.
 - 运行时自检:连上后先执行一条探测,用系统目录(`pg_roles`)确认当前会话角色不是超级用户或具备建库/建角色/复制/绕过行级安全等特权,也不是应用角色或文件/程序角色的成员,任一项命中即拒绝. PostgreSQL 权限是最后防线,这条探测把配置错误变成显式报错.
 - 会话卫生:每次调用新建连接并在 finally 中关闭,防止调用方 SQL 夹带的会话级设置(如改变角色)污染下一请求;叠加连接(5s)、语句(10s)、查询(15s)三层超时;以具名扩展查询协议(命名 prepared statement "oncall-query")执行,该协议不允许单请求多语句,天然挡掉堆叠注入.
 
-每次新建连接的代价是一次握手与认证,对"每轮对话几次"的频率,正确性远重于性能. 残余风险仍需说明:隔离库内仍是任意写,可生成无 WHERE 的更新或清表删除;无交互确认环节;查询结果没有行数上限. 加固方向见第十六节.
+真正把"只读"落到强制执行的是 `BEGIN READ ONLY`:语句在只读事务里执行,即使模型生成 `UPDATE`/`DELETE`,数据库也会直接拒绝,而不依赖提示词自觉或静态文本匹配. 返回值统一为结果行集,不再按操作类型分叉成"受影响行数". 每次新建连接的代价是一次握手与认证,对"每轮对话几次"的频率,正确性远重于性能. 残余风险因此收敛到三处:结果没有行数上限(可强制截断并标注)、无交互确认环节、以及隔离库本身的数据敏感度——加固方向见第十六节.
 
 ### MCP 多连接
 
@@ -519,7 +521,7 @@ DevFlow 的知识库复用 OnCall 的混合检索,但用来源前缀过滤圈定
 
 ### 草稿闸门、记忆与反馈
 
-写操作闸门是 DevFlow 的安全核心:模型(或确定性引擎)只能生成草稿,草稿带类型、目标、风险级别与状态(pending_confirmation / executed / rejected / failed),默认待确认;人工确认后才执行并记录执行结果或错误. 这把"AI 给出建议"与"AI 实际改动仓库"严格分开.
+写操作闸门是 DevFlow 的安全核心:模型(或确定性引擎)只能生成草稿,草稿带类型、目标、风险级别与状态(`pending_confirmation` / `executing` / `executed` / `rejected` / `failed`),默认待确认;人工确认后才执行并记录执行结果或错误. 这把"AI 给出建议"与"AI 实际改动仓库"严格分开. 状态迁移本身是原子的:执行与拒绝都用"带状态条件的单条 `update`"完成(`where: { id, status: "pending_confirmation" }`),执行时先把 `pending_confirmation` 抢占式改为 `executing`,两个并发的确认请求只有一个能成功——另一个收到 `DraftStateError`(冲突 409;记录不存在则 404),而不是两边都调用 GitHub. 删除同样受状态约束:处于 `executing` 的草稿不允许删除. 执行过程中一旦失败,草稿落为 `failed` 并保留错误信息,仓库侧已经发生的部分写入由人工判断是否需要补偿.
 
 记忆分两层:会话级结构化记忆(消息数达到 8 即封存合并)与仓库级线程记忆(由已封存会话合并而来),另有记忆候选——agent 提出的、需人工审核后才能以 memory_note 类型沉淀为知识文档的条目;每次记忆召回都写 RecallEvent 审计,跨范围检索有统一入口. 反馈闭环:每条助手消息可点赞/点踩;负反馈带原因与备注进入审核视图(待审/处理中/已解决/已忽略),可经通知通道(飞书 webhook)推送给维护者并附回溯链接,反馈状态与通知状态分开记录.
 
@@ -637,9 +639,9 @@ LLM 调用的错误与传统 API 不同:错误信息常常不在 `message` 里,�
 
 需要如实列出当前实现的安全边界,以便判断适用场景.
 
-97 个 API 路由模块里有 94 个通过 `defineApiRoute({ ... }, { cors: true | "admin" })` 显式打开了通配符 CORS(只剩 `/api/ready`、`/api/config_check`、`/api/ai_ops/stream` 没开),这允许任意网页以访客身份消耗本服务的模型额度,内网部署时还可能与员工浏览器组合放大暴露面;CORS 不是鉴权机制,生产环境应收敛到来源白名单并加认证. OnCall 的对话与查询接口无鉴权,任何能访问服务的人都可提问,会话 ID 由客户端自报,存在冒充会话读取服务端记忆的可能(记忆仅数条窗口). `postgres_query` 的爆炸半径已从"全部数据面"压缩到"一个隔离库",但隔离库内仍是任意写(工具显式支持 insert/update/delete 操作类型):可生成无 WHERE 的更新或清表删除,超时能兜住单条慢语句却兜不住大量小语句,执行链路也没有交互确认;进一步加固应做 SQL 静态校验(诊断场景绝大多数是查询,可直接禁掉写语句)、把隔离库角色收窄为只读、强制结果行数截断、对高危语句引入人工确认、把所有执行的 SQL 落审计. 知识库文件的写入与删除受管理 Token 保护,Token 未配置时受保护的写操作直接关闭,这是 fail-closed 的正确取向. DevFlow 的仓库 Token 加密存库(AES-256-GCM,密钥由环境变量派生),webhook 签名可校验,写操作统一过草稿闸门. 间接 prompt injection 无法根除,只能靠边界标记、来源可信、输出侧审计这类纵深防御降低概率;MCP 服务端被污染等价于 agent 被提权.
+97 个 API 路由模块里有 94 个通过 `defineApiRoute({ ... }, { cors: true | "admin" })` 显式打开了通配符 CORS(只剩 `/api/ready`、`/api/config_check`、`/api/ai_ops/stream` 没开),这允许任意网页以访客身份消耗本服务的模型额度,内网部署时还可能与员工浏览器组合放大暴露面;CORS 不是鉴权机制,生产环境应收敛到来源白名单并加认证. OnCall 的对话与查询接口无鉴权,任何能访问服务的人都可提问,会话 ID 由客户端自报,存在冒充会话读取服务端记忆的可能(记忆仅数条窗口). `postgres_query` 的爆炸半径已从"全部数据面"压缩到"隔离库上的只读单语句":操作类型在 schema 层被收窄为字面量 `"query"`,执行前又进入 `BEGIN READ ONLY` 事务,提示词层面的越权不再能落到数据上. 剩下的缺口转向观测与聚合风险——结果没有行数上限,超时能兜住单条慢语句却兜不住大量小语句,已执行的 SQL 也没有落审计;进一步加固应强制结果截断、把每条 SQL 与耗时写审计表,并把隔离库角色从库级权限再收窄到诊断所需的表级 SELECT. 知识库文件的写入与删除受管理 Token 保护,Token 未配置时受保护的写操作直接关闭,这是 fail-closed 的正确取向. DevFlow 的仓库 Token 加密存库(AES-256-GCM,密钥由环境变量派生),webhook 签名可校验,写操作统一过草稿闸门. 间接 prompt injection 无法根除,只能靠边界标记、来源可信、输出侧审计这类纵深防御降低概率;MCP 服务端被污染等价于 agent 被提权.
 
-用威胁建模的视角看,最值得关注两点:数据完整性(隔离库内的任意写、上传同名覆盖他人知识库)与权限提升(prompt injection 诱导模型调用写工具). 工程上先做三件事性价比最高:给受保护操作之外的关键入口加认证并收敛 CORS;把 `postgres_query` 收窄为只读加 SQL 白名单并落审计;把对话路径的可观测性补齐,让成本与质量都可度量.
+用威胁建模的视角看,最值得关注两点:数据完整性(上传同名文件覆盖他人知识库文档、隔离库内读取超范围数据)与权限提升(prompt injection 诱导模型调用写工具或越权读). 工程上先做三件事性价比最高:给受保护操作之外的关键入口加认证并收敛 CORS;把 `postgres_query` 的结果截断与 SQL 审计补上,并继续收窄隔离库角色;把对话路径的可观测性补齐,让成本与质量都可度量.
 
 ## 十七、工程质量规范
 

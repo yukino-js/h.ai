@@ -1,13 +1,13 @@
 ---
 title: "MCP"
-description: "MCP 接入: JSON-RPC 2.0 协议与 stdio / streamable http / sse 传输, MCPClient / MCPManager 生命周期, 用户级与项目级配置与环境变量展开, mcp__ 命名与权限匹配, eager / native / dispatch 三种延迟加载模式, ToolSearch / McpCall, server instructions 公告与 remote 模式的 MCP Apps"
+description: "MCP 接入: JSON-RPC 2.0 协议与 stdio / streamable http 传输, MCPClient / MCPManager 生命周期, 用户级与项目级配置与环境变量展开, mcp__ 命名与权限匹配, per-server 曝光策略与 eager / native / dispatch 三种延迟加载模式, ToolSearch / McpCall, server instructions 公告与 remote 模式的 MCP Apps"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
+local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/mcp`、`src/tools`、`src/config`、`src/permissions`）在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/mcp`、`src/tools`、`src/config`、`src/permissions`）在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/mcp/config.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/mcp/config.ts)、[`src/mcp/manager.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/mcp/manager.ts)、[`src/mcp/strategy.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/mcp/strategy.ts)
 
@@ -20,14 +20,12 @@ flowchart TB
   A[config.yaml 用户级与项目级] --> B[MCPManager 串行化生命周期]
   B --> C[stdio 传输]
   B --> D[streamable http 传输]
-  B --> E[sse 传输]
   C --> F[mcp__ 命名与权限匹配]
   D --> F
-  E --> F
-  F --> G[ToolSearch 与 McpCall 延迟加载]
+  F --> G[曝光策略与 ToolSearch / McpCall 延迟加载]
 ```
 
-MCP (Model Context Protocol) 是一个开放协议, 定义 AI 应用 (MCP Client) 与外部工具服务 (MCP Server) 之间的标准化通信方式。Yukino 的内置工具随 CLI 静态注册, 而外部工具通过 MCP 动态接入: 配置好 server, 连接建立后工具自动进入 ToolRegistry, 供 LLM 在后续轮次调用。本页覆盖协议与传输层、MCPClient / MCPManager 的实现、配置来源与校验、工具命名与权限、三种延迟加载模式 (eager / native / dispatch)、ToolSearch / McpCall、server instructions 公告, 以及 remote 模式的 MCP Apps。
+MCP (Model Context Protocol) 是一个开放协议, 定义 AI 应用 (MCP Client) 与外部工具服务 (MCP Server) 之间的标准化通信方式。Yukino 的内置工具随 CLI 静态注册, 而外部工具通过 MCP 动态接入: 配置好 server, 连接建立后工具自动进入 ToolRegistry, 供 LLM 在后续轮次调用。本页覆盖协议与传输层、MCPClient / MCPManager 的实现、配置来源与校验、工具命名与权限、per-server 曝光 (direct / deferred / code-mode / hidden) 与三种线协议加载模式 (eager / native / dispatch)、ToolSearch / McpCall、server instructions 公告, 以及 remote 模式的 MCP Apps。
 
 代码分布:
 
@@ -109,19 +107,18 @@ tools/list 返回的工具定义形如:
 
 streamable http 传输在握手后的请求中还会携带 `mcp-protocol-version` 和 `mcp-session-id` 头部。
 
-## 传输层: stdio / streamable http / sse
+## 传输层: stdio / streamable http
 
-MCPClient 构造的 transport 是三者之一 (src/mcp/client.ts):
+MCPClient 构造的 transport 只有两种 (src/mcp/client.ts), 与 `transport` 枚举 `z.enum(["stdio", "http"])` 一致:
 
 ```ts
-type MCPTransport =
-  StdioClientTransport | StreamableHTTPClientTransport | SSEClientTransport;
+type MCPTransport = StdioClientTransport | StreamableHTTPClientTransport;
 ```
 
 ### stdio
 
 - 配置了 `command` 时启用: Client 将 Server 作为子进程启动, 通过 stdin/stdout 管道通信; 不需要监听端口、服务发现或身份认证
-- env 合并: `{ ...process.env }` 再叠加配置的 `env` (同名覆盖), undefined 值补空串
+- env 合并: 起始环境由 `inherit_env` 决定——`false` 时从空对象起步(项目级配置与 `prepareRuntimeMCPServer` 注册路径都强制关掉继承), 否则取宿主 `process.env`(或宿主注入的 `options.environment`); 配置的 `env` 最后叠加(同名覆盖), undefined 值补空串。`expand_env: false` 时不展开 `$VAR` / `${VAR}` 引用, 值按字面量下发——这样"填了 `$TOKEN` 就真的是这个字符串", 而不是依赖部署环境的偶然变量
 - stderr 配置为 `"ignore"`: Yukino 直接丢弃子进程的 stderr, 不参与协议
 - 消息是按换行符分隔的 UTF-8 JSON-RPC: 写端 `JSON.stringify(message) + '\n'`, 读端按 `\n` 切分 (由 SDK 的 StdioClientTransport 实现, Yukino 只负责构造 transport 参数)
 - 退出清理: process.exit / 未捕获异常路径不会 await 异步断开, stdio 子进程会变成孤儿; 因此连接建立时向 exit-cleanup 注册一个同步钩子, 直接 SIGKILL 子进程 PID, 正常 disconnect 时解绑
@@ -132,15 +129,15 @@ type MCPTransport =
 - POST 请求的 Accept 头同时声明 `application/json` 和 `text/event-stream`; Server 结果就绪直接返回 JSON, 需要流式时用 SSE 推送
 - 会话通过 `mcp-session-id` 头部维持; `config.headers` 原样透传给 requestInit.headers (Bearer token 等认证放这里)
 
-### sse
+### 已移除的 legacy SSE
 
-- 配置 `transport: "sse"` 时走 SSEClientTransport
+当前 SDK 没有 legacy SSE 客户端实现, 只支持 stdio 与 Streamable HTTP; `transport: "sse"` 无法通过 `MCPServerConfigSchema` 校验。需要长连接推送语义的 Server 应改用 Streamable HTTP 端点(POST 请求的 `Accept` 已声明 `text/event-stream`, 本就是同一套流式语义)。宿主侧(如 yukino-codegen)若仍保留 `sse` 的历史行, 会在转换阶段丢弃并报 "The current Yukino SDK no longer supports legacy SSE endpoints"。
 
 ## MCPClient
 
 MCPClient 封装一个 Server 连接的完整生命周期。
 
-- connect: `command` → stdio; `url` → http/sse; 两者都缺时报错 "needs either 'command' (stdio) or 'url' (http/sse)"; `enabled: false` 的配置直接拒绝连接
+- connect: `command` → stdio; `url` → Streamable HTTP; 两者都缺时报错 "needs either 'command' (stdio) or 'url' (Streamable HTTP)"; `enabled: false` 的配置直接拒绝连接。`url` 连接还额外做同源校验与重定向禁止: transport 的 fetch 包装要求每次请求目标与已授权端点同源、禁止 3xx 跳转, OAuth 模式下没有可用 token 直接抛 `UnauthorizedError`
 - listTools: 按 `nextCursor` 分页拉取, 用集合检测重复 cursor, Server 陷入分页循环时抛错; `inputSchema.properties` 缺省补 `{}`; 若工具的 `_meta.ui.visibility` 是数组且不含 `"model"`, 该工具只对 UI 可见, 从模型视图中过滤掉
 - callToolResult: 发送 `tools/call`, 用 CallToolResultSchema 校验响应
 - callTool: 在 callToolResult 基础上做内容转换, 并把 `isError` 透传成 ToolResult (见下节); 异常由 MCPToolWrapper 捕获并转成错误输出
@@ -190,7 +187,7 @@ mcp_servers:
   # streamable http: url 字段 -> 发送 http 请求
   - name: remote-tool
     url: "https://api.example.com/mcp"
-    transport: http # http (默认) | sse
+    transport: http # http (默认), 仅 stdio | http
     headers:
       Authorization: "Bearer ${API_TOKEN}"
 ```
@@ -213,28 +210,31 @@ mcp_servers:
 }
 ```
 
-MCPServerConfig 字段: `name`、`enabled`、`command`、`args`、`url`、`transport`、`headers`、`env`。
+MCPServerConfig 是 `strictObject`: `name`、`enabled`、`command`、`args`、`url`、`transport`(stdio | http)、`headers`、`env`、`inherit_env`、`expand_env`、`cwd`、`exposure`(direct | deferred | code-mode | hidden, 缺省 deferred)、`tool_exposure`(逐工具覆盖, 精确名优先, 其次首个通配规则)、`oauth`、`dynamic`。项目级 `.mcp.json` 的条目禁止出现 `inherit_env`/`expand_env`/`cwd`/`oauth`/`dynamic`——环境继承与工作目录由宿主强制决定, 不给仓库文件留口子。
 
 ### 校验 (用户级配置)
 
 - name 非空且全局唯一
-- `command` 与 `url` 必须恰好配置一个: command → stdio, url → http/sse
-- command server 的 transport 只能是 stdio 或省略; url server 的 transport 只能是 http 或 sse
+- `command` 与 `url` 必须恰好配置一个: command → stdio, url → Streamable HTTP
+- transport 必须与端点匹配: command server 只能是 stdio 或省略, url server 只能是 http 或省略
+- `oauth` 只能配在 url server 上, 且不能与 `authorization`/`cookie`/`proxy-authorization` 这类凭据头并存; 同一工具出现两条精确 `tool_exposure` 规则直接判非法
 
 ### .mcp.json 解析
 
-- 条目字段: `enabled` (默认 true)、`command`、`args`、`env`、`type` (stdio | sse | http)、`url`、`headers`
-- `type` 显式指定优先; 缺省时从字段推断: 有 command 为 stdio, 否则为 http; stdio 条目取 command / args / env, http/sse 条目取 url / transport / headers
-- 单个条目非法 (字段缺失、command 和 url 混配等) 只跳过该条并记日志, 不影响其余条目; 整个文件非法则整体忽略, 不阻塞启动
+- 条目字段: `enabled` (默认 true)、`command`、`args`、`env`、`type` (stdio | http)、`url`、`headers`; 条目内写 `name` 或 `transport` 直接判非法(名字来自键名, 传输由 `type` 给)
+- `type` 显式指定优先; 缺省时从字段推断: 有 command 为 stdio, 否则为 http
+- 解析是严格失败语义: 任一条目非法、或整个文件不是合法 JSON, 都抛 `ConfigError` 并指出文件路径与条目名——不静默跳过, 因为"少装了一个 MCP server"比启动失败更难排查
+- 预处理 (`prepareProjectMcpServer`) 会展开引用、把 `cwd` 钉到项目根、强制 `inherit_env: false`, stdio 条目的 `env` 只带白名单宿主变量加项目 `env`
 
 ### 合并规则
 
-withProjectMcpServers 把项目级 server 追加到用户级列表之后, 重名时用户级条目获胜: 项目文件随仓库分发、信任度更低。
+`namedMerge` 以用户级列表为底, 逐条覆盖项目级 server: **同名时项目级条目获胜**(它更具体, 且已经过 `prepareProjectMcpServer` 收紧), 项目条目 `enabled: false` 则把同名用户级条目一并删掉(用于"这个仓库禁用某个全局 server"); 项目文件内部重名直接报错。
 
 ### 环境变量展开 (expandEnv)
 
 - 三种语法: `${VAR}`、`${VAR:-default}`、`$VAR`
-- 作用于 command、args、url、env 的值、headers 的值; 展开生成配置副本, 不修改 process.env
+- 作用于 command、args、url、env 的值、headers 的值; 先展开 `env` 再把展开结果并入可见环境, 因此后面的字段可以引用前面定义的变量; 展开生成配置副本, 不修改 process.env
+- `expand_env: false` 是逐 server 的总开关, 打开(默认)才展开; 关掉后所有值按字面量使用, 用来表达"这里的 `$` 是命令/模板的一部分, 不是环境引用"
 - 引用了未设置的变量且无默认值时抛错, 该 server 连接失败 (而不是静默置空成空命令或空凭证)
 
 ## /mcp 与 /mcp reload
@@ -271,9 +271,9 @@ export function buildMcpToolName(serverName: string, toolName: string): string {
 MCPToolWrapper (src/mcp/tool-wrapper.ts) 把 MCPTool 适配成 Yukino 内部的 Tool 接口:
 
 - `name` 为全名, `schema()` 输出原始 inputSchema; `mcpInputSchema()` 供 McpCall 纠型使用
-- `category: "command"`, `deferred: true` (MCP 工具默认延迟加载, 见下文策略)
+- `category: "command"`, `deferred: true`, 并携带构造时传入的 `exposure` (缺省 `deferred`); `exposure` 与 `modelVisible` 各管一件事——前者决定"经哪条通道暴露"(见下文), 后者来自工具 `_meta.ui.visibility`, 不含 `model` 时即便 exposure 为 direct 也不给模型看
 - `execute` 用原始工具名调用 `client.callTool`; 抛错时包装成 `MCP tool error: ...` + isError, 不打断 agent loop
-- `setDeferLoading(on)` 由加载策略切换 defer 标志
+- `setDeferLoading(on)` 保留为下层的显式开关, 但常规路径已改由 exposure 驱动, 加载策略不再逐工具翻 defer 标志
 
 连接通道产出的每个工具都包装成 `new MCPToolWrapper(client, serverName, tool)` 注册进 ToolRegistry; tools[] 的渲染规则见 [function-calling](./function-calling.md)。
 
@@ -286,7 +286,7 @@ MCPToolWrapper (src/mcp/tool-wrapper.ts) 把 MCPTool 适配成 Yukino 内部的 
 - agent loop 执行 McpCall 时做双重检查: 先查 McpCall 本体 (内容 `server__tool`), 再查解析出的目标工具 (内层参数一并传入); pre-tool hooks 和权限 checker 都跑两遍, 任一 deny 即拒绝。特例: 若外层 McpCall 命中规则 allow, 而内层目标工具只是模式级 ask (reason 以 Mode: 开头), 则内层沿用外层的 allow, 避免重复询问
 - 规则语法与决策层次见 [permission](./permission.md)
 
-## 工具延迟加载
+## 工具曝光与延迟加载
 
 ### 问题
 
@@ -294,9 +294,22 @@ MCPToolWrapper (src/mcp/tool-wrapper.ts) 把 MCPTool 适配成 Yukino 内部的 
 
 更隐蔽的代价是 prompt cache: tools 渲染在 system 之后、messages 之前, 数组任何变化 (增删工具) 都使其后整段对话历史的缓存失效。strategy.ts 注释中的实测: 20k token 历史下, 仅在 tools 末尾追加一个工具, 缓存命中率从 99.4% 掉到 9.5%。
 
-### 三种模式
+### 曝光由配置声明
 
-MCP 连接完成、工具全部注册后, strategy.ts 一次性决定加载模式; 配置键是 `mcp_loading`, 取值 `auto` (默认) / `eager` / `native` / `dispatch`:
+每个 MCP server 的配置自带 `exposure`, 取值 `direct` / `deferred` / `code-mode` / `hidden`, 缺省 `deferred`; `tool_exposure` 可按工具逐个覆盖, 解析顺序是**精确名优先, 其次首个匹配的通配规则, 最后回落 server 默认**(src/mcp/policy.ts 的 `resolveMCPExposure`)。
+
+| exposure  | 含义                                                       |
+| --------- | ---------------------------------------------------------- |
+| direct    | 直接进 tools[], 模型按全名 `mcp__server__tool` 调用        |
+| deferred  | 进延迟池, 经 ToolSearch 发现后才对模型可见                 |
+| code-mode | 不作为独立工具暴露, 只在 code-mode 的代码沙箱里可调用      |
+| hidden    | 完全不对模型可见 (app / resource 等非模型入口仍然可用)     |
+
+配置里的 `mcp_loading` 已被删除: `AppConfigSchema.superRefine` 一旦看到该键就直接报 `mcp_loading is no longer supported; configure MCP server exposure: direct, deferred, code-mode, or hidden`。"加载多少工具"从一次全局决策变成每个 server 的声明——想要少占上下文就把 server 标成 `deferred`, 想要零发现开销就标 `direct`, 不需要用户和模型之间再隔一层自动策略。
+
+### 三种线协议模式
+
+曝光回答"给不给模型看", 加载模式回答"以什么形状放进去"。后者**纯粹是线协议适配**, `decideMode` 只有两分支:
 
 | 模式     | tools[] 中                     | 发现方式                          | 调用方式                     |
 | -------- | ------------------------------ | --------------------------------- | ---------------------------- |
@@ -304,19 +317,18 @@ MCP 连接完成、工具全部注册后, strategy.ts 一次性决定加载模�
 | native   | 保留但带 `defer_loading: true` | ToolSearch 返回 tool_reference    | 直接调用 (服务端展开 schema) |
 | dispatch | 完全省略                       | ToolSearch 返回 schema + 路由提示 | 经 McpCall 工具分发          |
 
-decideMode 的决策顺序:
+决策顺序:
 
-1. `mcp_loading` 非 auto: 按指定值; 但 native 是 Anthropic 线协议的能力, protocol 不是 anthropic 时强制降级为 dispatch
-2. 没有任何 MCP 工具: eager (三种模式此时行为等价, eager 最简单)
-3. 估算 token (schema 序列化总字符数 / 2.5) 低于 contextWindow 的 10%: eager, 全量加载的开销可接受
-4. 否则: protocol 为 anthropic 且 base_url 是官方端点 (空, 即 SDK 默认地址, 或 host 为 `api.anthropic.com`) → native; 其他端点 (各家代理网关) → dispatch
+1. 没有任何 `exposure` 为 `deferred` 的 MCP 工具: eager (三种模式此时行为等价, eager 最简单)
+2. protocol 为 anthropic 且 base_url 是官方端点 (空, 即 SDK 默认地址, 或 host 属 `OFFICIAL_HOSTS`) → native
+3. 其他端点 (各家代理网关) 或非 anthropic 协议 → dispatch
 
-measureSchemaChars 统计全部 `mcp__` 工具 `JSON.stringify(schema()).length` 之和, 序列化失败时用 name + description 长度兜底。
+这里**没有**任何基于 token 估算或上下文预算的启发式 (旧的 `measureSchemaChars` 已移除)。`decideMode` 的注释把这层边界写死: "Wire adaptation only. User exposure is never changed by a provider or context budget." 换模型最多改变"以什么形状塞进请求", 不会把用户声明的 `deferred` 悄悄改成 `direct`, 也不会因为窗口小就把工具踢出去。
 
 ### applyMode 与稳定性约束
 
-- 设置 `registry.mcpLoadingMode`; 对每个 MCP 工具 `setDeferLoading(!eager)`
-- `exposeToolSearch = 模式非 eager`, `exposeMcpCall = 模式为 dispatch`; 两个开关只在模式决策时设定, 不逐轮重算 — 运行中工具可能被禁用, 重算会让工具从 tools[] 中途消失, 同样破坏缓存
+- 设置 `registry.mcpLoadingMode`
+- `exposeToolSearch` = 存在任意 `deferred` 工具; `exposeMcpCall` = 存在 `deferred` 且模式不是 native (native 下服务端展开 schema, 不需要分发器); 两个开关只在模式决策时设定, 不逐轮重算 — 运行中工具可能被禁用, 重算会让工具从 tools[] 中途消失, 同样破坏缓存
 - ToolSearch 和 McpCall 在 createToolRegistry (bootstrap/tool-registry.ts) 中注册, 先于任何 MCP 连接; McpCall 必须在连接建立前就在 tools[] 里, 否则连接后追加也是数组变更
 - 交互 UI 在切换 provider、切换 model、载入登录配置时重新决策 (decideAndApply); 此后的重试通道和 reload 只 applyMode 沿用既有模式
 

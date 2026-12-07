@@ -2,12 +2,12 @@
 title: "ReAct and Agent Loop"
 description: "ReAct 范式与 Agent 主循环: Agent.run() 是 AsyncGenerator<AgentEvent>, 每轮经 abort / 预算检查, reminder 注入, 上下文压缩, LLM 流消费, 错误自愈, max_tokens 恢复与分批工具执行; 覆盖退出条件, Steering, partitionToolCalls 与 StreamingExecutor, Plan Mode 约束"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
+local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/agent`、`src/llm`、`src/compact`、`src/prompt`、`src/permissions`）在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/agent`、`src/llm`、`src/compact`、`src/prompt`、`src/permissions`）在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/agent/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/index.ts)、[`src/agent/streaming-executor.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/streaming-executor.ts)、[`src/compact/recovery.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/compact/recovery.ts)
 

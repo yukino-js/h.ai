@@ -2,12 +2,12 @@
 title: "LLM 接入、表设计与工具设计"
 description: "模型槽位如何接 OpenAI 兼容的 Chat Completions 上游, structured() 与系统提示词如何稳定产出 JSON; PostgreSQL/Prisma 的会话、业务、飞轮与审计表如何组织; 工具注册与执行引擎如何做参数校验、超时、重试与审计"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "8d17c35f49606d7504c8c00b6bf2c300bce8d95f"
+local_commit: "47d8bcda9b6ca2bdd4e7211212796c203a5b91dd"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/core/`、`server/src/tools/`、`server/prisma/`）在 `8d17c35f496` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/core/`、`server/src/tools/`、`server/prisma/`）在 `47d8bcda9b6` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/core/llm.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/core/llm.ts)、[`server/prisma/schema.prisma`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/prisma/schema.prisma)、[`server/src/config.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/config.ts)
 

@@ -2,12 +2,12 @@
 title: "Yukino Dev Agent"
 description: "OnCall 视角入门: 技术栈与双档模型、RAG 建库与在线问答、Milvus 混合检索流程、ReAct 对话 Agent、Plan-Execute-Replan 运维 Agent 与报告护栏、Tool/MCP、A2UI、知识库管理与自监控"
 local_path: "$HOME/github/yukino-dev-agent"
-local_commit: "7739de642204ff6e0f5d32d24e4e9fad00b9f8aa"
+local_commit: "a254ba6e102db950e6ff001ee9a545e32589395c"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-dev-agent`（子路径 `src/routes/`、`src/server/`、`src/features/`）在 `7739de64220` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-dev-agent`（子路径 `src/routes/`、`src/server/`、`src/features/`）在 `a254ba6e102` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/server/api/chat_stream.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/api/chat_stream.ts)、[`src/server/api/ai_ops/stream.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/api/ai_ops/stream.ts)、[`src/features/oncall/hooks/aiops-stream.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/features/oncall/hooks/aiops-stream.ts)、[`src/server/metrics.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/metrics.ts)
 
@@ -82,7 +82,7 @@ token: 大模型处理文本的基本单位
 OnCall 的知识库由 `FILE_DIR` (默认 `./data/docs`) 支撑:
 
 - 启动时 `src/server/plugins/startup.ts` 调 `startInitialKnowledgeIndex()`, 把目录下所有 `.md/.markdown/.txt/.pdf/.docx` embed 进 Milvus (`src/server/ai/pipelines/knowledge-index.ts`); 业务请求由 Nitro 的 request 钩子等这次索引完成后再放行
-- `POST /api/upload` 上传的文件落盘到 `FILE_DIR` 后立即建索引; 单文件上限 50MB, sha256 与已有文件相同则跳过重建
+- `POST /api/upload` 上传的文件交由 `indexKnowledgeUpload()` 处理: 单文件上限 50MB, 目标文件字节完全相同则跳过重建; 否则先写入 `FILE_DIR/.upload-*` 暂存目录并建索引, 成功后 `rename` 覆盖目标文件完成发布, 失败清理暂存目录
 
 分块用 `@langchain/textsplitters` 的 markdown 感知 `RecursiveCharacterTextSplitter` (`chunkSize = 1000`, `chunkOverlap = 200`), 并从每个 chunk 的标题行提取 `title` 元信息. 索引时给每份文档分类 `knowledgeType` (`sop` / `document` / `diagnostic-case`), 供前端引用芯片展示; 分类优先级: frontmatter 里的 `knowledgeType:` > 文件名 `aiops-case-` 前缀 > 文件名含 `sop` 或正文含 "standard operating procedure" > 默认 `document`.
 
@@ -97,7 +97,7 @@ OnCall 的知识库由 `FILE_DIR` (默认 `./data/docs`) 支撑:
 
 :::note[embedding 可降级]
 
-未配置 `OPENAI_EMBEDDING_API_KEY`, 或远端 embedding 调用失败时 (进程内标记后不再重试), 检索降级为纯 BM25: 写入用 1024 维占位向量, `retrieveDense()` 返回空, 引用里只有 BM25 阶段名次.
+未配置 `OPENAI_EMBEDDING_API_KEY`, 或远端 embedding 调用失败时 (进程内标记后不再重试), 检索降级为纯 BM25: `embedText()` / `embedTexts()` 返回 `null` (不再伪造向量), 索引写入不含稠密向量的行并由 Milvus 客户端按集合既有维度补占位向量, `retrieveDense()` 返回空, 引用里只有 BM25 阶段名次.
 
 :::
 

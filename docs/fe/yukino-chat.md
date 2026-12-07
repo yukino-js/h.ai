@@ -2,12 +2,12 @@
 title: "Yukino Chat: 自托管 IM 平台的实时后端与内嵌 Agent"
 description: "自托管即时通讯平台的技术拆解: Hono 服务端、WebSocket 消息枢纽与投递语义、WebRTC 信令、分块断点续传、Redis 缓存双实现降级、前后端分离的 Nginx 边缘部署与移动端适配, 以及为每个用户进程内嵌入的只读 Yukino coding agent 与它的 JSON-RPC 桥。"
 local_path: "$HOME/github/yukino-chat"
-local_commit: "3c7aaae04375106190fbafc56dcae93d3fd97011"
+local_commit: "e506f4879625a2abb0b1ca8a41e0b30be5a24828"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-chat` 在 `3c7aaae0437` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-chat` 在 `e506f487962` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/app.ts`](https://github.com/hangtiancheng/yukino-chat/blob/main/server/src/app.ts)、[`server/src/agent/read-only-tools.ts`](https://github.com/hangtiancheng/yukino-chat/blob/main/server/src/agent/read-only-tools.ts)、[`docker-compose.yml`](https://github.com/hangtiancheng/yukino-chat/blob/main/docker-compose.yml)、[`docs/OPERATIONS.md`](https://github.com/hangtiancheng/yukino-chat/blob/main/docs/OPERATIONS.md)
 
@@ -299,9 +299,10 @@ UI 层维护 `空闲/振铃/拨号/通话中` 状态机, 拨出 45 秒无应答�
 
 Agent 配置按两级回退加载, 并在进程内缓存一次(运行期改配置需要重启):
 
-1. 首选库的标准配置: `Config.loadConfig` 允许 provider 列表为空, 按 `default_provider` 解析默认 provider(越界钳制、缺省回落第一个), 连同 MCP 服务器列表、钩子、`enable_memory` 开关与权限模式一起使用。LSP 集成刻意不接入聊天宿主, 配置中的 `lsp_servers` 从不被读取。
-2. 无配置文件时用环境变量合成单 provider(`YUKINO_AI_PROTOCOL` 为空时默认 `openai-compat`), `YUKINO_AI_BASE_URL` 或 `YUKINO_AI_MODEL` 为空则返回 `null`。
-3. `null` 表示"Agent 不可用": 聊天主流程完全不受影响, 用户私聊 Agent 会收到一条"未配置"的聊天回复; AgentManager 构造时就把 `available` 算好。
+1. 配置总是先读文件: `Config.loadConfig` 允许 provider 列表为空, 取 `YUKINO_AI_PROVIDER` 同名 provider, 连同 MCP 服务器列表、钩子、`enable_memory` 开关与权限模式一起使用; 环境变量不是备选分支而是**逐字段覆盖层**(baseURL / model / protocol / apiKey 非空才压上去), 同一份配置文件因此可以并存多套 provider 与本地调试用的端点。LSP 集成刻意不接入聊天宿主, 配置中的 `lsp_servers` 从不被读取。
+2. 环境变量也能独立成立: 文件里没有匹配 provider、但 `YUKINO_AI_BASE_URL` 与 `YUKINO_AI_MODEL` 齐备时, 直接合成名为 `yukino` 的 provider(`YUKINO_AI_PROTOCOL` 为空默认 `openai-compat`); 文件不存在(ENOENT)且环境变量齐备时按空配置继续, 其它读取错误照常抛出。只有"文件里有 provider 但没有指定的那个、环境变量又不足以独立成 provider"才抛 `Yukino provider not found`——配置写错应当炸掉, 而不是静默降级。
+3. `code_mode` 的缺省值分两种情形: 配置来自文件时用文件里的 mode, 完全没有配置来源时才默认 `mode: "on"`, `YUKINO_CODE_MODE` 始终优先; 最终参数再经 `CodeModeConfigSchema` 校验。
+4. `null` 表示"Agent 不可用"(文件与环境变量都给不出 provider): 聊天主流程完全不受影响, 用户私聊 Agent 会收到一条"未配置"的聊天回复; AgentManager 构造时就把 `available` 算好。
 
 ### AgentManager: 注册表加聊天落库
 
@@ -313,19 +314,19 @@ Agent 管理器维护"用户到运行时"的懒创建映射, 每个用户的工�
 
 ### AgentRuntime: 只读策略、队列与再水化
 
-每个用户的运行时是长生命周期对象, 首次使用时创建或复用数据库中的会话行, 创建工作区目录, 并经 `Remote.Server.createRemoteAgent` 构造完整 Agent 栈句柄(LLM 客户端、会话管理器、工具注册表、命令注册表、技能目录、MCP 管理器、团队与后台任务管理器等), 并把配置里的 `memoryEnabled` 传入; 用 Promise 缓存防止并发重建; 初始化失败**不缓存**——瞬态的 provider/MCP 错误不能把用户运行时永久钉死, 下次 attach/dispatch 会重试。
+每个用户的运行时是长生命周期对象, 首次使用时创建或复用数据库中的会话行, 创建工作区目录, 并经 SDK 的 `createAgentSession` 构造 `AgentSession`(`session.runtime` 即完整 Agent 栈句柄: LLM 客户端、会话管理器、工具注册表、命令注册表、技能目录、MCP 管理器、团队与后台任务管理器等), 并把配置里的 `memoryEnabled` 传入; 用 `Promise<AgentSession>` 缓存防止并发重建; 初始化失败**不缓存**——瞬态的 provider/MCP 错误不能把用户运行时永久钉死, 下次 attach/dispatch 会重试。
 
-**多用户只读策略**在句柄就绪时一次性施加(`applyReadOnlyPolicy`), 由 `read-only-tools.ts` 实现三层隔离:
+**多用户只读策略**在会话就绪时施加一次(`applyReadOnlyPolicy`), `/clear` 换出新运行时后立即重新施加; 由 `read-only-tools.ts` 落在三个面上:
 
-1. **工具白名单**。`handle.toolFilter` 只放行读类工具(ReadFile/Glob/Grep/WebFetch/ToolSearch/McpCall/LoadSkill/AskUserQuestion/SyntheticOutput, 以及 TodoWrite/TaskOutput/Goal 这几个每会话内部状态工具), 外加全部 `mcp__*` MCP 工具——后者仍受权限 broker 把关。库虽把 EnterPlanMode/ExitPlanMode/TeamList/LSP 也归为读类, 但前两者会翻转权限模式、破坏"永远只读"的不变量, TeamList 在禁用团队编排(`enableCoordinatorMode: false`)下只能返回空表, LSP 在聊天宿主没有任何语言服务器接线, 故一并排除; 其余写/命令类工具(Bash、PowerShell、EditFile、WriteFile、worktree、团队、子代理派生等)从模型可见面与执行面同时消失。
-2. **路径圈禁**。Yukino 自身的权限层只对**写**做路径沙箱, 读是放行的; 因此 `containReadTools` 把 ReadFile/Glob/Grep 重新注册为带守卫的包装版: 路径参数按"展开 `~`、解析符号链接(逐层回溯到最近存在的祖先)、再判包含关系"归一化后必须落在本用户工作区内, Glob 的 pattern 还额外拒绝绝对路径与 `..` 段——否则直接返回"在工作区之外"的错误结果。没有这层, 一个 ReadFile 就能读到隔壁用户的工作区或宿主机的 `~/.yukino/config.yaml`。
-3. **网络与 fork 出口**。WebFetch 包装后先过一道本仓库自建的公网断言 `assertPublicHttpUrl`: 只允许 http/https、拒绝内嵌凭据, 对主机名做 DNS 解析后逐个地址用库的 `Utils.PublicHttp.isPublicIpAddress` 判定, 拒绝环回、私网、链路本地与保留段（由 Chat 的 `server/src/agent/read-only-tools.ts` 负责）; fork 模式的技能子代理则通过 `FORK_DISALLOWED_TOOLS`(14 个写/命令工具)剥掉同一组能力, 并复用被包装的注册表、继承路径圈禁——委派不成为写的逃生舱。LoadSkill 工具本身也被替换为挂只读 fork host 的版本。
+1. **注册表级白名单**。只读策略不再是 `toolFilter` 函数, 而是注册表上的策略对象: `applyReadOnlyToolPolicy()` 用 `registry.setPolicy({ ...registry.getPolicy(), role: "readonly", allowlist: READ_ONLY_TOOLS })` 一次性登记角色与白名单, SDK 随后在**工具发现与调用两个面**执行它(包括 CodeMode 内部派发与 MCP 调用), "模型看得见的工具"与"模型能执行的工具"因此是同一份清单, 不存在只在 schema 层过滤、执行面却漏放的缝。白名单收 ReadFile/Glob/Grep/WebFetch/ToolSearch/McpCall/LoadSkill/AskUserQuestion/SyntheticOutput, 加 TodoWrite/TaskOutput/Goal 这几个会话内状态工具, 末尾一条通配项 `MCP_TOOL_PREFIX*` 放行全部 `mcp__*` MCP 工具(仍受权限 broker 把关)。库虽把 EnterPlanMode/ExitPlanMode/TeamList/LSP 也归为读类, 但前两者会翻转权限模式、破坏"永远只读"的不变量, TeamList 在禁用团队编排(`enableCoordinatorMode: false`)下只能返回空表, LSP 在聊天宿主没有任何语言服务器接线, 故一并排除; 其余写/命令类工具(Bash、PowerShell、EditFile、WriteFile、worktree、团队、子代理派生等)从模型可见面与执行面同时消失。
+2. **路径圈禁**。Yukino 自身的权限层只对**写**做路径沙箱, 读是放行的; 因此 `containReadTools` 用 `registry.replaceTools([名字], [包装版])` 原地替换 ReadFile/Glob/Grep 的实现: 包装器复用原工具的 `schema`/`parameters`/`isAvailable`/`isConcurrencySafe`/`permissionArguments` 并把它们绑回原对象, 只在 `execute` 前插一道守卫——路径参数按"展开 `~`、解析符号链接(逐层回溯到最近存在的祖先)、再判包含关系"归一化后必须落在本用户工作区内, Glob 的 pattern 还额外拒绝绝对路径与 `..` 段, 否则直接返回"在工作区之外"的错误结果。用 `replaceTools` 而不是"先注销再注册", 替换对注册表是原子的, 也不会在中途出现工具缺失的窗口。没有这层, 一个 ReadFile 就能读到隔壁用户的工作区或宿主机的 `~/.yukino/config.yaml`。
+3. **网络与 fork 出口**。WebFetch 同样经 `replaceTools` 换成带公网断言的版本: 只允许 http/https、拒绝内嵌凭据, 对主机名做 DNS 解析后逐个地址用库的 `Utils.PublicHttp.isPublicIpAddress` 判定, 拒绝环回、私网、链路本地与保留段。fork 模式的技能子代理不再维护独立的禁写清单(`FORK_DISALLOWED_TOOLS` 已删除): `buildForkHost()` 用 `compileToolPolicy(handle.registry.getPolicy())` 把同一份只读策略编译成谓词, 从注册表里筛出可借用的工具名, 子代理直接借用这些工具实现, 路径守卫与网络守卫随工具一起继承——委派既不是写的逃生舱, 又避免了两份会互相漂移的白名单。LoadSkill 工具本身也被 `replaceTools` 换成挂只读 fork host 的版本。
 
-再水化与持久化采用"数据库为唯一事实源"的策略, 但**不重置**对话: `createRemoteAgent` 已在会话头部注入了长期记忆提醒(项目指令加自动记忆), 重置会把它一并抹掉, 因此再水化只把数据库里的历史消息追加在后, 并过滤掉可再生的系统提醒包裹消息(`<system-reminder>...</system-reminder>`), 防止跨重启累积、同时让头部那条记忆提醒始终生效; 按 `activeSkills` 名单从磁盘当前内容重新内联执行技能, 让压缩后的上下文恢复仍带 SOP; 每回合结束把消息快照与激活技能名单一起写回数据库。
+再水化与持久化采用"数据库为唯一事实源"的策略, 但**不重置**对话: SDK 的会话初始化已在会话头部注入了长期记忆提醒(项目指令加自动记忆), 重置会把它一并抹掉, 因此再水化只把数据库里的历史消息追加在后, 并过滤掉可再生的系统提醒包裹消息(`<system-reminder>...</system-reminder>`), 防止跨重启累积、同时让头部那条记忆提醒始终生效; 按 `activeSkills` 名单从磁盘当前内容重新内联执行技能, 让压缩后的上下文恢复仍带 SOP; 每回合结束把消息快照与激活技能名单一起写回数据库。
 
 提示队列是单 worker 串行消费, 队长达到上限(默认 8)时向所有连接推送"仍在处理更早的消息, 请等待"的系统通知并丢弃新任务。串行化的意义在于: 一个用户的多个提示若并发执行, 工具执行与文件读取会互相踩踏, 排队是正确性要求而非性能取舍。
 
-回合执行的流程是: 先按技能目录的 `needsReload()` 做**技能热刷新**(重载目录、重新接线斜杠命令、并把新命令清单推给客户端); 斜杠开头且能被命令解析器识别才走命令分支——以 `/` 开头的普通路径因命令名不含 `/` 而解析失败, 会按普通用户消息执行; 否则先通知回合开始(携带用户消息 id 作为锚点), 然后 `for await` 消费句柄 `run()` 的事件流交适配器翻译, 每个事件同时喂给按用户分流的 JSONL 事件记录器(只记失败工具结果、重试、压缩、错误这类降级信号, 例行进度丢弃), 收尾时保存上下文。
+回合执行的流程是: 先按技能目录的 `needsReload()` 做**技能热刷新**(重载目录、重新接线斜杠命令、并把新命令清单推给客户端); 斜杠开头且能被命令解析器识别才走命令分支——以 `/` 开头的普通路径因命令名不含 `/` 而解析失败, 会按普通用户消息执行; 否则先通知回合开始(携带用户消息 id 作为锚点), 然后调用 `session.prompt(input)` 发起一轮, 事件在 `session.subscribe` 的回调里按序消费(回调产出用一条 Promise 链串行化, 消费端抛错即中止前台回合), 交给适配器翻译; 每个事件同时喂给按用户分流的 JSONL 事件记录器(只记失败工具结果、重试、压缩、错误这类降级信号, 例行进度丢弃), 收尾时保存上下文。回合不再需要宿主自己跟踪迭代上限——“跑多少轮”由 SDK 的 `prompt` 语义与 `session.abort` 决定, 宿主只负责订阅与落库。
 
 斜杠命令是**注册表驱动**的: 内置命令、用户自定义命令(`~/.yukino/prompts`)与技能命令全部来自句柄的命令注册表, 运行时只执行聊天场景适用的子集并拒绝其余: `local` 类只放行 `help`/`status`, `local_ui` 类放行 `clear`(清空对话并广播)/`compact`(强制压缩, 压缩边界同步落盘)/`skills`(列技能), 而 `prompt` 与 `skill_fork` 类全部放行——技能命令会拉起一个只读 fork 子代理执行, 结果文本按普通回复落库。其余不在聊天子集内的命令(如 `/plan`、`/quit`)统一回一句"在聊天中不可用, 输入 /help 查看可用命令"。取消通过 `cancel()` 中止在途回合与 fork、并让交互 broker 拒绝所有挂起交互; 销毁是幂等的, 会保存上下文、断开 MCP、停止后台任务与团队、并以 1001 正常关闭码关闭所有连接。
 
@@ -433,7 +434,7 @@ RPC 桥使用 JSON-RPC 2.0 词汇。方向约定是不对称的: 服务器只推
 
 单测覆盖七个模块: JWT 的往返、错密钥、畸形输入与 `exp=0` 永久令牌, 随机 id 生成与文件名清洗; 通话管理器的房间 id 派生、忙状态、离开返回剩余成员与空房解散; 事件适配器的流文本累积与工具调用触发冲刷、回合计数; 交互 broker 在假定时器下验证权限超时 fail-closed、abort 信号即刻拒绝与快照重放; 只读工具策略的路径圈禁(符号链接解析、`..` 逃逸、glob 绝对路径)与包装语义、WebFetch 私网拦截, 以及 `assertPublicHttpUrl` 对非 http 协议、内嵌凭据与解析到非公网地址的直接单测; 运行时连接生命周期(半开 socket 被清扫后 `connectionCount` 归零, 驱逐可行)与工作区路径清洗。
 
-此外有一个装配级冒烟: 用真实的 `createRemoteAgent` 组装完整 agent 栈(不发起 LLM 调用), 施加聊天只读策略后断言注册表被收敛为圈禁过的只读工具集、包装后的 ReadFile 读不到工作区之外, 并校验聊天分派依赖的命令注册表(help/status/clear/compact/skills/goal 在册, 而 quit 虽在册却不被聊天宿主提供)。
+此外有一个装配级冒烟: 用真实的 `createAgentSession` 组装完整 agent 栈(不发起 LLM 调用), 施加聊天只读策略后断言注册表被收敛为圈禁过的只读工具集、包装后的 ReadFile 读不到工作区之外, 并校验聊天分派依赖的命令注册表(help/status/clear/compact/skills/goal 在册, 而 quit 虽在册却不被聊天宿主提供)。
 
 除单测外还有两个对运行中服务器的冒烟脚本: 一个以数十次请求覆盖注册、登录、错误路径、联系人、群组、会话、消息与管理守卫全流程, 末尾循环登录直到触发限流以验证按 IP 限流(刻意放在最后, 避免污染后续请求的限流桶); 另一个覆盖聊天通道的握手、在线状态、单聊与群聊扇出、未读游标、顶号驱逐、通话失败、Agent 通道握手(模型与权限模式)、私聊分发与助手回复落库、看板管理员守卫。
 

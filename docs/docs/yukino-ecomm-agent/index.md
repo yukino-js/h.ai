@@ -2,12 +2,12 @@
 title: "电商客服 Agent"
 description: "yukino-ecomm-agent 栏目: Node.js/TypeScript 电商客服 Agent (Yukino Ecomm) 的系统性技术笔记, 覆盖 Hono + LangGraph 服务端与 Lit 控制台的总体组织、会话上下文分层、LLM 接入与表设计、MCP 工具、可观测性与数据飞轮、RAG 检索、图编排 workflow 与 HTTP API"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "8d17c35f49606d7504c8c00b6bf2c300bce8d95f"
+local_commit: "47d8bcda9b6ca2bdd4e7211212796c203a5b91dd"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent` 在 `8d17c35f496` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent` 在 `47d8bcda9b6` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`README.md`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/README.md)、[`server/package.json`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/package.json)、[`client/package.json`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/client/package.json)
 

@@ -2,12 +2,12 @@
 title: "Agent Team"
 description: "Agent Team 网状多代理协作: 多个 team 可并存, 协作工具经 team_name 选择目标 team; 每个 teammate 是有独立上下文窗口的 agent 实例, 协调建立在共享任务板 (shared_task_board) 与库内邮箱 (mailbox) 之上, 邮件以轮询投递, 突破 subagent 星型拓扑不能互通的限制; 覆盖团队解析与隔离、SendMessage/TodoWrite/TaskStop、plan 审批与 Coordinator 模式"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
+local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/teams`、`src/subagent`、`src/config`、`src/tools`、`src/permissions`）在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/teams`、`src/subagent`、`src/config`、`src/tools`、`src/permissions`）在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/teams/tools.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/teams/tools.ts)、[`src/teams/shared-task.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/teams/shared-task.ts)、[`src/teams/file-mailbox.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/teams/file-mailbox.ts)
 
