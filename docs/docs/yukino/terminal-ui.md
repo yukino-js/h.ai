@@ -2,12 +2,12 @@
 title: "Terminal UI: 交互式 TUI 渲染、输入与快捷键"
 description: "交互式 TUI: 主屏原生滚动加实时帧的渲染模型、stdin 过滤、输入框 (粘贴折叠、剪贴板图片、补全菜单)、快捷键、用户 Bash、Agents 列表、prompt 历史与退出摘要"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/ui/app.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/ui/app.tsx)、[`src/ui/input.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/ui/input.tsx)、[`src/bootstrap/interaction-summary.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/bootstrap/interaction-summary.ts)
 
@@ -111,7 +111,7 @@ flowchart TD
 - 命令是字面 shell 输入: `@` 引用、slash 命令、skill 都不展开; plan 反馈等其他入口不解释这些前缀。
 - 超时和后台: `!` 用 Bash 工具的 120 s 默认超时, 超时先尝试自动转后台而不是杀掉; `!!` 关闭超时（`shellTimeoutDisabled`）且不能后台（`taskManager: null`）。
 - 结果预算: 输出去掉 ANSI 后内联保留最后 2000 行 / 50 KiB, 更大的全量写入 `~/.yukino/sessions/artifacts/<session-id>/tool-results/` 下的文件, 卡片显示尾部加文件路径。
-- 同时只能有一条用户命令, 重复提交显示警告; 可以和模型轮次并行跑。完成的结果先进 pending 队列, 等当前模型轮次或压缩结束后再写会话文件并追加进对话, 保住 tool_use/tool_result 配对。
+- 同时只能有一条用户命令, 重复提交显示警告; 可以和模型轮次并行跑。完成的结果先进 pending 队列, 等当前模型轮次或压缩结束后再写会话记录并追加进对话, 保住 tool_use/tool_result 配对。
 - 两种模式都持久化卡片, /resume 和 /rewind 会重放它们; `!` 命令可以 Ctrl+B 转后台, 成为普通的后台 shell 任务, 完成时和别的后台任务一样通过 task notification 进入模型上下文。
 - Esc / Ctrl+C 优先取消用户命令, 不影响模型和后台 agent; 输入框以 `!` 开头时边框切换为 bash 模式色。
 
@@ -126,7 +126,7 @@ teammate spawn 卡片和后台 subagent 卡片随 transcript 滚动, 当前进�
 
 ## 七、Prompt 历史
 
-输入历史持久化在 `~/.yukino/activity.jsonl`（`src/history/index.ts`）: 每次提交记一条 JSONL（文本、cwd、sessionId、来源、slash 命令名）, 上限 10,000 条, 滚动淘汰最旧; 累计追加 20,000 条后重写为单个 checkpoint。历史跨项目全局, 载入时去掉相邻重复项。↑/↓ 在补全菜单、多行输入可视行、历史之间按优先级切换: 进入历史时保留未发送草稿, ↓ 逐条回到草稿, 恢复草稿后再按 ↓ 打开 Agents 列表。
+输入历史持久化在 `~/.yukino/yukino.db` 的 `inputs` 表（`src/history/index.ts`）: 每次提交插入一行（文本、cwd、sessionId、来源、slash 命令名）, 上限 10,000 条（`MAX_HISTORY_ENTRIES`）, 插入后按 `seq` 滚动淘汰最旧; 带命令名的条目同时累加 `command_usage` 表的 `usageCount` 与 `lastUsedAt`。历史跨项目全局, 载入时去掉相邻重复项。↑/↓ 在补全菜单、多行输入可视行、历史之间按优先级切换: 进入历史时保留未发送草稿, ↓ 逐条回到草稿, 恢复草稿后再按 ↓ 打开 Agents 列表。
 
 ## 八、退出摘要
 

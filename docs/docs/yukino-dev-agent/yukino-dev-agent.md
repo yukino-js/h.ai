@@ -1,19 +1,19 @@
 ---
 title: "Yukino Dev Agent 技术笔记"
-description: "Next.js 16 App Router + Vercel AI SDK 的 OnCall/DevFlow 双产品面应用: Milvus 混合检索 RAG、ReAct 与 SSE 流式 Plan-Execute-Replan 编排、A2UI 交互界面、多源告警聚合、MCP 工具体系、Langfuse 可观测性与 Prometheus 指标桥"
+description: "TanStack Start + Nitro + Vercel AI SDK 的 OnCall/DevFlow 双产品面应用: Milvus 混合检索 RAG、ReAct 与 SSE 流式 Plan-Execute-Replan 编排、A2UI 交互界面、多源告警聚合、MCP 工具体系、Langfuse 可观测性与 Prometheus 指标桥"
 local_path: "$HOME/github/yukino-dev-agent"
-local_commit: "7bfb2dd5abc35874ad2b2f9fb1302e08e9a2f3c3"
+local_commit: "7739de642204ff6e0f5d32d24e4e9fad00b9f8aa"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-dev-agent`（子路径 `app/`、`lib/`、`components/`、`hooks/`）在 `7bfb2dd5abc` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-dev-agent`（子路径 `src/routes/`、`src/server/`、`src/features/`、`src/lib/`）在 `7739de64220` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
-最新源码入口见[`README.md`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/README.md)、[`prisma/schema.prisma`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/prisma/schema.prisma)、[`components/a2ui-view.tsx`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/components/a2ui-view.tsx)、[`lib/dev-flow/codegraph-client.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/lib/dev-flow/codegraph-client.ts)
+最新源码入口见[`README.md`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/README.md)、[`prisma/schema.prisma`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/prisma/schema.prisma)、[`src/features/oncall/components/a2ui-view.tsx`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/features/oncall/components/a2ui-view.tsx)、[`src/server/dev-flow/codegraph-client.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/dev-flow/codegraph-client.ts)
 
 :::
 
-本文讲解 Yukino Dev Agent 这一 Node.js/TypeScript AI 应用的技术实现:它用 Next.js 16 App Router 把前端页面与后端 API 收进同一个进程,同时承载两个产品面——面向值班运维的 AI OnCall 助手(根路径),以及面向 GitHub 协作场景的 DevFlow 工程副驾(`/dev-flow`). 文档围绕产品定位、分层架构、端到端数据流、检索与编排实现、模型抽象、数据模型、前端状态、可观测性、配置体系、部署形态与性能成本取舍逐层展开,适合需要在既有 AI 应用上做二次开发,或正在设计 RAG + Agent 编排系统的工程师阅读. 所有机制描述均以当前源码为准,Milvus 是唯一向量后端. 两个产品面的入门视角另有姊妹篇 [Yukino Dev Agent](./agent.md) 与 [DevFlow](./dev-flow.md).
+本文讲解 Yukino Dev Agent 这一 Node.js/TypeScript AI 应用的技术实现:它用 TanStack Start 的文件路由渲染页面、用 Nitro 承载 API 与服务端插件,把前端与后端收进同一个进程,同时承载两个产品面——面向值班运维的 AI OnCall 助手(根路径),以及面向 GitHub 协作场景的 DevFlow 工程副驾(`/dev-flow`). 文档围绕产品定位、分层架构、端到端数据流、检索与编排实现、模型抽象、数据模型、前端状态、可观测性、配置体系、部署形态与性能成本取舍逐层展开,适合需要在既有 AI 应用上做二次开发,或正在设计 RAG + Agent 编排系统的工程师阅读. 所有机制描述均以当前源码为准,Milvus 是唯一向量后端. 两个产品面的入门视角另有姊妹篇 [Yukino Dev Agent](./agent.md) 与 [DevFlow](./dev-flow.md).
 
 ## 一、产品定位与核心用例
 
@@ -57,12 +57,13 @@ DevFlow 表面(`/dev-flow` 页面组,`/api/dev-flow/*` 接口组)把同一个技
 
 ## 二、分层架构与模块职责
 
-应用是 Next.js 16 App Router 全栈结构,前后端同仓同进程. 整体分为六层,依赖方向自上而下:
+应用是 TanStack Start + Nitro 全栈结构:文件路由(`src/routes/`)由 TanStack Router 承担,API 与服务端插件由 Nitro 按 `serverDir: "./src/server"` 约定扫描,两者打进同一个 Vite 构建、跑在同一个 Node 进程里. 整体分为六层,依赖方向自上而下:
 
 ```text
 表现层    React 19 客户端组件 / useChat 状态中枢 / Streamdown 渲染 / A2UI 渲染
    │
-接入层    app/api/* Route Handler: 参数校验、统一响应包装、SSE 帧构造、CORS
+接入层    src/server/api/* 经 defineApiRoute 挂成 Nitro handler:
+   │      参数校验、统一响应包装、SSE 帧构造、CORS、请求级 locale
    │
 编排层    pipelines: chat(ReAct) / plan-execute-replan / knowledge-index /
    │                diagnostic-cases / DevFlow agents
@@ -75,7 +76,7 @@ DevFlow 表面(`/dev-flow` 页面组,`/api/dev-flow/*` 接口组)把同一个技
 配置层    config: 集中读取环境变量并导出 as const 对象
 ```
 
-关键设计约束有三条. 其一,Route Handler 只做参数校验、调用管线和响应包装,所有 AI 逻辑下沉到编排层;管线不感知 HTTP,只依赖能力层的模型、工具、检索接口,因此可以被路由、脚本或其他入口复用. 其二,凡跨越信任边界的数据(HTTP 请求体、LLM 输出、Milvus 响应、localStorage、MCP schema)一律先过 zod 校验,禁止类型断言. 其三,可观测性与外部集成全部可降级——未配置时是 no-op,绝不阻塞业务路径.
+关键设计约束有三条. 其一,API 路由模块只做参数校验、调用管线和响应包装,所有 AI 逻辑下沉到编排层;管线不感知 HTTP,只依赖能力层的模型、工具、检索接口,因此可以被路由、脚本或其他入口复用. 方法分发、CORS 预检、路由参数解码、405/400 的兜底响应和请求级 locale 绑定统一由 `src/server/http/route.ts` 的 `defineApiRoute` 处理,单个路由文件只导出 `defineApiRoute({ GET, POST, ... }, { params, cors })`,业务代码里看不到方法和跨域分支. 其二,凡跨越信任边界的数据(HTTP 请求体、LLM 输出、Milvus 响应、localStorage、MCP schema)一律先过 zod 校验,禁止类型断言. 其三,可观测性与外部集成全部可降级——未配置时是 no-op,绝不阻塞业务路径.
 
 ### 模块职责
 
@@ -94,9 +95,9 @@ DevFlow 表面(`/dev-flow` 页面组,`/api/dev-flow/*` 接口组)把同一个技
 | 能力 | 数据                    | Prisma 单例、会话记忆(滑窗 + LRU + 摘要压缩)、多源告警聚合                                                                                                                                                                                                                          |
 | 观测 | observability / metrics | Langfuse/OTEL 追踪;yukino-sentry 上报转 Prometheus 指标并在 `/api/metrics` 暴露                                                                                                                                                                                                     |
 
-### 为什么是 Next.js 全栈而不是前后端分离
+### 为什么是单体全栈而不是前后端分离
 
-密钥隔离是首要原因:LLM/Embedding/Rerank 的 API Key、数据库与 Milvus 连接串、GitHub 凭据都必须在服务端出现,Route Handler 天然构成服务端边界. 其次是流式能力内建——Route Handler 可以直接返回 `ReadableStream`,手写 SSE 帧无需额外框架. 第三是部署单元单一,一个构建产物同时含页面与 API,外部依赖(PostgreSQL、Milvus、Prometheus)由部署侧编排. 最后是类型端到端共享:前端直接复用服务端的 zod schema 解析响应,契约变更在编译期暴露——`lib/schemas.ts` 为对话响应、AI Ops 响应、A2UI 动作响应、上传响应各自定义了对应的响应 schema,前端解析后判断业务状态而不是只依赖 HTTP 状态码.
+密钥隔离是首要原因:LLM/Embedding/Rerank 的 API Key、数据库与 Milvus 连接串、GitHub 凭据都必须在服务端出现,Nitro 侧的服务端目录天然构成边界,而且这条边界是构建期强制的——`vite.config.ts` 给 `tanstackStart` 传了 `importProtection: { behavior: "error", client: { files: ["**/*.server.*", "**/src/server/**", "**/generated/**"] } }`,客户端代码一旦直接 import 服务端模块或生成产物就直接构建失败,而不是等到运行时把密钥打进 bundle. 其次是流式能力内建——route 里的 handler 可以直接返回 `ReadableStream`,`src/server/http/sse.ts` 把 SSE 帧编码收成一个 `eventStream` 助手,无需额外框架. 第三是部署单元单一,`vite build` 产出的 `.output/server/index.mjs` 同时含页面与 API,外部依赖(PostgreSQL、Milvus、Prometheus)由部署侧编排. 最后是类型端到端共享:响应形状用同一份 zod schema 描述,前端在 `src/features/oncall/hooks/use-chat.ts` 里直接拿 `src/lib/schemas.ts` 解析 body,契约变更在编译期暴露——该文件为对话响应、AI Ops 响应、A2UI 动作响应、上传响应各自定义了对应的响应 schema,前端解析后判断业务状态而不是只依赖 HTTP 状态码.
 
 代价是长连接占用单进程资源、多实例下内存记忆不共享、DevFlow 的托管检出依赖本地磁盘. 这些在内部工具规模可接受,但决定了它不适合无状态化的弹性伸缩部署.
 
@@ -133,7 +134,7 @@ flowchart TD
 | `done`       | 文本                    | 流正常结束                                                |
 | `error`      | 文本                    | 带内错误——HTTP 头已发出,无法再改状态码                    |
 
-`send` 函数把载荷按换行拆成多行 `data:` 前缀,这是 SSE 规范对含换行载荷的正式编码:若把裸换行直接写进 `data:`,解析器会把它当作帧边界,后半段内容全部丢失. JSON 载荷(引用、A2UI、工具事件)由序列化保证是单行,因此天然安全;只有自由文本需要这套拆分. 响应头包含 `text/event-stream`、禁用缓存与保持连接三件套,防止中间层缓存或截断.
+帧编码收在 `src/server/http/sse.ts` 的 `eventStream` 里,一个 `Response` 只对应一个 `ReadableStream`,业务侧拿到的 writer 有 `event(name, data)` 与 `data(payload)` 两个方法. `event` 把载荷按换行拆成多条 `data:` 前缀,这是 SSE 规范对含换行载荷的正式编码:若把裸换行直接写进 `data:`,解析器会把它当作帧边界,后半段内容全部丢失. JSON 载荷(引用、A2UI、工具事件)由序列化保证是单行,因此天然安全;只有自由文本需要这套拆分. 每帧还带 `id: <时间戳>`,并按 `event:` 行声明事件名. 响应头是 `text/event-stream; charset=utf-8`、`Cache-Control: no-cache, no-transform` 与 `X-Accel-Buffering: no` 三件套,分别防缓存、防中间层重压缩改帧、防反向代理攒缓冲. 流关闭还有一个刻意的取舍:客户端断开时 `cancel()` 只把 `cancelled` 置真、让后续入队被丢弃,但不会中止 `run` 回调;一次已被断开的对话回合仍有落库要做的活,所以 `finally` 里的 `close()` 也一并跳过.
 
 ### 流式消费
 
@@ -183,7 +184,7 @@ providerOptions = {
 
 ### Embedding 与 Rerank
 
-Embedding 只有唯一合法 provider(OpenAI 兼容 `/v1/embeddings`),换服务只需改 baseURL、apiKey、model 三个环境变量. 批量嵌入按固定条数分片(每批 10 条):OpenAI 兼容端点对单请求输入条数有上限,而 SDK 默认一次发 2048 条,大文档会报 "batch size is invalid",因此上层调用对分片完全透明. 批量接口的顺序保证也被依赖:返回的向量顺序与输入严格对应,索引器据此做对位. 默认模型是 `qwen3.7-text-embedding-flash`(`OPENAI_EMBEDDING_MODEL` 可覆盖). 若未配置 `OPENAI_EMBEDDING_API_KEY` 或远端调用失败,`lib/ai/embedder.ts` 会把这个进程标记为不可用并只告警一次,此后 `embedText` / `embedTexts` 返回 1024 维均匀占位向量,检索侧据 `embeddingFallbackActive()` 改走纯 BM25(`retrieveDense` 返回空),引用中只剩 BM25 阶段名次——这是"没有向量模型也能查到东西"的降级路径,代价是失去语义召回.
+Embedding 只有唯一合法 provider(OpenAI 兼容 `/v1/embeddings`),换服务只需改 baseURL、apiKey、model 三个环境变量. 批量嵌入按固定条数分片(每批 10 条):OpenAI 兼容端点对单请求输入条数有上限,而 SDK 默认一次发 2048 条,大文档会报 "batch size is invalid",因此上层调用对分片完全透明. 批量接口的顺序保证也被依赖:返回的向量顺序与输入严格对应,索引器据此做对位. 默认模型是 `qwen3.7-text-embedding-flash`(`OPENAI_EMBEDDING_MODEL` 可覆盖). 若未配置 `OPENAI_EMBEDDING_API_KEY` 或远端调用失败,`src/server/ai/embedder.ts` 会把这个进程标记为不可用并只告警一次,此后 `embedText` / `embedTexts` 返回 1024 维均匀占位向量,检索侧据 `embeddingFallbackActive()` 改走纯 BM25(`retrieveDense` 返回空),引用中只剩 BM25 阶段名次——这是"没有向量模型也能查到东西"的降级路径,代价是失去语义召回.
 
 Rerank 是可选的第二阶段精排,指向 DashScope 风格的文本重排端点. 它是 fail-open 设计:未配置 API Key 时直接跳过;配置了但服务抖动时,包装函数捕获异常并返回 null,检索退回融合顺序——精排是质量增强,不稳定的上游不应该拖垮 RAG 对话. 响应校验也很严格:索引必须唯一且在范围内、分数必须有限且落在 [0,1],违反即判为无效响应;重试只针对限流与 5xx/传输层错误,用指数退避.
 
@@ -411,7 +412,7 @@ OnCall 的产品定位是公开无登录,但有一类接口会改变服务端配
 
 A2UI 是一套声明式 UI 协议:模型在 markdown 回答之后可选地附一个 `<a2ui-json>` 块,内容是协议消息数组(创建 surface、更新组件、更新数据模型),前端按本地组件目录渲染成真正的交互界面. 服务端处理分四步.
 
-提示词装配. 界面规约由 SDK 的生成器组装成"协议规则 + 完整组件目录 schema 契约 + 领域 few-shot 示例",示例由 builder 函数生成,界面结构变化只需改 builder,提示词自动保持同步. 组件目录以 `lib/a2ui/prompt/schemas/catalog.json` 为准, 共 65 个组件条目, 实现源码分布在 `catalog/components/` 与 `catalog/shadcn/` 两个目录. 这段规约被注入对话的 system prompt,并要求:只在有结构化数据时输出、必须先写 markdown 摘要、数据逐字拷贝工具结果、绝不编造;协议消息必须先 createSurface 再给组件树,root 组件存在,surfaceId 全局唯一且是 kebab-case. 字段级红线是协议自带的 zod 版本与应用侧 zod 版本不可混用(web_core 自带一份 zod v3),因此所有边界处的 A2UI 数据都保持 `unknown[]`,在需要校验时才直接调用协议 schema.
+提示词装配. 界面规约由本地生成器 `src/server/a2ui/prompt/` 组装成"协议规则 + 完整组件目录 schema 契约 + 领域 few-shot 示例". 生成器分四种推理风格(`direct-json` / `elemental` / `atom` / `express`,由 `createPromptGenerator` 选择),`src/server/ai/a2ui/prompt.ts` 实际用的是 `direct-json`,并配了三个 builder 生成的示例(告警列表、指标报告、静默表单)与一个动作回写示例——界面结构变化只需改 builder,提示词自动保持同步. schema 契约在进入提示词前先过 `applySchemaModifiers(catalog, [removeStrictValidation])` 剥掉严格校验字段,`withPruning` 则用于按需裁掉目录里的冗余描述. 组件目录以 `src/server/a2ui/prompt/schemas/catalog.json` 为准, 共 65 个组件条目, 实现源码分布在 `src/features/oncall/catalog/components/` 与 `src/features/oncall/catalog/shadcn/` 两个目录. 这段规约被注入对话的 system prompt,并要求:只在有结构化数据时输出、必须先写 markdown 摘要、数据逐字拷贝工具结果、绝不编造、组件文本里不许出现 markdown 语法;协议消息必须先 createSurface 再给组件树,root 组件存在,surfaceId 全局唯一且是 kebab-case. 字段级红线是协议自带的 zod 版本与应用侧 zod 版本不可混用(web_core 自带一份 zod v3),因此所有边界处的 A2UI 数据都保持 `unknown[]`,在需要校验时才直接调用协议 schema.
 
 抽取与校验. 抽取器定位标签对、截出干净文本并用协议列表 schema 校验;没有标签不是错误(回答就是普通 markdown);有开标签无闭标签则报错并给出具体错误文案.
 
@@ -419,7 +420,7 @@ A2UI 是一套声明式 UI 协议:模型在 markdown 回答之后可选地附一
 
 纠错重试. 校验失败时把"原对话 + 无效输出 + 校验错误"回放给模型做一次无工具重试,要求只回一个修正后的协议数组;仍失败则降级为诚实的提示(流式路径下发一条 notice 事件),绝不编造界面数据.
 
-客户端把 a2ui 事件解析后追加到消息的 a2ui 字段, 由本地渲染组件 `components/a2ui-view.tsx` 配合 `MessageProcessor` 与 `shadcnCatalog` 驱动. 动作点击的原地更新闭环见第三节. 界面动作的系统提示词有明确红线:动作回合只允许更新组件与数据模型,绝不允许 createSurface/deleteSurface——动作是对既有界面的原地修改,不是新建界面的入口. surface 动作的处理还有一条回退:未提供原始动作回调 `onRawAction` 时, 渲染组件经 `buildQueryFromAction` 把动作转成 `A2UI_ACTION` (`[a2ui_action]`) 前缀的文本查询再交给 `onAction`; 消息列表提供原始动作回调、走原地更新闭环. 还有一处运行时约束:`next.config.ts` 显式关闭了 reactStrictMode,因为协议处理器维护有状态的组件存储,严格模式的双挂载会让流式消息处理产生副作用重放——这是以可预测性换取协议正确性的明确取舍.
+客户端把 a2ui 事件解析后追加到消息的 a2ui 字段, 由本地渲染组件 `src/features/oncall/components/a2ui-view.tsx` 配合 `MessageProcessor` 与 `shadcnCatalog` 驱动. 动作点击的原地更新闭环见第三节. 界面动作的系统提示词有明确红线:动作回合只允许更新组件与数据模型,绝不允许 createSurface/deleteSurface——动作是对既有界面的原地修改,不是新建界面的入口. surface 动作的处理还有一条回退:未提供原始动作回调 `onRawAction` 时, 渲染组件经 `buildQueryFromAction` 把动作转成 `A2UI_ACTION` (`[a2ui_action]`) 前缀的文本查询再交给 `onAction`; 消息列表提供原始动作回调、走原地更新闭环. 还有一处运行时约束:应用在所有入口都没有包裹 React `StrictMode`(根路由 `src/routes/__root.tsx` 直接渲染 `Outlet`,TanStack Start 也不默认加这一层),因为协议处理器维护有状态的组件存储,严格模式的双挂载会让流式消息处理产生副作用重放——这是以可预测性换取协议正确性的明确取舍.
 
 AI Ops 报告另有一处界面化后处理:收尾节点用 think 模型可选地把报告渲染成 surface,报告里没有值得可视化的结构化数据则回"NONE",块无效时经一次纠错重试,调用失败只记日志——界面是昂贵多轮运行之上的装饰,绝不允许它的失败丢弃已完成的报告.
 
@@ -481,7 +482,9 @@ session id 与历史列表不能在 `useState` 初始值里产生,必须在挂�
 
 ### 国际化
 
-界面文案与 API 信封消息经 next-intl 提供中英双语(en / zh-CN);成功值 `"OK"` 是不翻译的协议常量,而错误文案(缺参数、文件类型不支持、历史不可用、管理门禁等)都做本地化. 这套集成刻意不用 `[locale]` 路由段:语言由 `yukino_locale` cookie 决定,缺失时按 Accept-Language 协商(带 q 值解析,zh 开头归 zh-CN,en 开头归 en),因此所有页面路径与 DevFlow 的 REST 路径都不需要为语言预留段——对"页面 + 大量 API"的混合型应用,这省掉了一层路由嵌套. 文案 key 的一致性在类型层面兜底:错误文案的 key 类型是消息树的 `keyof` 索引,写错 key 直接编译失败;路由与文案 key 树的覆盖另有离线冒烟脚本校验.
+界面文案与 API 信封消息经 `use-intl`(v4)提供中英双语(`src/messages/en.json` / `src/messages/zh-CN.json`,默认 `en`);成功值 `"OK"` 是不翻译的协议常量,而错误文案(缺参数、文件类型不支持、历史不可用、管理门禁等)都做本地化. 这套集成刻意不做 `[locale]` 路由段,语言完全按请求解析:cookie `yukino_locale` 优先,缺失时按 Accept-Language 协商(`src/lib/i18n/negotiate.ts` 解析 q 值并降序排序,`zh` 开头归 `zh-CN`,`en` 开头归 `en`),因此所有页面路径与 DevFlow 的 REST 路径都不需要为语言预留段——对"页面 + 大量 API"的混合型应用,这省掉了一层路由嵌套.
+
+两端拿到语言的方式不同. 服务端由 `defineApiRoute` 在分发前解析一次,再把 handler 包进 `requestLocale`(`AsyncLocalStorage`)上下文,业务代码调 `getTranslations("api.devFlow")` 时直接从上下文取当前 locale 与词表,不必层层传参. 客户端由根路由的 loader 调 `getRequestI18n()`(`createServerFn`)取回 `{ locale, timeZone }`,交给 `__root.tsx` 里的 `IntlProvider`——`timeZone` 来自服务端的 `Intl.DateTimeFormat().resolvedOptions().timeZone`,这样 SSR 与 hydration 的日期格式不会因客户端时区不同而错位. 文案 key 的一致性有两道兜底:错误文案的 key 类型是消息树的 `keyof` 索引(`ApiDevFlowKey = keyof Messages["api"]["devFlow"]`),写错 key 直接编译失败;中英词表的叶子集合与插值参数名是否对齐由 `tests/i18n.smoke.ts` 校验.
 
 ## 十一、DevFlow 产品面实现
 
@@ -512,7 +515,7 @@ DevFlow 的知识库复用 OnCall 的混合检索,但用来源前缀过滤圈定
 
 托管检出是 DevFlow 的差异化能力:服务端把仓库浅克隆(`git clone --depth 1`,也支持指向本地目录的本地模式)到检出目录,所有 git 命令禁用交互(`GIT_TERMINAL_PROMPT=0`),凭据在日志与错误信息中脱敏;文件工具(列目录、读文件、词法搜索)以 execFile 参数数组执行(不经 shell)并受路径守卫与大小上限约束,只读操作这些文件. 项目索引在此基础上发现仓库的文档与清单文件,按检出指纹(分支与提交)判断是否需要重建,切块后以独立来源前缀写入同一个 Milvus 集合,并生成项目摘要(技术栈、顶层目录、来源覆盖等).
 
-代码理解改由外部引擎承担:每个检出的索引是 `@colbymchenry/codegraph` 1.6.2 原生 AST 抽取并解析过的符号图,落在该检出自己的 `.codegraph/codegraph.db`,PostgreSQL 不再保存图行(`CodeSymbol` / `CodeRelation` 已删). 引擎在独立 Node 子进程里跑(`scripts/codegraph-worker.mjs`,由 `lib/dev-flow/codegraph-client.ts` 拉起),作业按检出串行化,索引 300s、查询 120s 超时,输出上限 8 MiB;检索支持名称/路径与 kind、language 过滤,impact 沿已解析的反向边做 1–3 跳遍历(默认 2 跳,改动文件至多 50 个,依赖边上限 1000 条). 索引状态带 `initialized` / `state` / `stale`,过期或不完整的索引不会进入 PR/CI 分析证据;PR/CI 分析以改动文件路径查询当前检出的索引,使"这个改动会影响谁"能落到具体符号. 知识图谱则跨实体连接 issue、PR、文档、人和决策,提供子图遍历.
+代码理解改由外部引擎承担:每个检出的索引是 `@colbymchenry/codegraph` 1.6.2 原生 AST 抽取并解析过的符号图,落在该检出自己的 `.codegraph/codegraph.db`,PostgreSQL 不再保存图行(`CodeSymbol` / `CodeRelation` 已删). 引擎在独立 Node 子进程里跑(`scripts/codegraph-worker.mjs`,由 `src/server/dev-flow/codegraph-client.ts` 拉起),作业按检出串行化,索引 300s、查询 120s 超时,输出上限 8 MiB;检索支持名称/路径与 kind、language 过滤,impact 沿已解析的反向边做 1–3 跳遍历(默认 2 跳,改动文件至多 50 个,依赖边上限 1000 条). 索引状态带 `initialized` / `state` / `stale`,过期或不完整的索引不会进入 PR/CI 分析证据;PR/CI 分析以改动文件路径查询当前检出的索引,使"这个改动会影响谁"能落到具体符号. 知识图谱则跨实体连接 issue、PR、文档、人和决策,提供子图遍历.
 
 ### 草稿闸门、记忆与反馈
 
@@ -591,9 +594,9 @@ LLM 调用的错误与传统 API 不同:错误信息常常不在 `message` 里,�
 | 观测          | Langfuse 三变量                                                                                                                              | 全设才启用                                        |
 | DevFlow       | GitHub Token/API 基址/Webhook 密钥、令牌加密密钥、自动同步开关与周期与上限、反馈通知地址与回溯基址、托管检出目录、git 超时、单文件与扫描上限 | 自动同步默认关闭,检出目录默认 `./data/workspaces` |
 
-:::warning[密钥陷阱: 避开 `NEXT_PUBLIC_` 前缀]
+:::warning[密钥陷阱: 客户端根本不该看到配置]
 
-`NEXT_PUBLIC_` 前缀是一个必须避开的陷阱:该前缀的环境变量会被内联进客户端产物,把密钥放进这类变量等于发给所有访客. 本项目的密钥命名都无前缀,是正确的做法. 更稳的加固是把配置拆分并用服务端专用标记,一旦被客户端模块引入即构建报错.
+在 Vite 体系里,"前缀即泄露"的陷阱从 `NEXT_PUBLIC_` 换成了 `VITE_`:带该前缀的变量会被内联进客户端产物. 本项目一个 `VITE_` 变量都不用,所有配置(模型密钥、数据库与 Milvus 连接串、GitHub 凭据)都在 `src/server/config.ts` 里读取,客户端需要的信息只能由 `createServerFn` 或 API 下发. 这条纪律还有构建期兜底:`importProtection` 把 `src/server/**` 与 `*.server.*` 列为客户端禁区,误 import 直接构建失败,而不是悄悄把密钥打进 bundle.
 
 :::
 
@@ -601,11 +604,11 @@ LLM 调用的错误与传统 API 不同:错误信息常常不在 `message` 里,�
 
 ## 十四、部署与运行形态
 
-应用是单个 Next.js 进程,通过服务启动钩子(`instrumentation.ts` 的 register)完成三件按序的事情:初始化可观测性;把知识库目录下所有受支持文档重建索引(单文件失败只记日志并跳过,目录不存在只告警,绝不阻塞启动);启动 DevFlow 的周期重同步循环(未显式开启则 no-op). 启动即自检自愈的模式与集合维度自检组合,使"换 Embedding 模型"或"改知识库文件"都能在重启后自动收敛.
+应用是单个 Nitro(`node-server` preset)进程,构建产物是 `.output/server/index.mjs`,由 `src/server/plugins/startup.ts` 这个 Nitro 插件在启动时按序做三件事:初始化可观测性;把知识库目录下所有受支持文档重建索引;索引完成后启动 DevFlow 的周期重同步循环. 索引本身不阻塞启动,而是用 `app.hooks.hook("request", ...)` 拦住业务请求——落到 `/api/` 下的请求会 await 索引 promise,只有 `/api/ready`、`/api/config_check`、`/api/metrics`、`/api/log` 四个运维路径被放行,所以探针与指标在索引跑完之前就能应答. 索引 resolve 之后 hook 被释放,再拉起自动同步(未显式开启则 no-op). 关闭时 `close` 钩子先停同步循环、再等索引收尾,最后并行断开 Prisma、Milvus 与观测导出. 启动即自检自愈的模式与集合维度自检组合,使"换 Embedding 模型"或"改知识库文件"都能在重启后自动收敛.
 
-外部依赖由部署侧编排:PostgreSQL(关系数据)、Milvus Standalone(向量)、Prometheus(告警与抓取指标)、可选的 MCP 服务与 Langfuse. 知识库文件、DevFlow 托管检出都保存在本地目录,意味着多实例部署时文件与索引会出现不一致,且托管检出需要可写的持久磁盘(serverless 环境应避免),演进时文件应迁到对象存储. 构建配置上,`next.config.ts` 关闭 reactStrictMode(A2UI 协议处理器需要有状态挂载)、用 `outputFileTracingIncludes` 把 `generated/codegraph-runtime` 打进 `/api/dev-flow/**` 的构建产物、允许本地开发回环源,并用 next-intl 插件接管文案加载. 构建脚本是 `pnpm db:generate && pnpm codegraph:prepare && next build`:后者把 CodeGraph SDK、匹配 `platform-arch` 的原生包与 zod v4 复制进 `generated/codegraph-runtime`,让生产 worker 不依赖 pnpm 符号链接或用户级缓存;`engines` 要求 Node ≥ 22.13.0,索引本身还需要 `git` 在 PATH 上.
+外部依赖由部署侧编排:PostgreSQL(关系数据)、Milvus Standalone(向量)、Prometheus(告警与抓取指标)、可选的 MCP 服务与 Langfuse. 知识库文件、DevFlow 托管检出都保存在本地目录,意味着多实例部署时文件与索引会出现不一致,且托管检出需要可写的持久磁盘(serverless 环境应避免),演进时文件应迁到对象存储. 构建配置上,`vite.config.ts` 把 `tanstackStart`、`nitro()`、React 与 Tailwind 四个插件串起来,`nitro.config.ts` 用 `serverDir: "./src/server"` 声明服务端根目录(API 与插件按目录约定扫描,不需要注册表),再用 `hooks.compiled` 在非 dev 构建里把 `generated/codegraph-runtime` 与 `data/dev-flow-skills` 两个目录拷进 `.output/server/`——运行时靠 `src/server/runtime-assets.ts` 的 `runtimeAsset(bundled, source)` 选路(生产取 `process.argv[1]` 同级的打包副本,开发取仓库内源目录),让生产 worker 不依赖 pnpm 符号链接或用户级缓存. 构建脚本是 `pnpm db:generate && pnpm codegraph:prepare && vite build`:中间一步把 CodeGraph SDK、匹配 `platform-arch` 的原生包与 zod v4 复制进 `generated/codegraph-runtime`;`engines` 要求 Node ≥ 22.22.0,索引本身还需要 `git` 在 PATH 上. 生产启动用 `node .output/server/index.mjs`,端口与地址走 Nitro 自己的 `NITRO_PORT` / `NITRO_HOST`,`SERVER_SHUTDOWN_TIMEOUT` 控制优雅关闭的等待上限.
 
-仓库自带一组脚本级离线冒烟验证(通过 `npx tsx` 直接运行,共 25 个),覆盖编排图结构与事件 schema、Milvus 真实链路、A2UI、文档切分与抽取、国际化、指标桥、OnCall 对话与运维协议,以及 DevFlow 的分析、图、记忆、工作流、工作区、技能、内容索引等. 这些脚本用真实依赖或注入假件验证关键机制,是仓库当前的主要自动化保障;其中需要真实模型的部分要用环境变量显式开启(如 `AI_OPS_SMOKE_LIVE=1`),并可用一个更便宜的查询控制成本. 此外还存在一个静态断言:递归上限必须大于业务迭代预算.
+仓库自带一组脚本级离线冒烟验证(通过 `npx tsx` 直接运行,共 27 个),覆盖编排图结构与事件 schema、Milvus 真实链路、A2UI、文档切分与抽取、国际化、指标桥、OnCall 对话与运维协议,以及 DevFlow 的分析、图、记忆、工作流、工作区、技能、内容索引等;其中 `nitro-startup.smoke.ts` 会真的起一个 Milvus HTTP/2 假件、spawn 生产入口 `.output/server/index.mjs`、验证"索引期间只有运维路径可用"并检查优雅关闭,`i18n.smoke.ts` 比对中英词表的 key 树与插值参数. 这些脚本用真实依赖或注入假件验证关键机制,是仓库当前的主要自动化保障;其中需要真实模型的部分要用环境变量显式开启(如 `AI_OPS_SMOKE_LIVE=1`),并可用一个更便宜的查询控制成本. 此外还存在一个静态断言:递归上限必须大于业务迭代预算.
 
 ## 十五、性能与成本取舍
 
@@ -634,7 +637,7 @@ LLM 调用的错误与传统 API 不同:错误信息常常不在 `message` 里,�
 
 需要如实列出当前实现的安全边界,以便判断适用场景.
 
-全部 API 路由的 CORS 都是通配符,这允许任意网页以访客身份消耗本服务的模型额度,内网部署时还可能与员工浏览器组合放大暴露面;CORS 不是鉴权机制,生产环境应收敛到来源白名单并加认证. OnCall 的对话与查询接口无鉴权,任何能访问服务的人都可提问,会话 ID 由客户端自报,存在冒充会话读取服务端记忆的可能(记忆仅数条窗口). `postgres_query` 的爆炸半径已从"全部数据面"压缩到"一个隔离库",但隔离库内仍是任意写(工具显式支持 insert/update/delete 操作类型):可生成无 WHERE 的更新或清表删除,超时能兜住单条慢语句却兜不住大量小语句,执行链路也没有交互确认;进一步加固应做 SQL 静态校验(诊断场景绝大多数是查询,可直接禁掉写语句)、把隔离库角色收窄为只读、强制结果行数截断、对高危语句引入人工确认、把所有执行的 SQL 落审计. 知识库文件的写入与删除受管理 Token 保护,Token 未配置时受保护的写操作直接关闭,这是 fail-closed 的正确取向. DevFlow 的仓库 Token 加密存库(AES-256-GCM,密钥由环境变量派生),webhook 签名可校验,写操作统一过草稿闸门. 间接 prompt injection 无法根除,只能靠边界标记、来源可信、输出侧审计这类纵深防御降低概率;MCP 服务端被污染等价于 agent 被提权.
+97 个 API 路由模块里有 94 个通过 `defineApiRoute({ ... }, { cors: true | "admin" })` 显式打开了通配符 CORS(只剩 `/api/ready`、`/api/config_check`、`/api/ai_ops/stream` 没开),这允许任意网页以访客身份消耗本服务的模型额度,内网部署时还可能与员工浏览器组合放大暴露面;CORS 不是鉴权机制,生产环境应收敛到来源白名单并加认证. OnCall 的对话与查询接口无鉴权,任何能访问服务的人都可提问,会话 ID 由客户端自报,存在冒充会话读取服务端记忆的可能(记忆仅数条窗口). `postgres_query` 的爆炸半径已从"全部数据面"压缩到"一个隔离库",但隔离库内仍是任意写(工具显式支持 insert/update/delete 操作类型):可生成无 WHERE 的更新或清表删除,超时能兜住单条慢语句却兜不住大量小语句,执行链路也没有交互确认;进一步加固应做 SQL 静态校验(诊断场景绝大多数是查询,可直接禁掉写语句)、把隔离库角色收窄为只读、强制结果行数截断、对高危语句引入人工确认、把所有执行的 SQL 落审计. 知识库文件的写入与删除受管理 Token 保护,Token 未配置时受保护的写操作直接关闭,这是 fail-closed 的正确取向. DevFlow 的仓库 Token 加密存库(AES-256-GCM,密钥由环境变量派生),webhook 签名可校验,写操作统一过草稿闸门. 间接 prompt injection 无法根除,只能靠边界标记、来源可信、输出侧审计这类纵深防御降低概率;MCP 服务端被污染等价于 agent 被提权.
 
 用威胁建模的视角看,最值得关注两点:数据完整性(隔离库内的任意写、上传同名覆盖他人知识库)与权限提升(prompt injection 诱导模型调用写工具). 工程上先做三件事性价比最高:给受保护操作之外的关键入口加认证并收敛 CORS;把 `postgres_query` 收窄为只读加 SQL 白名单并落审计;把对话路径的可观测性补齐,让成本与质量都可度量.
 
@@ -663,4 +666,4 @@ zod 边界:凡数据跨越信任边界(HTTP 请求体、API 响应、localStorag
 - 姊妹项目 [Yukino Ecomm Agent](../yukino-ecomm-agent/yukino-ecomm-agent.md): 同一技术路线的电商客服 Agent,用 Hono + LangGraph + Prisma 实现,可作为向量检索、数据飞轮与 LangGraph 会话图的实现对照
 - 本仓库分册: [OnCall 视角](./agent.md)、[DevFlow 工程副驾](./dev-flow.md)
 - 编排与协议专题: [LangGraph](../langgraph.md)、[A2UI](../a2ui.md)、[MCP Apps](../mcp-app.md)
-- 框架层特性: Next.js、React、Vite、[TanStack Query](../../fe/tanstack-query.md);观测与中间件参见 [中间件与可观测性](../../be/opentelemetry.md)
+- 框架层特性: [TanStack Start](https://tanstack.com/start)、[TanStack Router](https://tanstack.com/router)、Nitro、React、Vite;观测与中间件参见 [中间件与可观测性](../../be/opentelemetry.md)

@@ -2,12 +2,12 @@
 title: "yukino_orm 技术笔记"
 description: "yukino_orm 是构建在 MongoDB 官方驱动之上的 Knex 风格链式 Go ORM: 引擎与连接管理、链式查询构建、聚合分组、流式查询、事务与自增序列"
 local_path: "$HOME/github/yukino.go/libs/yukino_orm"
-local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
+local_commit: "ed36d12ce8071f35930d0a4c18bffcf4ed28a9e1"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go`（子路径 `libs/yukino_orm`）在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go`（子路径 `libs/yukino_orm`）在 `ed36d12ce80` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`engine.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_orm/engine.go)、[`query.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_orm/query.go)、[`filter.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_orm/filter.go)、[`query_exec.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_orm/query_exec.go)
 

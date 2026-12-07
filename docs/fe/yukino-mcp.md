@@ -2,12 +2,12 @@
 title: "Yukino 官方 MCP: 一个进程内的工具集合服务器"
 description: "把本地 RAG 文档检索、MCP Apps 交互式 UI、gh CLI 与 PostgreSQL/MySQL/ClickHouse/Redis/MongoDB/Prometheus/Grafana/MinIO/etcd/Milvus/Kafka 十一类数据后端收敛成 15 个 MCP 工具, 用 stdio 与无状态 Streamable HTTP 双传输对外暴露, 并以进程级单例承载向量索引与连接生命周期。"
 local_path: "$HOME/github/yukino-code/packages/mcp"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/mcp` 在 `19c91611569` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/mcp` 在 `461ba85c72e` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/main.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/mcp/src/main.ts)、[`src/server.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/mcp/src/server.ts)、[`src/tools/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/mcp/src/tools/index.ts)
 

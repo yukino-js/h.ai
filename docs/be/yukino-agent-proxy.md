@@ -2,12 +2,12 @@
 title: "Yukino Agent Proxy：单二进制双编码 Agent 的协议网关"
 description: "一个二进制以 --agent 代理 Claude Code 或 Codex，在 Anthropic Messages、OpenAI Responses、Chat Completions 三种协议之间双向桥接，并负责 provider 选择、客户端配置注入与备份、常驻进程管理、MCP 控制面、滚动发布与凭据卫生。"
 local_path: "$HOME/github/yukino.go/apps/agent_proxy"
-local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
+local_commit: "ed36d12ce8071f35930d0a4c18bffcf4ed28a9e1"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go`（子路径 `apps/agent_proxy`）在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go`（子路径 `apps/agent_proxy`）在 `ed36d12ce80` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`cmd/agent_proxy/main.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/agent_proxy/cmd/agent_proxy/main.go)、[`config.example.yaml`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/agent_proxy/config.example.yaml)、[`internal/config/config.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/agent_proxy/internal/config/config.go)、[`internal/daemon/serve.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/agent_proxy/internal/daemon/serve.go)
 

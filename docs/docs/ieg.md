@@ -2,12 +2,12 @@
 title: "NoSQL 管理端与前端监控工程实践: 组件迁移、池化资源治理、故障还原与数据请求"
 description: "类组件迁移函数组件的语义映射与请求竞态、ffi 调用的内存模型与进程池隔离、TCP 连接池的四类异常处理、闭包引用导致的内存泄漏排查、服务可观测性: 运行时指标/OpenTelemetry 插桩/Sentry 错误与 profiling/Grafana 告警; 以及 JSError 上报数据模型、rrweb 滚动窗口现场还原、componentStack 与 sourcemap 定位、前后端全链路 trace、资源加载竞态、FSP 首屏计算、手写 SWR 数据请求方案"
 local_path: "$HOME/github/r/src/data/default-resume.json"
-local_commit: "318495acf72c9463d82e264f13018a280eb0dd58"
+local_commit: "d3118d710c688b3a2593aef674c77ad0bc31f5f9"
 ---
 
 :::note[事实基线]
 
-本文由「NoSQL 管理端工程实践」与「前端监控与数据请求工程实践」两部分合并而成, 依据 `$HOME/github/r/src/data/default-resume.json` 在 `318495acf72` 的简历事实整理。简历提供工作经历与项目背景，SDK 实现另见下方独立检出。可先从浏览器与 Node 的 SDK 入口，追踪错误采集和链路追踪的初始化。[`sentry/src/index.ts`](https://github.com/hangtiancheng/yukino-sentry/blob/main/sentry/src/index.ts) · [`sentry/src/node/setup.ts`](https://github.com/hangtiancheng/yukino-sentry/blob/main/sentry/src/node/setup.ts)
+本文由「NoSQL 管理端工程实践」与「前端监控与数据请求工程实践」两部分合并而成, 依据 `$HOME/github/r/src/data/default-resume.json` 在 `d3118d710c6` 的简历事实整理。简历提供工作经历与项目背景，SDK 实现另见下方独立检出。可先从浏览器与 Node 的 SDK 入口，追踪错误采集和链路追踪的初始化。[`sentry/src/index.ts`](https://github.com/hangtiancheng/yukino-sentry/blob/main/sentry/src/index.ts) · [`sentry/src/node/setup.ts`](https://github.com/hangtiancheng/yukino-sentry/blob/main/sentry/src/node/setup.ts)
 
 **NoSQL 管理端部分**不绑定单一代码仓库: native 侧为第三方 C++ `.so` 动态库, JS 绑定经 ffi-napi (评估迁移 N-API Addon), 进程池/连接池基于 generic-pool; 可观测性栈为 prom-client + Prometheus + Grafana、OpenTelemetry (OTLP/Prometheus 导出)、Sentry Node。文中给出的包名、指标名与 API 名称按当前主流版本口径撰写; 具体依赖版本以落地项目的 lockfile 为准, 本文不钉版本号。
 

@@ -2,12 +2,12 @@
 title: "Workflow"
 description: "Workflow 子系统: 用确定性 JavaScript 脚本编排多个 subagent, 覆盖脚本模型与注入原语、并发上限、journal 持久化与重放、生命周期回流与 /workflows 监控"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/workflow/`、`src/ui/workflows-dialog.tsx`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/workflow/`、`src/ui/workflows-dialog.tsx`）在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/workflow/workflow-tool.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/workflow/workflow-tool.ts)、[`src/workflow/run-workflow.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/workflow/run-workflow.ts)、[`src/workflow/vm.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/workflow/vm.ts)
 
@@ -15,22 +15,22 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 Workflow (`src/workflow/`) 用一段确定性的 JavaScript 脚本编排多个 subagent, 在后台并发跑完一整套「拆解 → 执行 → 验证」流程, 最终结果经任务通知回流主 agent。
 
-为什么需要它: Agent 工具一次只委派一个 subagent, 主 agent 要逐个等待、逐个整合; 当任务能拆成几十上百个独立子项（逐文件审查、批量迁移、全仓扫描）时, 用脚本一次性编排比让主 agent 循环委派更省 token、更可控。每次启动都会落盘脚本源码和 JSON args, 已成功的 agent 调用在恢复（resume）时直接从 journal 回放, 流程可重放、可审计。
+为什么需要它: Agent 工具一次只委派一个 subagent, 主 agent 要逐个等待、逐个整合; 当任务能拆成几十上百个独立子项（逐文件审查、批量迁移、全仓扫描）时, 用脚本一次性编排比让主 agent 循环委派更省 token、更可控。每次启动都会把脚本源码落盘、把参数与运行状态写进 SQLite, 已成功的 agent 调用在恢复（resume）时直接从 journal 回放, 流程可重放、可审计。
 
 **主线一览**
 
 ```mermaid
 flowchart TD
-  L[WorkflowService.launch] --> P[saveRequest 落盘 script.js / request.json]
+  L[WorkflowService.launch] --> P[saveRequest: 写 script.js + workflow_metadata]
   P --> T[TaskManager 建后台任务 立即返回 runId]
   T --> R[runner: runWorkflow]
   R --> S[解析脚本 + 建引擎上下文]
   S --> A{agent 调用}
   A -->|并行| SEM[Semaphore 限流]
   SEM --> B[yukino 后端 spawnSubagent]
-  B --> J[写 journal.jsonl]
+  B --> J[追加 workflow_journal 行]
   J --> N[通知 drain 回流主 agent]
-  R --> D[run_done / state.json]
+  R --> D[run_done / workflow_metadata.state]
 ```
 
 ## 三个入口
@@ -155,9 +155,9 @@ yukino 后端的 run (src/workflow/backend.ts):
 WorkflowService.launch (src/workflow/service.ts) 校验输入、解析脚本、落盘后, 在 TaskManager 上建一个后台任务并立即返回:
 
 1. runId: resume 时复用 `resumeFromRunId`, 否则 randomUUID(); runId 已在运行则抛 "This workflow run is already running"
-2. 解析源码: `script` 原样; `name` 查 `.yukino/workflows/`; `scriptPath` 经 realpath 后必须位于项目或 workflow 存储目录内; resume 读已存的 script.js。resume 时 args、maxConcurrency 缺省沿用已存的 request.json, 传新值则覆盖
+2. 解析源码: `script` 原样; `name` 查 `.yukino/workflows/`; `scriptPath` 经 realpath 后必须位于项目或 workflow 存储目录内; resume 读已存的 script.js。resume 时 args、maxConcurrency 缺省沿用 `workflow_metadata.request`, 传新值则覆盖
 3. workflowName 优先级: input.name → input.title → meta.name → 已存的 workflowName → "workflow"
-4. saveRequest 落盘 script.js 与 request.json; 运行前先把 running 状态写进 state.json
+4. saveRequest 把 script.js 写到 run 目录, 把 workflowName / args / maxConcurrency 写进 `workflow_metadata.request`; 运行前再把 running 状态写进 `workflow_metadata.state`
 5. `taskManager.create(description ?? workflowName, runner, cancel, { idPrefix: "workflow", kind: "workflow", originToolCallId })`, 任务 ID 形如 `workflow-<n>`; cancel 回调 abort 整个运行的 AbortController
 6. 向 WorkflowProgressStore 写入初始 run 记录, 返回 `{ runId, taskId, workflowName, scriptPath }`
 
@@ -166,7 +166,7 @@ runner 在后台任务内执行 runWorkflow (src/workflow/run-workflow.ts):
 - 解析脚本、建引擎上下文 (resume 时读入 journal), 发 run_started (meta.phases 变成面板上的 pending 阶段列表)
 - 执行脚本, 等 inFlight 清空; 正常结束 status = completed、returnValue 为脚本的 return 值
 - 异常 → status = failed 带错误串; 被中止 (TaskStop、`/workflows stop`、宿主 shutdown) → status = killed
-- 收尾时补发当前阶段的 phase_done, 再发 run_done; state.json 在运行前后各写一次
+- 收尾时补发当前阶段的 phase_done, 再发 run_done; `workflow_metadata.state` 在运行前后各写一次
 
 回流路径:
 
@@ -178,16 +178,16 @@ runner 在后台任务内执行 runWorkflow (src/workflow/run-workflow.ts):
 
 ## 持久化与重放
 
-每次启动把运行材料存到 `~/.yukino/projects/<project-key>/workflow-runs/<run_id>/` (projectPath 的 project-key 是规范化 cwd 的 sha256; src/workflow/persistence.ts):
+每次启动把运行材料写到 `~/.yukino/projects/<project-key>/workflow-runs/<run_id>/` (projectPath 的 project-key 是规范化 cwd 的 sha256; src/workflow/persistence.ts), 运行态本身进 `~/.yukino/yukino.db`:
 
-| 文件            | 内容                                                                  |
-| --------------- | --------------------------------------------------------------------- |
-| `script.js`     | 本次运行的脚本源码快照                                                |
-| `request.json`  | workflowName、args、maxConcurrency                                    |
-| `journal.jsonl` | 每个完成 agent 调用的 key / seq / result (含失败与跳过, 回放只用 ok)  |
-| `state.json`    | WorkflowRun 快照: status、phases、agents、logs、returnValue、error 等 |
+| 位置                       | 内容                                                                  |
+| -------------------------- | --------------------------------------------------------------------- |
+| `script.js`                | 本次运行的脚本源码快照 (磁盘文件)                                     |
+| `workflow_metadata.request` | workflowName、args、maxConcurrency 与脚本源码副本                    |
+| `workflow_metadata.state`  | WorkflowRun 快照: status、phases、agents、logs、returnValue、error 等 |
+| `workflow_journal`         | 每个完成 agent 调用的 key / seq / result (含失败与跳过, 回放只用 ok)  |
 
-journal 的 key (src/workflow/journal.ts): agentCallKey 取 `prompt + "\n" + 规范化 options` 的 sha256 —— options 剔除 label / phase、对象键递归排序, 因此纯展示性参数不会使回放失效。journal 写入经 Promise 队列串行化, replace 用临时文件加原子 rename; state.json 同样临时文件加 rename
+journal 的 key (src/workflow/journal.ts): agentCallKey 取 `prompt + "\n" + 规范化 options` 的 sha256 —— options 剔除 label / phase、对象键递归排序, 因此纯展示性参数不会使回放失效。journal 追加在 `immediate` 事务里先取 `max(seq)` 再插入, 读取时按 seq 顺序翻页并限制 `WORKFLOW_MAX_JOURNAL_CHARS`; 同一 run 的跨进程互斥靠 run 目录下的 `.workflow-<runId>` 文件锁, 拿不到锁报 "Workflow is already executing in another process"
 
 重放规则 (src/workflow/hooks.ts 的 callAgent 回放分支):
 
@@ -217,7 +217,7 @@ journal 的 key (src/workflow/journal.ts): agentCallKey 取 `prompt + "\n" + 规
 | `/workflows stop <run_id>`        | 停止运行                                           |
 | `/workflows resume <run_id>`      | 恢复运行                                           |
 
-`loadPersistedRuns` 从历次运行的 state.json 载入记录: 上次退出时仍在 running 的运行改判 killed (附 "Workflow interrupted before shutdown"), 其 running 的 agent 改判 cancelled, 与当前会话的运行一起展示
+`loadPersistedRuns` 从 `workflow_metadata.state` 列出的历次运行载入记录: 上次退出时仍在 running 的运行改判 killed (附 "Workflow interrupted before shutdown"), 其 running 的 agent 改判 cancelled, 与当前会话的运行一起展示
 
 ## 命名工作流
 

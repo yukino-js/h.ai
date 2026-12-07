@@ -2,12 +2,12 @@
 title: "Yukino Chat: 自托管 IM 平台的实时后端与内嵌 Agent"
 description: "自托管即时通讯平台的技术拆解: Hono 服务端、WebSocket 消息枢纽与投递语义、WebRTC 信令、分块断点续传、Redis 缓存双实现降级、前后端分离的 Nginx 边缘部署与移动端适配, 以及为每个用户进程内嵌入的只读 Yukino coding agent 与它的 JSON-RPC 桥。"
 local_path: "$HOME/github/yukino-chat"
-local_commit: "a32582f28c7fecca518104e75b43b55949f6aab7"
+local_commit: "3c7aaae04375106190fbafc56dcae93d3fd97011"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-chat` 在 `a32582f28c7` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-chat` 在 `3c7aaae0437` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/app.ts`](https://github.com/hangtiancheng/yukino-chat/blob/main/server/src/app.ts)、[`server/src/agent/read-only-tools.ts`](https://github.com/hangtiancheng/yukino-chat/blob/main/server/src/agent/read-only-tools.ts)、[`docker-compose.yml`](https://github.com/hangtiancheng/yukino-chat/blob/main/docker-compose.yml)、[`docs/OPERATIONS.md`](https://github.com/hangtiancheng/yukino-chat/blob/main/docs/OPERATIONS.md)
 

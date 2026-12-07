@@ -2,12 +2,12 @@
 title: "Print Mode"
 description: "Print 模式 (-p): 非交互一次性执行, 自组装完整运行时并消费 agent.run() 事件流; 覆盖旗标解析, slash command 特判, 与交互模式的差异 (bypassPermissions, 无 hook/skill), 工具集装配, text / stream-json 输出, 退出码与清理, SyntheticOutput 结构化交付"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/print/index.ts`、`src/cli.ts`、`src/bootstrap`、`src/workflow`、`src/goal`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/print/index.ts`、`src/cli.ts`、`src/bootstrap`、`src/workflow`、`src/goal`）在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/cli.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/cli.ts)、[`src/print/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/print/index.ts)、[`src/main.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/main.tsx)
 
@@ -69,7 +69,7 @@ prompt 先经过与交互模式同一套的命令解析器 `parseCommand()` (以
 
 - 权限: 固定 `new PermissionChecker(cwd, "bypassPermissions")`, 不弹任何确认。print 模式有意绕过权限提示, 只应在可信的 prompt 上运行 —— CI 里跑不可信输入等于任意代码执行 (权限模型见 [permission](./permission.md))
 - 沙箱照常生效: `configureBashSandbox()` 按 config.yaml 的 `sandbox` 块给 Bash 工具挂 OS 沙箱 (写目录限制在 cwd 与系统临时目录, 网络可关), 与权限层独立 (见 [sandbox](./sandbox.md))
-- 会话有持久化: `newSessionId()` 生成会话 id, 用户消息、每轮 assistant/tool 消息、goal 状态记录、后台任务通知都追加写入 `~/.yukino/sessions/<sha256(cwd)>/<sessionId>.jsonl` —— 与交互会话同一格式、同一位置, 因此 print 会话会出现在 `--resume` 的会话列表里, 可以被恢复续聊; 工具产物 (大输出溢写文件、后台任务状态) 同样保留, 退出时不删除
+- 会话有持久化: `newSessionId()` 生成会话 id, 用户消息、每轮 assistant/tool 消息、goal 状态记录、后台任务通知都写进 `~/.yukino/yukino.db` 的 `session_records`（键是 `~/.yukino/sessions/<sha256(cwd)>/<sessionId>`）—— 与交互会话同一格式、同一位置, 因此 print 会话会出现在 `--resume` 的会话列表里, 可以被恢复续聊; 工具产物 (大输出溢写文件) 同样保留, 退出时不删除
 - 输入历史: prompt 经 `recordInput()` 记入全局输入历史, source 标记为 `print`
 - 没有 HookEngine、没有 skills、没有 AskUserQuestion、没有 file-history 快照、没有自动记忆召回 —— 这些是交互 UI 的装配项, print 模式一概不接线
 - AGENTS.md 指令仍然加载: `loadInstructions()` 拼接 `~/.yukino/AGENTS.md` 与 git root 到 cwd 沿途各级目录的 AGENTS.md, 注入 Agent (见 [agents-md-and-memory](./agents-md-and-memory.md))
@@ -167,17 +167,17 @@ Agent 循环封装: run() 是一个 AsyncGenerator...
 ## 退出行为
 
 - 等待策略: 主循环结束后 `waitAll(task => task.kind !== "shell")` —— 只等后台 Agent 与 workflow 任务 (它们的结果参与最终答案); 后台 shell 任务 (dev server、超时自动转后台的命令) 可能无限运行, 等它们会让 -p 永远挂住, 所以不等, 已完成的照常被排水, 剩下的由 finally 的 `stopAll()` 停掉
-- 排水到的任务通知在打印前还会作为 system reminder 写回会话 jsonl, 保证恢复会话时能看到这些结果
+- 排水到的任务通知在打印前还会作为 system reminder 写回会话记录, 保证恢复会话时能看到这些结果
 - 信号处理: SIGINT 置退出码 130, SIGTERM 置 143, 同时 abort 主循环并停掉所有在跑的后台任务; 监听器在 finally 里移除, 不泄漏到宿主进程
 - 退出码: 正常结束 0; `error` 事件或 `loop_complete` 的 stopReason 为 interrupted 且非本次 abort 引起时置 1; 信号终止为 130/143
-- finally 清理顺序: 停后台任务 (`stopAll`) 与团队 (`teamManager.dispose()`, 内部 stopAll 所有 team) 并行 → 释放工具注册表 (`registry.dispose()`) → 断开 MCP 子进程 (`disconnectAll`)。清理失败被吞掉, 不掩盖执行本身的错误、不改变已打印的结果; 会话文件与产物目录保留
+- finally 清理顺序: 停后台任务 (`stopAll`) 与团队 (`teamManager.dispose()`, 内部 stopAll 所有 team) 并行 → 释放工具注册表 (`registry.dispose()`) → 断开 MCP 子进程 (`disconnectAll`)。清理失败被吞掉, 不掩盖执行本身的错误、不改变已打印的结果; 会话记录与产物目录保留
 
 ```mermaid
 flowchart TD
   A["finally 清理"] --> B["并行: stopAll 后台任务 + teamManager.dispose()"]
   B --> C["registry.dispose() 释放工具注册表"]
   C --> D["disconnectAll 断开 MCP 子进程"]
-  D --> E["会话文件与产物目录保留"]
+  D --> E["会话记录与产物目录保留"]
 ```
 
 ## 结构化交付: SyntheticOutput

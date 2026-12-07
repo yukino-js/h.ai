@@ -2,12 +2,12 @@
 title: "yukino_taskflow: 条件与定时 AI 任务的分布式执行引擎"
 description: "taskflow 单体分布式后端: cron 物化 + 分布式时间轮触发、MySQL 触发器 CDC + outbox 中继、四层幂等防线、TCC 派发事务、openai-go 工具代理与结构化报告、LSM/Raft 本地审计与 MySQL→Redis 状态同步; 并附组件教程: 从分布式难点入门, 逐一拆解 redis_mq、time_wheel、redis_lock、consistent_hash、cache_aside、yukino_cache、tcc、scheduled_task、lsm_tree、raft 十个分布式组件的问题域、实现入口与开发坑, 给出源码阅读路线与故障实验"
 local_path: "$HOME/github/yukino.go/apps/task_flow"
-local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
+local_commit: "ed36d12ce8071f35930d0a4c18bffcf4ed28a9e1"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go`（子路径 `apps/task_flow`）在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go`（子路径 `apps/task_flow`）在 `ed36d12ce80` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/cmd/task_flow/main.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/task_flow/server/cmd/task_flow/main.go)、[`server/internal/engine/dispatcher.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/task_flow/server/internal/engine/dispatcher.go)、[`docker-compose.yml`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/task_flow/docker-compose.yml)、[`docs/operations.md`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/task_flow/docs/operations.md)
 

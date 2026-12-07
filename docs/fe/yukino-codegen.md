@@ -2,12 +2,12 @@
 title: "Yukino Codegen: 从自然语言需求到可运行 Web 应用"
 description: "AI 全栈代码生成平台的技术解析: 服务端用 Yukino 编码 Agent 在真实磁盘上迭代产出 Vite 工程, 再在 OS 沙箱内完成依赖安装与生产构建, 以能力 URL 形式的静态预览发布 dist, 经 WebSocket 事件溯源与预览桥闭合生成/运行/修复回路"
 local_path: "$HOME/github/yukino-codegen"
-local_commit: "ff75bf8fb1190edaae1bf76a623eb543fc17ac47"
+local_commit: "a7b74737954249b5b910798e459f45ba8ae3ffe3"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-codegen` 在 `ff75bf8fb11` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-codegen` 在 `a7b74737954` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/app.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/app.ts)、[`server/src/agent-runtime/agent-runtime.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/agent-runtime/agent-runtime.ts)、[`server/src/workspace/workspace-manager.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/workspace/workspace-manager.ts)、[`client/src/main.tsx`](https://github.com/hangtiancheng/yukino-codegen/blob/main/client/src/main.tsx)
 

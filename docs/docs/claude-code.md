@@ -2,12 +2,12 @@
 title: "Claude Code 兼容实现: 构建体系、核心循环与多 Provider 兼容层"
 description: "一个终端 AI 编码助手的工程实现剖析: Bun 代码分割构建、流式 Agent 循环与工具并发调度、核心白名单加延迟发现的工具系统, 以及把异构模型协议收敛到 Anthropic 内部格式的流适配器模式"
 local_path: "$HOME/Downloads/claude-code"
-local_commit: "27589d0eb97c57c5c5e7bb066e35b4f2df925d01"
+local_commit: "efa7c233034f23105951bcdfc6faa56334058f41"
 ---
 
 :::note[事实基线]
 
-本文分析本地检出 `$HOME/Downloads/claude-code` 在 `27589d0eb97` 的第三方兼容实现 [claude-code-best/claude-code](https://github.com/claude-code-best/claude-code)。构建、工具和 Provider 细节均以该仓库为准。Anthropic 产品的功能与安装方式见 [Claude Code 官方文档](https://code.claude.com/docs/en/overview)。
+本文分析本地检出 `$HOME/Downloads/claude-code` 在 `efa7c233034` 的第三方兼容实现 [claude-code-best/claude-code](https://github.com/claude-code-best/claude-code)。构建、工具和 Provider 细节均以该仓库为准。Anthropic 产品的功能与安装方式见 [Claude Code 官方文档](https://code.claude.com/docs/en/overview)。
 
 最新源码入口见[`src/entrypoints/cli.tsx`](https://github.com/claude-code-best/claude-code/blob/main/src/entrypoints/cli.tsx)、[`src/QueryEngine.ts`](https://github.com/claude-code-best/claude-code/blob/main/src/QueryEngine.ts)、[`src/Tool.ts`](https://github.com/claude-code-best/claude-code/blob/main/src/Tool.ts)、[`scripts/post-build.ts`](https://github.com/claude-code-best/claude-code/blob/main/scripts/post-build.ts)
 

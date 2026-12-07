@@ -1,13 +1,13 @@
 ---
 title: "What is an Agent: 概念拆解与 Yukino 的形态"
-description: "agent 的概念拆解与 Yukino 的形态: provider 配置与三协议客户端、核心循环、五层架构、四种运行模式、内置工具分组, 以及 plan 文件、任务清单、持久目标三类一等公民制品"
+description: "agent 的概念拆解与 Yukino 的形态: provider 配置与三协议客户端、核心循环、五层架构、七种运行模式、内置工具分组, 以及 plan 文件、任务清单、持久目标三类一等公民制品"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/cli.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/cli.ts)、[`src/agent/constants.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/constants.ts)、[`src/agent/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/index.ts)
 
@@ -82,23 +82,26 @@ graph TD
 1. **交互层** —— 终端 TUI（`src/ui/`, Ink 渲染、流式输出、权限对话框、快捷键）、slash 命令（`src/commands/`, 内置命令加自定义 prompt 模板）、skill（`src/skills/`, 以 `SKILL.md` 声明的可移植 SOP）、浏览器前端（`src/remote/browser/`, React 实现）、IDE 集成（`src/vscode/`, 连接 VS Code 扩展内嵌的 MCP 服务, 接收 `at_mentioned` 通知携带文件路径与行范围）
 2. **引擎层** —— 对话管理（`src/conversation/` 的 `ConversationManager`）、agent loop（`src/agent/` 的 `Agent.run()`）、system prompt 组装（`src/prompt/`）、上下文压缩（`src/compact/`）
 3. **工具层** —— 内置工具（`src/tools/`, 在 `src/bootstrap/tool-registry.ts` 统一注册）、MCP 动态工具（`src/mcp/`, 工具名带 `mcp__` 前缀）、hook 生命周期（`src/hooks/`, 事件为 `session_start` / `turn_start` / `pre_tool_use` / `post_tool_use` / `turn_end`）
-4. **记忆层** —— 上下文窗口管理（`src/compact/`）、会话持久化（`src/session/`, `.jsonl` 存到 `~/.yukino/sessions/` 下按 cwd 规范路径 sha256 哈希分目录）、文件历史与回滚（`src/file-history/`）、自动记忆（`src/memory/`, `MEMORY.md` 索引与后台抽取）
+4. **记忆层** —— 上下文窗口管理（`src/compact/`）、会话持久化（`src/session/` 加 `src/storage/`, 会话树记录写进 `~/.yukino/yukino.db`, 键按 cwd 规范路径 sha256 分目录）、文件历史与回滚（`src/file-history/`）、自动记忆（`src/memory/`, `MEMORY.md` 索引与后台抽取）
 5. **安全层** —— 权限系统（`src/permissions/`, `default` / `acceptEdits` / `plan` / `bypassPermissions` 四种模式加 allow/deny 规则）、OS 沙箱（`src/sandbox/`, macOS 用 seatbelt、Linux 用 bubblewrap 包裹 shell 命令）、HITL（权限对话框与 `AskUserQuestion` 工具）
 
-## 四、四种运行模式
+## 四、运行模式
 
-同一个 agent 内核（Agent loop + 工具 + 会话）装在四种宿主里。入口是 `src/main.tsx` 的 `runMode()`, 旗标在 `src/cli.ts` 的 `parseCliArgs()` 里解析为 typed `CliMode`; 模式之间互斥, 组合使用会报用法错误:
+同一个 agent 内核（Agent loop + 工具 + 会话）装进不同宿主。入口是 `src/main.tsx` 的 `runMode()`, 旗标在 `src/cli.ts` 的 `parseCliArgs()` 里解析为 typed `CliMode`; 模式之间互斥, 组合使用会报用法错误:
 
-| 模式   | 旗标              | 形态                                                                                                   |
-| ------ | ----------------- | ------------------------------------------------------------------------------------------------------ |
-| 交互式 | （默认）          | 终端 TUI: 流式输出、权限对话框、slash 命令; `--resume [session-id]` 恢复历史会话, 省略 id 时打开选择器 |
-| print  | `-p <prompt>`     | 非交互一次执行, 结果打印到 stdout; `--output-format` 取 `text`（默认）或 `stream-json`, 适合脚本和 CI  |
-| remote | `--remote [addr]` | Express HTTP + WebSocket 服务器（默认 `127.0.0.1:18888`）, 托管浏览器聊天 UI                           |
-| A2A    | `--a2a [addr]`    | Agent2Agent Protocol 服务器（默认 `127.0.0.1:18890`）, 供 agent 互通                                   |
+| 模式    | 旗标                | 形态                                                                                                   |
+| ------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
+| 交互式  | （默认）            | 终端 TUI: 流式输出、权限对话框、slash 命令; `--resume [session-id]` 恢复历史会话, 省略 id 时打开选择器 |
+| print   | `-p <prompt>`       | 非交互一次执行, 结果打印到 stdout; `--output-format` 取 `text`（默认）或 `stream-json`, 适合脚本和 CI  |
+| RPC     | `--rpc`             | 双向 JSONL stdio 协议, 供 IDE 或外部进程驱动同一个内核                                                 |
+| remote  | `--remote [addr]`   | Express HTTP + WebSocket 服务器（默认 `127.0.0.1:18888`）, 托管浏览器聊天 UI                           |
+| A2A     | `--a2a [addr]`      | Agent2Agent Protocol 服务器（默认 `127.0.0.1:18890`）, 供 agent 互通                                   |
+| ACP     | `--acp`             | Agent Client Protocol v1 over stdio, 供编辑器客户端接入（见 [acp](./acp.md)）                          |
+| ACP WS  | `--acp-ws [addr]`   | 同一套 ACP 走 WebSocket（默认 `127.0.0.1:18889/acp`）, 只允许 loopback                                  |
 
 :::warning
 
-四种运行模式**互斥**: 同时指定多个模式（例如既 `--remote` 又 `-p`）会直接报用法错误, 不会 fallback 到某个模式。teammate 不是独立 CLI 模式, 它经 `Agent` 工具的 `kind: "teammate"` 在同一进程内派生。
+运行模式**互斥**: 同时指定多个模式（例如既 `--remote` 又 `-p`）会直接报用法错误, 不会 fallback 到某个模式。`--acp` 与 `--acp-ws`、`--rpc`、`--remote`、`--a2a`、`-p`、`--stdin`、`--resume` 互相冲突。teammate 不是独立 CLI 模式, 它经 `Agent` 工具的 `kind: "teammate"` 在同一进程内派生。
 
 :::
 

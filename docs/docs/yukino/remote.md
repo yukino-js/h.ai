@@ -2,12 +2,12 @@
 title: "Remote 模式: Express + 同端口 WebSocket 桥的浏览器 Agent 服务"
 description: "Remote 模式把 Yukino 变成本地 Web 服务: Express HTTP 与同端口 WebSocket 桥把终端 Agent 循环暴露给浏览器 React 前端; 覆盖 127.0.0.1:18888 默认地址, token + 同源 WS 接入控制, 18 种入站 / 47 种出站消息协议, 请求生命周期与心跳, 前端组件与离线队列, 优雅关闭"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/remote/server.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/remote/server.ts)、[`src/remote/protocol.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/remote/protocol.ts)、[`src/bootstrap/tool-registry.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/bootstrap/tool-registry.ts)
 
@@ -25,7 +25,7 @@ flowchart TB
   RS -->|"bridgeEvent: AgentEvent → WS 消息"| RA["RemoteAgentHandle (封装全部 agent 状态)"]
   RA --> LLM["LLMClient (模型/provider 运行时可切换)"]
   RA --> TR["ToolRegistry (18 基础工具 + LoadSkill + teams + Agent + Workflow + MCP)"]
-  RA --> CM["ConversationManager + 会话持久化 (session JSONL)"]
+  RA --> CM["ConversationManager + 会话持久化 (SQLite 会话记录)"]
   RA --> FH["FileHistory (rewind 快照) + TaskList (共享任务板)"]
   RA --> PC["PermissionChecker (权限请求转发浏览器)"]
   RA --> HM["HookEngine / SkillCatalog / MemoryManager"]
@@ -71,7 +71,7 @@ HTTP 层**没有任何账号体系**, 暴露到公网必须自己套反向代理
 来源: `src/remote/server.ts`（`createRemoteAgent`、`ensureAgent`）。
 
 - agent 装配有懒创建兜底: `run()` 启动时先尝试 `createRemoteAgent`, 失败（例如 provider 未配置）只记一条警告, 推迟到第一条消息经 `ensureAgent()` 重试; 初始化去重靠共享的 init Promise, 失败会给所有客户端广播 `error`。
-- 与 [terminal-ui](./terminal-ui.md) 共享同一套 Agent 循环和会话文件: remote 会话写入同样的 session JSONL, 既能被 CLI `--resume` 恢复, 也能在浏览器里用 `/resume` 选择器恢复（最多列 50 条, `SESSION_LIST_LIMIT`）。
+- 与 [terminal-ui](./terminal-ui.md) 共享同一套 Agent 循环和会话存储: remote 会话经同一套 `SessionManager` 写进 `~/.yukino/yukino.db`, 既能被 CLI `--resume` 恢复, 也能在浏览器里用 `/resume` 选择器恢复（最多列 50 条, `SESSION_LIST_LIMIT`）。
 - 记忆的后台整理（consolidation）在 remote 和交互式 UI 都会运行, 同一套 `MemoryConsolidator` 门槛: 距上次整理 ≥ 24h、会话数 ≥ 5、文件锁互斥（`src/memory/constants.ts` 的 `DEFAULT_MIN_HOURS` / `DEFAULT_MIN_SESSIONS`）。
 
 ### 2.2 工具装配
@@ -196,7 +196,7 @@ sequenceDiagram
 
 ### 5.1 取舍与适用边界
 
-- Remote 与终端共享会话文件和工具注册表, 换来两端功能对齐; 代价是浏览器前端必须与 CLI 同版本发布, 协议 schema 双向 zod 校验把版本漂移挡在连接层。
+- Remote 与终端共享会话记录和工具注册表, 换来两端功能对齐; 代价是浏览器前端必须与 CLI 同版本发布, 协议 schema 双向 zod 校验把版本漂移挡在连接层。
 - 内置鉴权只有一次性 token, 适合本机 loopback 与受控内网; 跨公网部署必须前置反向代理认证, 否则 token 泄露即等于开放执行通道。
 - 离线队列只保用户文本, 牺牲了弱网下的审批可达性, 换取不会在重连后重放旧授权的安全性。
 

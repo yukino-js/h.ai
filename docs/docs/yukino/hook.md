@@ -2,12 +2,12 @@
 title: "Hook"
 description: "Hook: 在生命周期事件上挂载自动化动作 (事件/条件/动作三要素) — 写文件后自动 format、危险命令执行前拦截、会话开始时注入项目约定; 配置只来自 `~/.yukino/config.yaml` 顶层 hooks 数组"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/hooks`、`src/config`、`src/agent`、`src/remote`、`src/ui`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/hooks`、`src/config`、`src/agent`、`src/remote`、`src/ui`）在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/hooks/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/hooks/index.ts)、[`src/hooks/constants.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/hooks/constants.ts)、[`tests/hooks.test.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/tests/hooks.test.ts)
 
@@ -250,7 +250,7 @@ hooks:
 
 hook 输出统一进入通知队列 (recordNotification, 空输出被丢弃), 注入路径:
 
-- agent loop 在每轮开始时 (turn_start 之前) drain 队列, 逐条用 `<system-reminder>` 标签包裹, 以 user 消息追加到对话历史并持久化到会话文件; 内容中嵌套的 system-reminder 标签会被转义, 保证包裹边界不混淆
+- agent loop 在每轮开始时 (turn_start 之前) drain 队列, 逐条用 `<system-reminder>` 标签包裹, 以 user 消息追加到对话历史并持久化到会话记录; 内容中嵌套的 system-reminder 标签会被转义, 保证包裹边界不混淆
 - turn_start 和 pre_send 触发完后立即补一次 drain, 保证这两个事件的输出能进入本轮的同一个 LLM API 请求
 - post_tool_use、turn_end 的输出等到下一轮 drain; session_end 的输出在本次 run 结束后留在队列里, 同一会话的下一次 run 首轮可见 (交互式 UI 和 remote 中 HookEngine 都是会话级实例, 跨 run 存活)
 

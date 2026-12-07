@@ -2,7 +2,7 @@
 title: "JSError 自动修复云沙箱实战: K8s Job + Docker Agent、浅克隆钉死 commit、LLM 循环补丁、Playwright 复现与提交 PR"
 description: "前端 JSError 自动修复的端到端方案: sourcemap/componentStack 富化与任务 payload、K8s Job + 一次性 Docker Agent 沙箱、浅克隆并钉死 commit、LLM 循环生成补丁、Playwright 回放复现、验证门禁与提交 MR, 含 yukino-codegen 进程级沙箱对照、安全围栏、弹性成本、观测指标与分阶段落地"
 local_path: "$HOME/github/yukino-codegen/server"
-local_commit: "ff75bf8fb1190edaae1bf76a623eb543fc17ac47"
+local_commit: "a7b74737954249b5b910798e459f45ba8ae3ffe3"
 ---
 
 **主线一览**
@@ -24,7 +24,7 @@ flowchart TB
 
 :::note[事实基线]
 
-现有单机实现见 §8.0，依据 `$HOME/github/yukino-codegen/server` 的 `ff75bf8fb11` 检出。§8.1 起描述 JSError 自动修复的 Kubernetes Job 方案，其中镜像、超时和资源配额是设计示例。[Kubernetes Job 控制器](https://kubernetes.io/docs/concepts/workloads/controllers/job/)
+现有单机实现见 §8.0，依据 `$HOME/github/yukino-codegen/server` 的 `a7b74737954` 检出。§8.1 起描述 JSError 自动修复的 Kubernetes Job 方案，其中镜像、超时和资源配额是设计示例。[Kubernetes Job 控制器](https://kubernetes.io/docs/concepts/workloads/controllers/job/)
 
 最新源码入口见[`src/workspace/sandbox-session.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/workspace/sandbox-session.ts)、[`src/workspace/workspace-manager.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/workspace/workspace-manager.ts)、[`src/agent-runtime/command-dispatcher.ts`](https://github.com/hangtiancheng/yukino-codegen/blob/main/server/src/agent-runtime/command-dispatcher.ts)
 

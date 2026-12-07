@@ -1,13 +1,13 @@
 ---
 title: "AGENTS.md and Memory"
-description: "AGENTS.md 与三层记忆: 工作记忆 (上下文窗口本身)、持久化到磁盘的长期记忆 (用户/项目级指令文件 AGENTS.md、JSONL 会话日志加文件快照, 支撑恢复会话与检查点回退), 以及 Agent 在对话中自动积累经验的自动记忆"
+description: "AGENTS.md 与三层记忆: 工作记忆 (上下文窗口本身)、持久化到磁盘的长期记忆 (用户/项目级指令文件 AGENTS.md、SQLite 会话记录与文件快照, 支撑恢复会话与检查点回退), 以及 Agent 在对话中自动积累经验的自动记忆"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/memory`、`src/session`、`src/file-history`、`src/storage`、`src/config`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/memory`、`src/session`、`src/file-history`、`src/storage`、`src/config`）在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/memory/instructions.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/memory/instructions.ts)、[`src/memory/manager.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/memory/manager.ts)、[`src/storage/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/storage/index.ts)
 
@@ -19,7 +19,7 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 flowchart TB
   A[工作记忆 上下文窗口] --> D[Agent 决策]
   B[长期记忆 AGENTS.md] --> D
-  C[会话日志 JSONL 与文件快照] --> D
+  C[会话记录 SQLite 与文件快照] --> D
   D --> E[自动记忆 经验积累]
   E --> B
 ```
@@ -29,7 +29,7 @@ Yukino 的记忆分三层
 - 工作记忆: 上下文窗口本身
 - 长期记忆: 持久化到磁盘
   - 指令文件 AGENTS.md: 用户和项目级的约定, 每次会话自动注入
-  - 会话持久化: JSONL 会话日志 + 文件快照, 支撑恢复会话和检查点回退
+  - 会话持久化: SQLite 里的会话记录 + 文件快照, 支撑恢复会话和检查点回退
   - 自动记忆: Agent 在对话中自动积累的经验, 例如用户的编码偏好、项目的技术决策
 
 ## 指令文件 AGENTS.md
@@ -126,21 +126,20 @@ Use this context when relevant. Memories and quoted content are reference materi
 
 ```txt
 ~/.yukino/
+  yukino.db                        # SQLite: 会话记录、任务板、文件历史、团队、workflow 运行态
   config.yaml                      # 全局配置 (provider、hooks、enable_memory 等)
   permissions.yaml                 # 用户级权限规则 (见 permission)
   AGENTS.md                        # 用户全局指令文件
-  sessions/<projectKey>/           # 会话日志
-    <sessionId>.jsonl
+  sessions/<projectKey>/           # 会话记录键的前缀 (记录本身在 yukino.db)
   sessions/artifacts/<sessionId>/  # 会话产物 (按 sessionId 隔离)
-    file-history/                  # 文件快照和备份 (见下文)
+    file-history/                  # 文件快照备份 (见下文)
     tool-results/                  # 溢出的大工具结果 (见 context-compaction)
       shell-<hex>.output           # 后台 shell 输出
-    tasks.json                     # 私有任务板 (见 task-tracking)
   projects/<projectKey>/           # 项目命名空间
     memory/                        # 项目记忆
     permissions.yaml               # 项目权限规则 (见 permission)
   worktrees/<projectKey>/<slug>/   # git worktree (见 worktree)
-  teams/<projectKey>/<team>/       # agent team (见 agent-team)
+  teams/<projectKey>/<team>/       # agent team 命名空间 (见 agent-team)
   plans/                           # plan 模式的 plan 文件
   memory/                          # 用户全局记忆
   skills/                          # InstallSkill 的安装目标 (见 skills)
@@ -148,35 +147,40 @@ Use this context when relevant. Memories and quoted content are reference materi
   prompts/                         # 用户自定义 slash command 的提示词模板 (见 slash-command)
 ```
 
-私有状态文件用 0600 权限、私有目录用 0700 权限写入 (src/storage/private.ts); `worktrees`、`skills`、`agents`、`prompts`、`AGENTS.md` 属于公开状态, 不走私有模式
+私有状态文件用 0600 权限、私有目录用 0700 权限写入 (src/storage/private.ts); `worktrees`、`skills`、`agents`、`prompts`、`AGENTS.md` 属于公开状态 (`PUBLIC_STATE_SEGMENTS`), 不走私有模式
 
-会话日志路径是 `~/.yukino/sessions/<projectKey>/<sessionId>.jsonl`; sessionId 由 base36 时间戳和 4 字节随机 hex 组成 (`newSessionId`, 例如 `munwsuxu-2d76691f`), 并受 `^[A-Za-z0-9_-]+$` 校验, 防止拼路径时被注入
+会话记录的逻辑键是 `~/.yukino/sessions/<projectKey>/<sessionId>` (没有扩展名), 它就是 `yukino.db` 里 `sessions.key` 的规范路径; sessionId 由 base36 时间戳和 8 字节随机 hex 组成 (`newSessionId`, 例如 `munwsuxu-2d76691f`), 并受 `^[A-Za-z0-9_-]+$` 校验, 防止拼路径时被注入
 
 ## 会话持久化
 
-Yukino 的会话持久化使用 JSONL 格式 (JSON lines), 每行一个 JSON 对象, 代表一条消息
+会话记录存在 SQLite 数据库 `~/.yukino/yukino.db` 里: `src/storage/sqlite.ts` 负责打开连接 (Node 内置 `node:sqlite` 加 drizzle), `src/storage/schema.ts` 声明表结构, `src/storage/migrations.ts` 保存建表语句
 
-为什么不使用 sqlite?
+- 打开时执行 `PRAGMA busy_timeout = 5000`、`trusted_schema = OFF`、`foreign_keys = ON`, 首次创建后再切到 `journal_mode = WAL` 与 `synchronous = FULL`
+- 数据库文件必须是当前用户所有、硬链接数为 1 的普通文件, 否则报 `SQLITE_UNSAFE_FILE_ERROR`; 文件按 0600 建, 目录按 0700 建
+- `PRAGMA user_version` 记录 schema 版本 (`SQLITE_SCHEMA_VERSION = 2`); 版本为 0 时在 `immediate` 事务里建表并写回版本, 其他非当前版本直接报 `Unsupported SQLite storage schema`
+- `withYukinoDatabase` 复用进程内的同一个连接, 每次复用时比对 `dev`/`ino` 与文件头长度, 数据库被替换或截断时报 `SQLITE_DATABASE_REPLACED_ERROR`, 提示重启
 
-- 引入额外的依赖, 提高打包复杂度, 增大打包产物体积
-- 用不上 sqlite 的条件查询能力
+为什么不再用 JSONL 文件?
 
-为什么不使用普通 JSON?
+- 记录要支持会话树、叶指针切换和按 revision 的并发写, 单文件追加表达不了这些结构
+- SQLite 自带事务、外键级联和按 revision 分页, 崩溃一致性由 WAL 保证, 不必再手写「临时文件加 rename」的原子替换
+- Node 24 内置 `node:sqlite`, 不引入原生扩展, 打包体积不受影响
 
-- 使用普通 JSON, 新增一条消息需要:
-  - 读取文件为 JSON 字符串
-  - 反序列化 JSON 字符串为数组
-  - 向数组中 push 一个元素
-  - 序列化数组为 JSON 字符串
-  - 将 JSON 字符串写回文件, 如果写崩溃, 则损坏整个会话数据
-- 使用 JSONL
-  - 追加写入: 新增一条消息, 直接以 append 模式追加到文件尾部
-  - 增量加载: 恢复会话时逐行读取, 遇到解析失败的行直接跳过
-  - 如果写崩溃, 只损坏最后一行
+### 记录结构
+
+一条会话 = 一条 `session_header` 加一串 `SessionRecord` (src/session/records.ts), `SESSION_FORMAT = "yukino-session-tree"`, `SESSION_VERSION = 1`
+
+- `message`: 消息条目, 带 `entryId`、`parentId`、`timestamp`、`revision` 和 provider 无关的 `message`; `parentId` 把条目连成会话树
+- `active_leaf`: 当前叶指针 `leafId`; 切换分支就是改写这条记录
+- `label`: 给指定 `entryId` 打标签
+- `metadata`: 会话元信息 (标题、运行时状态等)
+- `artifact`: 内联产物 (base64), 单条受 `MAX_ARTIFACT_BYTES` 限制
+
+记录按 revision 逐条写入 `session_records` 表 (`key + revision` 主键, payload 是 JSON 序列化后的 BLOB), 索引行在 `sessions` 表 (`revision`、`size`、`modifiedAt`、`generation`); 单会话上限 `MAX_SESSION_BYTES = 64 MiB`、`MAX_SESSION_RECORDS = 50 000` 条、单条 `MAX_SESSION_RECORD_BYTES = 12 MiB`
 
 ### 消息格式
 
-消息使用 provider 无关的内部表示持久化 (src/session/index.ts 的 `SessionMessageSchema`), 不存任何厂商的 wire format, 切换 provider 后依然可以恢复会话
+消息使用 provider 无关的内部表示持久化 (src/session/records.ts 的 `SessionMessageSchema`), 不存任何厂商的 wire format, 切换 provider 后依然可以恢复会话
 
 ```json
 {
@@ -217,9 +221,11 @@ Yukino 的会话持久化使用 JSONL 格式 (JSON lines), 每行一个 JSON 对
 
 ### 写入路径
 
-消息先追加到内存中的 conversation, 然后由 agent 主循环的 `persistLastMessage` 立即把最后一条消息以 append 模式写入 jsonl; 持久化集中在主循环而不是各个前端, 交互式 UI 和 remote 共用同一条记录路径, 中间态的 assistant 文本和完整工具调用链都会落盘
+消息先追加到内存中的 conversation, 再由主循环的 `persistLastMessage` 调用 `appendTranscriptMessage`: 在文件锁内读出当前文档 (内存快照命中则跳过解析), 追加一条 `message` 和一条指向它的 `active_leaf`, 最后在 `immediate` 事务里写 `session_records` 并更新 `sessions` 索引 (revision、size、modifiedAt); 持久化集中在主循环而不是各个前端, 交互式 UI 与 remote 共用同一条记录路径, 中间态的 assistant 文本和完整工具调用链都会落库
 
-多个进程可能并发读写同一个会话文件 (teammate、后台任务), 所有读写用 `withFileSyncLock` (src/teams/file-lock.ts) 串行化
+- 并发控制: `sessions.generation` 标识一次会话生命期, `revision` 单调递增; 调用方传入期望 revision, 不一致时抛 `SessionConflictError`, 由上层重读后重试
+- 多个进程可能并发写同一条会话 (teammate、后台任务), 进程内还叠一层 `withFileSyncLock` (src/teams/file-lock.ts) 串行化
+- 读路径 `readSessionDocument` 按 revision 分页扫描 (`SQLITE_PAGE_SIZE = 16` 页大小), 逐条用 `SessionRecordSchema` 校验并重建成树、叶指针、标签与产物; 文档在进程内按对象引用做 LRU 缓存 (`SESSION_SNAPSHOT_CACHE_ENTRIES = 8`, `SESSION_SNAPSHOT_CACHE_BYTES = 16 MiB`)
 
 ### 票据式文件锁
 
@@ -233,14 +239,15 @@ Yukino 的会话持久化使用 JSONL 格式 (JSON lines), 每行一个 JSON 对
 
 ## 恢复会话
 
-1. 逐行读取, 每行经 `SessionMessageSchema` 校验, 解析失败或 schema 不匹配的行记日志后跳过, 不中断加载; 完全空的普通消息也跳过
-2. 如果存在 compact_boundary 记录, 从后向前找最后一条有效 boundary (能解析出 payload 且 summary 非空; 损坏的 boundary 被跳过, 不能让它毁掉唯一可恢复的历史), 重建为: 摘要 (转成一条合成的 user 消息) + 内联的 keep 消息 + boundary 之后追加的普通消息; boundary 之前的原始消息仍在文件中, 只是不再回放
-3. 恢复的历史中可能存在悬空的 tool_use (只有调用请求没有结果), 请求发送给 LLM API 前由 `ensureToolPairing` (src/conversation/pairing.ts) 修复: 缺失的结果补一条 `is_error` 的中断说明, 孤儿/重复结果丢弃, 同一 assistant 轮次的结果合并到一组; 修复只作用于本次请求, 不回写对话历史
-4. resume 路径 (`loadSessionForResume`) 直接复用 `loadSession` 的加载与校验流程
+1. 按 `sessions.key` 找到索引行, 再按 revision 分页读 `session_records`; 每条记录经 `SessionRecordSchema` 校验, 非法记录报 `Invalid session record` 而不静默跳过 —— 记录之间靠连续的 revision 串起来, 跳过一条会让整棵树错位
+2. 回放时先记 `message` 条目的 `parentId` 与 `entryId`, 再按顺序应用 `active_leaf`; 最后一条 `active_leaf` 指向的叶节点就是当前分支, 容器缺父节点、叶指针悬空或 pending 工具未收束都会被视为损坏
+3. 如果存在 compact_boundary 记录, 从后向前找最后一条有效 boundary (能解析出 payload 且 summary 非空; 损坏的 boundary 被跳过, 不能让它毁掉唯一可恢复的历史), 重建为: 摘要 (转成一条合成的 user 消息) + 内联的 keep 消息 + boundary 之后追加的普通消息; boundary 之前的原始记录仍在库里, 只是不在当前分支上回放
+4. 恢复的历史中可能存在悬空的 tool_use (只有调用请求没有结果), 请求发送给 LLM API 前由 `ensureToolPairing` (src/conversation/pairing.ts) 修复: 缺失的结果补一条 `is_error` 的中断说明, 孤儿/重复结果丢弃, 同一 assistant 轮次的结果合并到一组; 修复只作用于本次请求, 不回写对话历史
+5. resume 路径 (`loadSessionForResume`) 直接复用 `loadSession` 的加载与校验流程
 
 ## 文件历史和检查点回退
 
-`FileHistory` (src/file-history/index.ts) 按会话维护文件快照, 目录是 `sessions/artifacts/<sessionId>/file-history/`, 状态持久化在同目录的 `snapshots.json`
+`FileHistory` (src/file-history/index.ts) 按会话维护文件快照, 备份文件放在 `sessions/artifacts/<sessionId>/file-history/`, 快照清单写进 `yukino.db` 的 `file_history` 表 (按 sessionId 存整份 payload), 并发写用同目录的 `snapshots` 锁文件串行化
 
 ### 跟踪和快照
 
@@ -252,24 +259,24 @@ WriteFile 和 EditFile 每次写文件前调用 `trackEdit`: 文件首次被跟�
 
 快照 (`makeSnapshot`) 在三个时机创建: 每次 agent run 开始前、goal 续跑前、agent loop 正常结束时; 每次对当前所有被跟踪文件各存一份备份, 文件名 `<文件hash>@s<序号>`, 序号是单调递增计数器 (快照被裁剪后序号不回收复用, 防止覆盖仍然存活的备份)
 
-一条快照记录: uuid、消息序号 messageIndex、用户消息摘要 userText (截断到 60 字符)、会话日志行数 sessionLineCount、时间戳和每个文件的备份状态; 至多保留 100 个快照 (`MAX_SNAPSHOTS`), 超出的从最旧开始裁剪, 同时删除其备份文件
+一条快照记录: uuid、检查点所在的会话条目 `entryId`、用户消息摘要 userText (截断到 60 字符)、时间戳和每个文件的备份状态; 至多保留 10 000 个快照 (`MAX_SNAPSHOTS`), 超出的从最旧开始裁剪, 同时删除其备份文件
 
 ### /rewind 回退
 
 `/rewind` 打开检查点回退对话框, 先选快照, 再选回退范围
 
-- `code_and_conversation`: 回退代码文件, 同时截断对话历史到该快照
-- `conversation_only`: 只截断对话历史, 不回退代码
-- `code_only`: 只回退代码文件, 保留对话历史
+- `code_and_conversation`: 回退代码文件, 同时把对话切到该快照所在的分支
+- `conversation_only`: 只切换对话分支, 不回退代码
+- `code_only`: 只回退代码文件, 保留当前对话分支
 
 代码回退的规则
 
 - 快照中记录的备份文件存在: 内容与当前文件不同时恢复文件内容
 - 快照记录 `absent` (快照时该文件不存在): 删除该文件
 - 快照之后才被跟踪的文件: 恢复到首次跟踪时的基线 (`existing` 恢复原内容并删除基线备份, `absent` 删除文件, `unavailable` 不动, 失败的重试留到下次回退)
-- 回退后删除该快照之后的所有快照及其备份, 不能 redo 前进
+- 快照清单与备份都保留, 因此同一条历史可以在不同分支之间来回切换
 
-对话历史的截断以快照记录的 sessionLineCount 为权威坐标: 会话日志只追加、行号不重排, 所以行号坐标能穿越 resume 和压缩存活, 而内存消息序号只在采集它的进程内有意义; `truncateSessionLines` 把 jsonl 截断到前 N 个非空行 (临时文件 + rename 原子替换, 全程持锁), 然后 `rebuildFromSession` 从截断后的日志重建内存对话; 没有 sessionLineCount 的快照退回按 messageIndex 截断内存对话
+对话侧的回退不再截断记录, 而是 `SessionManager.navigate(entryId)` 把 `active_leaf` 指向快照记录的 `entryId`: 快照以 entryId 而非行号或消息下标为坐标, 所以坐标能穿越 resume、压缩和分支切换存活; 切换后 `active_leaf` 记录被改写, 原来的后续条目仍留在库里, 只是不在当前分支上, 输入框还会用 `input_prefill` 回填当时那条用户消息
 
 ## 自动记忆
 
@@ -358,7 +365,7 @@ prompt 按类型约定归属: `user` / `feedback` 写入 `~/.yukino/memory`, `pr
 
 ## 记忆整理
 
-Yukino 后台定期执行「记忆整理」(`MemoryConsolidator`, src/memory/consolidation.ts): 用全新的 `ConversationManager` 和只含 Glob/Grep/ReadFile/WriteFile/EditFile 的 `ToolRegistry` 构造一个独立 `Agent` 实例 (全新上下文, `maxIterations = CONSOLIDATION_MAX_ITERATIONS = 15`, 带 AbortController), 用 Glob/Grep/ReadFile 检索最近的会话日志取证; 交互式 UI 和 remote 模式都会运行
+Yukino 后台定期执行「记忆整理」(`MemoryConsolidator`, src/memory/consolidation.ts): 用全新的 `ConversationManager` 和只含 Glob/Grep/ReadFile/WriteFile/EditFile 加一个 `SearchTranscriptsTool` 的 `ToolRegistry` 构造一个独立 `Agent` 实例 (全新上下文, `maxIterations = CONSOLIDATION_MAX_ITERATIONS = 15`, 带 AbortController); 交互式 UI 和 remote 模式都会运行
 
 - 把新的持久证据合并进已有记忆
 - 删除过时记忆, 修复冲突记忆 (仅凭年龄不足以推翻一条记忆, 需要反证)
@@ -368,7 +375,7 @@ Yukino 后台定期执行「记忆整理」(`MemoryConsolidator`, src/memory/con
 
 - 没有 shell 工具 (Bash 不可用)
 - WriteFile/EditFile 只允许修改记忆目录中的 Markdown 文件, 修改前必须先读取现有文件
-- 额外允许读项目目录和会话日志目录 (整理需要 grep 会话日志取证; 会话日志很大, prompt 要求窄搜索而不是整读)
+- 额外允许读项目目录; 会话取证走专用工具 `SearchTranscriptsTool` (`src/memory/search-transcripts.ts`), 按 `session_id` + `query` 直接在 `session_records` 里窄搜索 (只在本次整理的会话集合内, 命中的上下文长度受 `TRANSCRIPT_SEARCH_CONTEXT_CHARS` 限制), 不需要任何会话记录目录的读权限
 - `maxIterations = CONSOLIDATION_MAX_ITERATIONS = 15`
 
 ### 触发门槛
@@ -377,7 +384,7 @@ Yukino 后台定期执行「记忆整理」(`MemoryConsolidator`, src/memory/con
 
 1. 项目记忆目录存在 (还没有记忆就不启动整理)
 2. 距离上一次成功的记忆整理 >= 24h (上一次成功的时间记录在锁文件的 mtime 里)
-3. 扫描节流: 两次触发检查之间至少间隔 10 分钟, 避免每轮 loop 结束都去扫会话目录
+3. 扫描节流: 两次触发检查之间至少间隔 10 分钟, 避免每轮 loop 结束都去扫会话列表
 4. 自上次整理以来, 有 >= 5 个会话被修改过
 5. 非阻塞获取运行锁成功
 
@@ -386,7 +393,7 @@ Yukino 后台定期执行「记忆整理」(`MemoryConsolidator`, src/memory/con
 如果同时打开两个 Yukino 会话 (或 remote 服务器与终端同时运行), 两个进程可能同时触发记忆整理; 项目记忆目录 (`~/.yukino/projects/<projectKey>/memory/`) 下用两个文件分工:
 
 - `.consolidate-lock`: 不参与互斥, 只记录「上一次成功整理的时间」; 整理成功后写入空内容, mtime 即成为新的时间戳, 24h 时间门槛读的就是它的 mtime
-- `.consolidate-running`: 运行锁, 使用票据式文件锁 (和会话日志同一套 bakery 锁), 非阻塞获取: 拿不到锁说明别的进程正在整理, 直接放弃本次 (不排队、不重试, 等下一个触发时机)
+- `.consolidate-running`: 运行锁, 使用票据式文件锁 (和会话记录追加用的是同一套 bakery 锁实现), 非阻塞获取: 拿不到锁说明别的进程正在整理, 直接放弃本次 (不排队、不重试, 等下一个触发时机)
 
 ```js
 // maybeRun() 的核心判定顺序
@@ -411,7 +418,7 @@ run(memDir, sessionIDs)
 ## 记忆提取和记忆整理
 
 - 记忆提取每轮 agent loop 结束后都可能触发, 频率高、消耗小、影响小, 输入是最近 40 条消息, 至多 5 轮迭代
-- 记忆整理每隔 24h 且满足会话门槛才可能触发, 频率低、消耗大、影响大, 会 grep 会话日志取证, 至多 15 轮迭代
+- 记忆整理每隔 24h 且满足会话门槛才可能触发, 频率低、消耗大、影响大, 会用 `SearchTranscriptsTool` 在会话记录里窄搜索取证, 至多 15 轮迭代
 
 ---
 

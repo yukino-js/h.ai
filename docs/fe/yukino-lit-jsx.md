@@ -1,15 +1,15 @@
 ---
 title: "lit-jsx: 把自动 JSX 调用翻译成 Lit 模板的运行时"
-description: "解析 packages/lit-jsx: jsx/jsxs/jsxDEV 到 createElement 的转换链、标签注册表、spread 与 selectValue 指令、事件名映射与类型层"
+description: "解析 packages/lit-jsx: jsx/jsxs/jsxDEV 到 createElement 的转换链、HTML/SVG/MathML 三套命名空间解析、标签注册表与覆盖、spread 与 selectValue 指令、Preact 类型层与事件名映射"
 local_path: "$HOME/github/yukino.js/packages/lit-jsx"
-local_commit: "3ccfebe83fac95f154d24dbd751846781f0f54fd"
+local_commit: "dd79ab26d150eb51c2d1087fe1df547d83c60d7c"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.js/packages/lit-jsx` 在 `3ccfebe83fa` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.js/packages/lit-jsx` 在 `dd79ab26d15` 的源码事实撰写（`package.json` 声明版本 `0.0.3`）；文中的路径、常量与 API 名称均可在该检出中定位。
 
-最新源码入口见[`src/jsx-runtime.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/jsx-runtime.ts)、[`src/core/create-element.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/core/create-element.ts)、[`src/core/element-registry.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/core/element-registry.ts)
+最新源码入口见[`src/jsx-runtime.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/jsx-runtime.ts)、[`src/core/create-element.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/core/create-element.ts)、[`src/core/element-registry.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/core/element-registry.ts)、[`src/directives/spread.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/directives/spread.ts)
 
 :::
 
@@ -22,21 +22,25 @@ flowchart TB
     C --> D["createElement(tagName, config)"]
     B -->|"普通函数"| E["type(config) 函数组件"]
     B -->|"字符串标签"| D
-    D --> F["getHTMLTag: customElements → registry → default"]
-    F --> G["parseProps: @ 事件 / . 属性 / ? 布尔 / 属性"]
-    G --> H["spread 指令 apply + groom"]
-    D --> I["parseChildren: 跳过 null/boolean"]
-    I --> J["static-html 的 html 模板 → TemplateResult"]
-    D --> K["select → selectValue 后置子表达式"]
-    D --> L["textarea/template → 无子表达式"]
-    J --> M["createRoot → lit render 到容器"]
+    D --> F["customElements → 覆盖表 → 默认表 → default"]
+    F --> G{"sharedNamespaceTags?"}
+    G -->|"是"| H["contextualElement 读父节点 → resolveNamespace"]
+    G -->|"否"| I["resolveNamespace(type)"]
+    H --> J["html / svg / mathml 模板"]
+    I --> J
+    J --> K["parseProps: @ 事件 / . 属性 / ? 布尔 / 属性"]
+    K --> L["spread 指令 apply + groom"]
+    J --> M["parseChildren: 跳过 null/boolean"]
+    J --> N["select → selectValue 后置子表达式"]
+    J --> O["textarea/template → 无子表达式"]
+    J --> P["createRoot → lit render 到容器"]
 ```
 
 Lit 本身的模板、指令与响应式属性由 h/docs 覆盖；本站只记录 `@yukino.js/lit-jsx` 自己的那一段：编译后的 `jsx()` 调用如何变成 Lit 的 `TemplateResult`，props 如何被编码进 `spread` 指令，以及为 `<select>` / `<textarea>` 这些"HTML 解析器不配合"的标签做了哪些特例。
 
 ## 一、定位与整体架构
 
-README 第一行就写明版本边界：**需要 `lit@latest`（3.x）**。配置上把 JSX 交给本包处理：
+README 第一行就写明版本边界：**需要 `lit@latest`（3.x）**。类型层复用 Preact 的 HTML / SVG / MathML / ARIA 属性定义，事件、`ref`、`style` 与 children 绑定仍走 Lit。配置上把 JSX 交给本包处理：
 
 ```json
 {
@@ -62,18 +66,20 @@ export * from "./types";
 
 注意根入口<u>不导出 `jsx` / `Fragment` / `createElement`</u>——它们只属于 `jsx-runtime` 入口，由编译器自动引入。构建用 tsup 打三个入口的 ESM/CJS/d.ts，并有 `raw-import` 插件支持 `?raw`。
 
-| 文件                               | 角色                                                            |
-| ---------------------------------- | --------------------------------------------------------------- |
-| `src/jsx-runtime.ts`               | `jsx` / `jsxs` / `jsxDEV` / `Fragment` 与整套 JSX 类型          |
-| `src/core/create-element.ts`       | `createElement`、标签注册表、`assignElements` / `resetElements` |
-| `src/core/create-root.ts`          | `Root` / `createRoot` 挂载生命周期                              |
-| `src/core/element-registry.ts`     | 生成的 HTML 标签表与 `default = div`                            |
-| `src/utils/element-utils.ts`       | `getHTMLTag` / `parseProps` / `parseChildren`                   |
-| `src/utils/event-utils.ts`         | `getNativeEventName` 与 `Proxy` 回退规则                        |
-| `src/directives/spread.ts`         | `SpreadDirective`，props 的 `@` / `.` / `?` / 属性编码与清理    |
-| `src/directives/select-value.ts`   | `SelectValueDirective`，`<select>` 的值后置应用                 |
-| `src/decorators/custom-element.ts` | 记录类→标签映射并 `customElements.define`                       |
-| `src/community/*`                  | 可选路由与 SVG 图标助手                                         |
+| 文件                               | 角色                                                                 |
+| ---------------------------------- | -------------------------------------------------------------------- |
+| `src/jsx-runtime.ts`               | `jsx` / `jsxs` / `jsxDEV` / `Fragment` 与整套 JSX 类型（基于 Preact） |
+| `src/core/create-element.ts`       | `createElement`、覆盖表、`assignElements` / `resetElements`          |
+| `src/core/create-root.ts`          | `Root` / `createRoot` 挂载生命周期                                   |
+| `src/core/element-registry.ts`     | HTML / SVG / MathML 标签表、`default = div`、`resolveNamespace`      |
+| `src/utils/element-utils.ts`       | `parseProps` / `parseChildren`（事件名、命名空间属性名转换）         |
+| `src/utils/event-utils.ts`         | `getNativeEventName`（`onXxx` → `xxx`，`onDoubleClick` 特例）        |
+| `src/directives/spread.ts`         | `SpreadDirective`，props 的 `@` / `.` / `?` / 属性编码、命名空间属性与清理 |
+| `src/directives/select-value.ts`   | `SelectValueDirective`，`<select>` 的值后置应用                      |
+| `src/decorators/custom-element.ts` | 记录类→标签映射并 `customElements.define`                            |
+| `src/community/*`                  | 可选路由与 SVG 图标助手                                              |
+
+运行时依赖也说明了这套设计：`html-tag-names`、`svg-tag-names`、`mathml-tag-names` 提供三套标签清单，`web-namespaces` 提供 `svg` / `mathml` / `xlink` / `xml` / `xmlns` 的命名空间 URI，`property-information` 把 React 风格属性名翻成 SVG 的真实属性名，`preact` 只作为类型来源（`import type`）。
 
 ## 二、JSX 调用到模板的转换链
 
@@ -112,38 +118,60 @@ export { jsx, jsx as jsxs, jsx as jsxDEV, jsxFragment as Fragment };
 
 对自定义元素类，若本地 `customElementRegistry` 没有记录，运行时会 `new CustomElement()` 一次读 `localName` 并缓存——所以传进来的必须已经是定义好的 custom element（随包的 `customElement` 装饰器定义的类天然有记录）。
 
-### 2.2 标签解析顺序
+### 2.2 标签解析与命名空间
 
-`createElement` 先解构掉 `children` / `ref` / `style` / `key`，再 `getHTMLTag(type, elementRegistry)`：
+`createElement` 先解构掉 `children` / `ref` / `style` / `key`，再按覆盖表与默认表解析标签：
 
-1. `window.customElements.get(type)` 命中 → `unsafeStatic(type)`；
-2. 否则查 `elementRegistry[type]`；
-3. 再否则用 `registry.default`，初始是 `unsafeStatic("div")`。
+1. `window.customElements.get(type)` 命中 → `unsafeStatic(type)`（自定义元素优先）；
+2. 否则查覆盖表 `elementOverrides[type]`（`assignElements` 写入）；
+3. 再否则查 `defaultElementRegistry[type]`；
+4. 都落空时用 `overrides.default ?? defaultElementRegistry.default`，初始是 `unsafeStatic("div")`。
 
-默认表由 `src/core/element-registry.ts` 用一长串 HTML 标签字符串 `.split(" ")` 生成，每项都包成 `unsafeStatic(tag)`。包内 `skills/yukino-lit-jsx/SKILL.md` 特别指出：表里<u>没有 `svg` / `path` 条目</u>，未映射的 SVG 标签会落到 default（div），运行时也没有 SVG 模板分支。
+默认表不再是一串手写标签，而是 `html-tag-names`、`svg-tag-names`、`mathml-tag-names` 三份清单的并集，每项包成 `unsafeStatic(tag)`；`resetElements()` 现在只清空覆盖表（`Object.create(null)`），不再复制默认表。`assignElements({ button: "my-button" })` 把字符串包成 `unsafeStatic` 后并入覆盖表，也接受 `literal`my-lit-button`` 这样的 `StaticValue`；测试覆盖了字符串覆盖、`StaticValue` 覆盖、覆盖 `default`，以及「textarea 映射到 div 时保留 children」等反转场景。
 
-`assignElements({ button: "my-button" })` 会把字符串包装成 `unsafeStatic` 后合并进注册表，也接受 `literal`my-lit-button`` 这样的 `StaticValue`；`resetElements()` 复制默认表重建。测试覆盖了字符串覆盖、`StaticValue` 覆盖、覆盖 `default`、以及"textarea 映射到 div 时保留 children"等反转场景。
+拿到标签后由 `resolveNamespace(type, parent?)` 决定用哪种模板：
+
+- `svg` / `math` 两个根标签直接给出 `"svg"` / `"mathml"`；
+- 有父元素时按父命名空间判断，并跳过 HTML 集成点（SVG 里的 `desc` / `foreignObject` / `title`）与 MathML 文本集成点（`mi` / `mn` / `mo` / `ms` / `mtext`），以及 `annotation-xml` 的 `text/html`、`application/xhtml+xml` 编码；
+- 其余情况按标签归属判定，HTML 优先，其次 SVG，最后 MathML。
+
+`sharedNamespaceTags` 收集同时在多个命名空间里存在的标签（实测 `a`、`audio`、`canvas`、`font`、`iframe`、`image`、`script`、`set`、`style`、`title`、`video`，以及 HTML 与 MathML 共有的 `image`、`select`、`var`），这些标签**必须看父节点**才能定命名空间。`createElement` 因此把它们包进一个私有指令 `contextualElement`：`render` 先返回占位，`update(part)` 从 `part.parentNode` 读出真实父元素再重建模板，等价于「渲染时才知道自己是 HTML 还是 SVG」。
 
 ### 2.3 props 编码：`spread` 指令
 
-`parseProps` 把 JSX props 转成带前缀的记录，规则只对注册表内的原生标签生效（`if (registry[type])`）；其它情况一律当属性赋值：
+`parseProps(props, isNative, namespace)` 把 JSX props 转成带前缀的记录；`isNative` 表示标签来自默认表或覆盖表（不是自定义元素），只有原生标签才走这套编码，自定义元素一律按属性/属性赋值处理：
 
 ```ts
-if (propName === "class") {
-  parsedProps[".className"] = value;
-  continue;
+if (isNative) {
+  if (value == null) continue;
+  const eventName = getNativeEventName(propName);
+  if (eventName) {
+    parsedProps[`@${eventName}`] = value;
+    continue;
+  }
+  if (namespace !== "html" && !/^on/i.test(propName)) {
+    const attribute =
+      namespace === "svg"
+        ? find(svg, propName).attribute
+        : propName === "className"
+          ? "class"
+          : propName;
+    parsedProps[attribute] = value;
+    continue;
+  }
+  if (propName === "class") {
+    parsedProps[".className"] = value;
+    continue;
+  }
+  ...
 }
-if (propName.includes("-")) {
-  parsedProps[propName] = value;
-  continue;
-}
-if (typeof value === "boolean") parsedProps[`?${propName}`] = value;
-parsedProps[`.${propName}`] = value;
 ```
 
-事件名先过 `getNativeEventName`。`src/utils/event-utils.ts` 用 `Proxy` 实现：只有 `onDoubleClick → dblclick` 是显式特例，其余 `/^on[A-Z]/` 的名字统一 `slice(2).toLowerCase()`。所以 `onKeyDown → keydown`、`onPointerRawUpdate → pointerrawupdate` 都自动成立，且 React 风格与 DOM 原生拼写（`onKeydown`）都能用。转出来的事件 prop 写成 `@${eventName}`。
+非 HTML 命名空间里不做 `.` / `?` 前缀编码，而是直接落到属性名上：SVG 用 `property-information` 的 `find(svg, propName).attribute` 把 `strokeWidth`、`viewBox`、`fillRule` 这类名字还原成 `stroke-width`、`viewBox`、`fill-rule`；MathML 只把 `className` 折成 `class`，其余原名照写，且 `on*` 开头的一律仍按事件处理。
 
-`SpreadDirective extends AsyncDirective` 负责把这些标记真正落到 DOM：`@` 用 `element.addEventListener(name, this, options)`（指令自己实现 `handleEvent` 并转发到 `prevData` 中的 handler，host 取 `part.options?.host`）；`.` 直接写属性；`?` 真则 `setAttribute(name, "")`、假则移除；默认前缀用 `setAttribute(key, String(value))`。
+事件名先过 `getNativeEventName`。`src/utils/event-utils.ts` 现在是一个直接判断的函数：只有 `onDoubleClick → dblclick` 是显式特例，其余 `/^on[A-Z]/` 的名字统一 `slice(2).toLowerCase()`。所以 `onKeyDown → keydown`、`onPointerRawUpdate → pointerrawupdate` 都自动成立，且 React 风格与 DOM 原生拼写（`onKeydown`）都能用。转出来的事件 prop 写成 `@${eventName}`。
+
+`SpreadDirective extends AsyncDirective` 负责把这些标记真正落到 DOM：`@` 用 `element.addEventListener(name, this, options)`（指令自己实现 `handleEvent` 并转发到 `prevData` 中的 handler，host 取 `part.options?.host`）；`.` 直接写属性；`?` 真则 `setAttribute(name, "")`、假则移除；默认前缀先看是否需要命名空间——元素不在 HTML 命名空间且属性名带 `xlink:` / `xml:` / `xmlns:` 前缀（或就叫 `xmlns`）时改用 `setAttributeNS`，其余走 `setAttribute(key, String(value))`。
 
 `groom()` 处理"上一次有、这一次没有"的 prop：事件移除监听、`.` 属性先尝试 `delete`，`className` 走 `removeAttribute("class")`，字符串 IDL 属性清成 `""`，其它清成 `undefined`。`disconnected()` / `reconnected()` 还会随 DOM 摘挂事件监听。测试用 `spread` 直接搭配 `html` 模板验证 nullish 值被视为"省略"且不修改传入的数据对象：
 
@@ -153,7 +181,7 @@ const view = (data: Record<string, unknown>) => html`<input ${spread(data)} />`;
 
 ### 2.4 children：跳过空值，保留顺序
 
-`parseChildren` 把 children 摊平后跳过 `boolean` 与 nullish，于是 `{cond && <div />}` 与 React 一样安全。若 children 的**类型名**在注册表里有条目（例如 `string`），会额外包一层 `html`<${wrapper}>${child}</${wrapper}>``；这是给文本节点做类型化包装的钩子。
+`parseChildren` 把 children 摊平后跳过 `boolean` 与 nullish，于是 `{cond && <div />}` 与 React 一样安全。若 children 的**类型名**在覆盖表里有条目（例如 `assignElements({ string: "span" })`），会额外包一层 `html`<${wrapper}>${child}</${wrapper}>``；这是给文本节点做类型化包装的钩子，默认表不参与这一步。
 
 `key` 在 `createElement` 里被解构掉，不会漏到 DOM；README 明说它只为 React 习惯而接受，Lit 的 diff 没有 key 语义。
 
@@ -179,19 +207,32 @@ if (
 }
 ```
 
+### 2.6 SVG 与 MathML 模板
+
+命名空间不只是类型问题：`static-html` 导出的 `html`、`svg`、`mathml` 三个标签函数生成的模板会被 Lit 按字符串缓存，同一个 `<circle>` 在三种命名空间下必须生成不同的模板字符串，否则会复用到错误的元素。
+
+`createElement` 的处理是：
+
+- 命名空间为 `html`：走原有 `html` 模板，`select` 与 `textarea` / `template` 的例外只在这个分支生效（MathML 里也有 `select`，但不会被当成 HTML 的受控 select）；
+- 命名空间为 `svg` 且标签不是根 `svg`：用 `svg` 模板，并在标签名后插入 `SVG_SPACING`（两个空格）这个静态值；
+- 命名空间为 `mathml` 且标签不是根 `math`：用 `mathml` 模板，插入 `MATHML_SPACING`（三个空格）；
+- 命名空间为 `svg` / `mathml` 的根标签本身：仍用 `html` 模板，因为 `<svg>` / `<math>` 开标签由 HTML 解析器负责切换命名空间。
+
+那两个空格常量是刻意留下的「模板指纹」：Lit 以模板字符串做缓存键，空白差异足以让三个命名空间的同名标签各自持有独立模板。
+
 ## 三、注册、挂载与类型层
 
 `customElement(tagName)` 装饰器先 `customElementRegistry.set(classOrDescriptor, tagName)`，再按两种形态处理：函数直接 `customElements.define`；descriptor 则返回带 `finisher(clazz) { customElements.define(tagName, clazz); }` 的 descriptor。`src/utils/custom-element-registry.ts` 在 `beforeunload` 时清空映射。它同时是 JSX 类标签查 localName 的依据。
 
 `createRoot(container)` 接受 `HTMLElement | DocumentFragment`，用静态 `Root._roots` Map 去重：同一容器重复调用会 `console.warn` 并返回已有 root。`root.render(value)` 调 Lit 的 `render` 并返回传入值；`root.unmount()` 渲染 `nothing`、注销映射并置 `_container = undefined`，此后 `render` 抛 `"Cannot render an unmounted root."`。
 
-类型层是这套运行时的另一半，全部在 `src/jsx-runtime.ts`：
+类型层是这套运行时的另一半，全部在 `src/jsx-runtime.ts`，并以 Preact 的 JSX 类型为底：
 
 - `NativeEventProps` 从 `HTMLElementEventMap` 生成 `on${Capitalize<EventName>}`；
-- `ReactEventNames` 显式列出 `onKeyDown → keydown`、`onDoubleClick → dblclick`、`onTransitionEnd → transitionend` 等映射，`ReactEventProps` 会过滤掉目标 TS lib 里不存在的事件名；
+- `EventAlias` / `ReactEventProps` 显式列出 `onDoubleClick`、`onBeforeMatch`、`onCueChange`、`onPointerRawUpdate` 等 Preact 未覆盖的别名，只保留目标 TS lib 里真实存在的事件名；
 - `KnownKeys<T>` 剔除 `form` 这类带字符串索引签名的 key，保证 `Omit` 精确；
-- `ValueProps<T>` 把 `value`/`defaultValue` 放宽到 number 与 `readonly string[]`，`ElementProps` 用 `Omit<EventProps, KnownKeys<T>>` 让自定义元素自己声明的 `onXxx` 回调属性获胜，而不是与原生事件类型交叉成不可调用的函数；
-- `namespace JSX` 里 `Element = unknown`，`IntrinsicElements` 由 `HTMLElementTagNameMap` 生成并保留任意标签兜底。
+- `ValueProps<T>` 把 `value`/`defaultValue` 按属性类型放宽（字符串属性也接受 number 与 `readonly string[]`，数字属性也接受 string），`ElementProps` 用 `Omit<EventProps, KnownKeys<T>>` 让自定义元素自己声明的 `onXxx` 回调属性获胜；
+- `IntrinsicElements` 由 `HTMLElementTagNameMap`、`SVGElementTagNameMap` 里非 HTML 的部分、以及 Preact 的 `IntrinsicMathMLElements` 拼成，属性来自 Preact 的 `IntrinsicElements`（剔除事件、`children`、`ref`、`style`、`value`、`dangerouslySetInnerHTML`），最后留一个任意标签兜底。
 
 `tests/types/jsx-types.tsx` 用 `@ts-expect-error` 钉住这些约束；例如自定义 `<student-form onSubmit={(values) => ...}>` 的回调参数不能被 `SubmitEvent` 污染。
 
@@ -229,7 +270,7 @@ if (
 
 - 把它当通用 Lit 教程或 Lit 的替代品：通用主题归 h，本包只提供 JSX 运行时与少量胶水。
 - 需要 keyed diff：README 明确 `key` 不参与 Lit 的差异算法。
-- 希望直接用 `icon` 渲染不可信 SVG，或希望 `<svg>` 标签自动按 SVG 命名空间处理：这两件事本包都不做。
+- 直接用 `icon` 渲染不可信 SVG：`icon` 只改根开标签的 class / stroke-width，不做消毒。
 
 ## 六、交叉链接
 
@@ -237,4 +278,4 @@ if (
 - 同仓库的测试注册表：[yukino-registry-mock](./yukino-registry-mock.md)，展示另一条 `community` 之外的工具链路径。
 - 前端专题索引：[index](./index.md)；React/Lit 通用主题由 h/docs 覆盖。
 
-**小结**：lit-jsx 的全部工作可以读成一条流水线——编译器产出 `jsx(type, config)`，运行时判定"组件函数还是标签"，标签经注册表解析后由 `createElement` 用 `static-html` 的 `html` 生成模板，`parseProps` 把 props 编码成 `spread` 指令的操作码，`<select>` / `<textarea>` 走两条后置子表达式特例。抓住这条线，剩下的类型层与 community 工具都是围绕它的加固与扩展。
+**小结**：lit-jsx 的全部工作可以读成一条流水线——编译器产出 `jsx(type, config)`，运行时判定"组件函数还是标签"，标签经覆盖表 / 默认表解析后由 `resolveNamespace` 选定 HTML、SVG 或 MathML 命名空间，`createElement` 用 `static-html` 对应标签函数生成模板，`parseProps` 把 props 编码成 `spread` 指令的操作码（非 HTML 命名空间里按 SVG/MathML 约定还原属性名），`<select>` / `<textarea>` 走两条后置子表达式特例。抓住这条线，剩下的类型层与 community 工具都是围绕它的加固与扩展。

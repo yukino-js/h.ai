@@ -2,12 +2,12 @@
 title: "Yukino 源码解析: 终端 Coding Agent 的子系统机制"
 description: "按 Agent 主循环与事件流、Provider 适配与重试、工具系统与 MCP 延迟加载、上下文压缩与恢复、检查点与 fork、长期记忆、subagents 与团队、coordinator 与持久 goal、权限、Hooks 与沙箱、运行模式与遥测等子系统, 深入论述 Yukino Code 内置核的实现思路与设计取舍, 并以三十一问的设计问答篇补充边界与取舍"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `461ba85c72e` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/cli.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/cli.ts)、[`src/main.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/main.tsx)、[`src/agent/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/index.ts)、[`src/bootstrap/tool-registry.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/bootstrap/tool-registry.ts)
 
@@ -70,7 +70,7 @@ Provider 层的 stream 输出事件包括 text_delta、thinking_delta、thinking
 
 模型调用可能抛出三类可自愈错误:
 
-- ContextTooLongError: 调用 forceCompact 强制压缩, 清用量锚点, 重新注入上下文, 然后重试本轮。压缩后的新 boundary 由 Agent 自己先落会话日志, 再对外发布 compact 事件。
+- ContextTooLongError: 调用 forceCompact 强制压缩, 清用量锚点, 重新注入上下文, 然后重试本轮。压缩后的新 boundary 由 Agent 自己先写入会话记录, 再对外发布 compact 事件。
 - 限流、服务端 5xx、网络错误: 走共享退避策略。这里有一条硬约束: 只在「本轮尚无可见输出」时重放。因为有些传输层无法撤回已经流出的 token, 一旦模型已经说出内容, 重放会造成重复。重试计数在成功进入下一阶段后清零。
 - 网络与限流的分类在 Provider 层完成, 主循环只处理统一后的错误类型。
 
@@ -91,7 +91,7 @@ Provider 层的 stream 输出事件包括 text_delta、thinking_delta、thinking
 - 单结果上限: 超过 50,000 字符的结果被写入会话产物目录, 在对话历史里只保留 2,000 字符预览加文件路径。这种「落盘而不是截断」的做法避免丢失关键信息, 模型需要全文时可以再读回。
 - 聚合预算: 一批并行结果落在同一条消息里, 单结果阈值管不住总和, 因此整批再按 200,000 字符做一次预算, 从最大的结果开始溢出直到回到上限内。
 
-一个例外是读回流: 如果 ReadFile 读的正是溢出目录里的文件, 该结果豁免溢出, 否则模型刚读回的全文又被换成预览, 会在「读回」与「溢出」之间死循环。溢出目录按会话隔离; 没有 sessionId 的匿名对话会分配一个惰性匿名命名空间 (WeakMap 持有, 注册进退出清理), 跨 run 复用, 退出时清理, 且不产生可 resume 的会话文件。
+一个例外是读回流: 如果 ReadFile 读的正是溢出目录里的文件, 该结果豁免溢出, 否则模型刚读回的全文又被换成预览, 会在「读回」与「溢出」之间死循环。溢出目录按会话隔离; 没有 sessionId 的匿名对话会分配一个惰性匿名命名空间 (WeakMap 持有, 注册进退出清理), 跨 run 复用, 退出时清理, 且不产生可 resume 的会话记录。
 
 ## 二、Provider 适配与重试
 
@@ -199,11 +199,11 @@ effectiveWindow = contextWindow - min(maxOutput, SUMMARY_OUTPUT_RESERVE=20000)
 - 当前仍可用的工具名列表 (与工具面导出共用同一可见性判定, 保证附件里说能调的工具确实能调);
 - 一条说明: 以上是重建的上下文, 需要精确内容请重读源码而不是从摘要猜。
 
-恢复附件只进对话, 不进 boundary: Agent 在发布 compact 事件之前先把 boundary 落进会话日志, 持久化的是不含附件的版本, 恢复时附件按当时的文件快照重新生成。被激活的技能 SOP 不走这个附件, 而是压缩后由循环重新注入项目指令、记忆与技能——因为它们本就由同一套注入路径管理。
+恢复附件只进对话, 不进 boundary: Agent 在发布 compact 事件之前先把 boundary 落进会话记录, 持久化的是不含附件的版本, 恢复时附件按当时的文件快照重新生成。被激活的技能 SOP 不走这个附件, 而是压缩后由循环重新注入项目指令、记忆与技能——因为它们本就由同一套注入路径管理。
 
 ### 4.6 与 resume 的衔接
 
-压缩产生一个 boundary, 内含摘要与保留的尾部 (含工具块与思考块)。持有 sessionId 的 Agent 在发布 compact 事件之前先把 boundary 追加进会话日志; 宿主层不再重复持久化。恢复时, 若会话里有至少一个有效 boundary, 就取最后一个有效的, 重建「摘要加它的内联尾部, 再加 boundary 之后的普通消息」; boundary 之前的原始消息仍在文件里但不再回放。若没有 boundary, 就全量回放。损坏的 boundary 会回退到上一个有效 boundary, 而不是丢弃全部历史。
+压缩产生一个 boundary, 内含摘要与保留的尾部 (含工具块与思考块)。持有 sessionId 的 Agent 在发布 compact 事件之前先把 boundary 追加进会话记录; 宿主层不再重复持久化。恢复时, 若当前分支上有至少一个有效 boundary, 就取最后一个有效的, 重建「摘要加它的内联尾部, 再加 boundary 之后的普通消息」; boundary 之前的原始消息仍在库里但不在当前分支上回放。若没有 boundary, 就全量回放。损坏的 boundary 会回退到上一个有效 boundary, 而不是丢弃全部历史。
 
 把保留尾部直接内联进 boundary 记录, 是为了避免恢复时还要去 boundary 之前的区域搜索这些消息——读到 boundary 就足以重建, 这让恢复逻辑不依赖对历史布局的假设。
 
@@ -211,19 +211,21 @@ effectiveWindow = contextWindow - min(maxOutput, SUMMARY_OUTPUT_RESERVE=20000)
 
 ### 5.1 文件快照的三态与基线
 
-文件检查点按会话持久化 (状态文件带 PERSISTED_STATE_VERSION 版本号), 所有读改写都包在一把跨进程文件锁里, 并且在锁内先重读磁盘状态再修改, 所以同会话目录里的多个进程 (主会话、teammate、remote) 也能安全共享。状态写入用带进程号的临时文件加原子重命名。
+文件检查点按会话持久化, 状态本身进 `yukino.db` 的 `file_history` 表 (payload 带 PERSISTED_STATE_VERSION 版本号), 所有读改写都包在一把跨进程文件锁 (`snapshots`) 里, 并且在锁内先重读已存状态再修改, 所以同会话目录里的多个进程 (主会话、teammate、remote) 也能安全共享。写入是一次 upsert, 依赖 SQLite 事务而非临时文件加重命名。
 
 每条文件备份是三态判别: 文件存在则备份原内容, 文件不存在记 absent, 读取失败记 unavailable。rewind 时 absent 条目删除当前文件, unavailable 条目跳过不动。除了每条快照, 还有一份「首次追踪前的基线」: 文件首次被编辑前登记追踪并捕获一次原始内容。这样 rewind 可以安全跨越「某文件开始被追踪」的那一刻——早于目标快照才开始追踪的文件, 按其基线恢复 (原本存在则还原, 原本不存在则删除)。
 
-快照的序号是单调递增且不回退的 (nextSnapshotSeq 永不复用), 修剪会把快照数组截到 MAX_SNAPSHOTS=100, 数组位置会被复用, 如果备份文件用数组位置命名就会覆盖仍存活的备份, 所以单独维护这个计数器。每轮无工具收尾时打一次快照, 记录当时的对话长度、用户文本摘要, 以及会话日志的行数 (sessionLineCount)——后者是 /rewind 精确截断会话文件的权威坐标, 因为它不像内存消息下标那样会被恢复与压缩改变。
+快照的序号是单调递增且不回退的 (nextSnapshotSeq 永不复用), 修剪会把快照数组截到 MAX_SNAPSHOTS=10 000, 数组位置会被复用, 如果备份文件用数组位置命名就会覆盖仍存活的备份, 所以单独维护这个计数器。每轮无工具收尾时打一次快照, 记录当时的用户文本摘要与检查点所在的会话条目 id (entryId)——后者是 /rewind 精确定位的权威坐标, 因为它不像内存消息下标那样会被恢复与压缩改变, 也不会因为分支切换而失效。
 
 ### 5.2 三种回退
 
-Rewind 提供三种粒度: 同时恢复文件与截断对话、只截断对话、只恢复文件。截断对话会清用量锚点; 截到零时重置「长期记忆是否已注入」标记, 使下一轮重新注入。会话文件的截断同样在文件锁内用临时文件加原子替换完成, 异常路径也会清理临时文件。rewind 之后快照历史被截断 (不能前进), 被移除快照的备份文件一并删除。
+Rewind 提供三种粒度: 同时恢复文件与切换对话分支、只切换对话分支、只恢复文件。对话侧的动作是 `SessionManager.navigate(entryId)`, 把 `active_leaf` 指向快照所在的条目 —— 记录一条都不删, 所以回退之后还能再切回去。切到一条用户消息时会自动退到它的父条目, 并把那条消息回填进输入框; 如果目标位置还有未收束的工具调用 (`pendingToolIds`), 切换会被拒绝 (UNSAFE_TOOL_BOUNDARY), 避免留下悬空的 tool_use。切换同时清用量锚点; 切到根时重置「长期记忆是否已注入」标记, 使下一轮重新注入。
 
-### 5.3 Conversation Fork: 快照继承而非对话树
+### 5.3 会话树与 Conversation Fork
 
-这里的 fork 指派生一个继承当前对话快照的子代理, 不是把会话分叉成两个可切换的对话树; 真正的「回到过去」由 rewind 承担 (截断式, 不可前进)。fork 用深拷贝得到独立副本, 连同「长期记忆是否已注入」「用量锚点」一起复制, 好处是子代理能看到父对话完整历史, 且缓存前缀字节对齐, 提高缓存命中。父对话尾部可能挂着尚未执行完的工具调用, fork 时这些调用被统一补上一个占位结果 (INHERITED_TOOL_RESULT: 「该调用正在父代理中运行, 请基于继承的上下文继续」), 保证副本自身配对合法, 又不与父代理的真实结果冲突。
+会话本身是一棵树: 每条消息记录带 entryId 与 parentId, 另有一条 `active_leaf` 记录指向当前叶节点。`/session` 命令在这棵树上操作 —— `show` 展开树 (支持搜索、只看标签、`fold` / `unfold`), `label` 给条目命名, `go <entryId> --summary "..."` 切换分支并写一条 BRANCH_SUMMARY 记录, 把离开的那条分支压缩成一段文字带进新分支。fork 也有两条路: 同一会话内换叶指针 (上面说的 go / rewind), 或派生一个继承当前对话快照的子代理。
+
+派生式 fork 用深拷贝得到独立副本, 连同「长期记忆是否已注入」「用量锚点」一起复制, 好处是子代理能看到父对话完整历史, 且缓存前缀字节对齐, 提高缓存命中。父对话尾部可能挂着尚未执行完的工具调用, fork 时这些调用被统一补上一个占位结果 (INHERITED_TOOL_RESULT: 「该调用正在父代理中运行, 请基于继承的上下文继续」), 保证副本自身配对合法, 又不与父代理的真实结果冲突。
 
 fork 禁止嵌套: fork 出的子代理 (与所有子代理一样) 被全局 SUBAGENT_DISALLOWED_TOOLS 清单剥掉 Agent 工具, 因此不能再 fork 或派生。fork 的克隆注册表还会剥掉团队创建与团队消息类工具——fork 不继承 leader 的团队管理与认证消息权限。
 
@@ -316,7 +318,7 @@ Coordinator 模式把 leader 的工具面收窄为纯编排白名单: Workflow�
 
 ### 8.2 持久 goal 的状态机
 
-目标是一个会话级的持久状态机, 驱动 Agent 在模型不再调工具时自动续跑。每次变更以一条 goal_state 记录追加进会话日志, 构造时回放最后一条有效记录, 因此跨恢复与跨进程存活。状态包括目标文本 (上限 MAX_OBJECTIVE_CHARS=4,000)、六态状态、可选的 token 预算、已用 token、已执行轮数、活跃用时与阻塞审计字段。
+目标是一个会话级的持久状态机, 驱动 Agent 在模型不再调工具时自动续跑。每次变更以一条 goal_state 记录追加进会话记录, 构造时回放最后一条有效记录, 因此跨恢复与跨进程存活。状态包括目标文本 (上限 MAX_OBJECTIVE_CHARS=4,000)、六态状态、可选的 token 预算、已用 token、已执行轮数、活跃用时与阻塞审计字段。
 
 用户侧命令负责设定与生命周期迁移: 设定并立即以一条「朝这个目标工作」的提示触发运行; 可设预算; 未完成目标的替换必须显式声明, 否则报错; 暂停、恢复、完成各有约束 (例如只有暂停、阻塞或轮数上限的目标能恢复, 预算耗尽只能显式替换)。模型侧工具只能读取, 或报告完成与阻塞; 设定与替换目标永远是用户权限, 工具描述里明确写出这一点。委托代理拿不到目标能力 (Goal 在主线程专属工具集里), 调用会直接报错。
 
@@ -464,7 +466,7 @@ yukino-code 的遥测子系统同时对接 OpenTelemetry、Sentry 与 Langfuse �
 - 人负责方向, 机器负责推进。权限默认询问、主会话计划审批阻塞等待 (teammate 计划在非 coordinator 模式下由运行时自动批准, coordinator 模式下由 leader 审核)、目标设定与替换只属于用户、预算耗尽前给一次总结轮、团队消息里的沉默不算同意——自治循环的边界由人划定。
 - 资源所有权显式建模。注册表的自有与借用、takeOwnershipFrom 的显式移交、作用域工具的重新实例化、退出时「先同步清理再异步 flush」的顺序, 让「多个代理共享一个进程」这件事不靠约定而是靠类型与生命周期保证。
 
-需要标注的边界: 本文描述的是内置核的机制, 具体阈值与上限以源码常量为准, 可能随版本调整; 目标状态与检查点依赖会话文件, 无 sessionId 的一次性调用不具备这些能力。把内核做成「可被多种宿主、多种协议、多种协作规模复用」的形态, 代价是概念与生命周期显著增多; 本文希望呈现的正是这些代价换来的确定性。
+需要标注的边界: 本文描述的是内置核的机制, 具体阈值与上限以源码常量为准, 可能随版本调整; 目标状态与检查点依赖会话记录, 无 sessionId 的一次性调用不具备这些能力。把内核做成「可被多种宿主、多种协议、多种协作规模复用」的形态, 代价是概念与生命周期显著增多; 本文希望呈现的正是这些代价换来的确定性。
 
 以下为设计问答篇, 与前面的子系统论述互为补充: 前半按子系统顺序论述实现思路, 问答篇按主题逐条拆解设计取舍与边界, 回答"为什么这样设计、边界在哪里、怎么取舍"。涉及的文件与符号只作为设计锚点出现, 不逐文件走读。
 

@@ -2,12 +2,12 @@
 title: "Code Review"
 description: "Code Review: 收敛为一条 `/review` slash command 加一个内置 `review` subagent 角色, 审查 agent 用 gh CLI 拉取 PR 详情与 diff、用常规只读工具读代码与项目指令, 发现以文字直接返回当前会话供主 agent 继续动作"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/commands`、`src/subagent`、`src/ui`、`src/remote`、`src/session`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/commands`、`src/subagent`、`src/ui`、`src/remote`、`src/session`）在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/commands/commands.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/commands/commands.ts)、[`src/subagent/constants.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/subagent/constants.ts)、[`tests/review.test.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/tests/review.test.ts)
 
@@ -89,7 +89,7 @@ flowchart TD
 
 subagent 内部 (`spawnSubagent`, src/subagent/spawn.ts):
 
-- 独立会话: 分配 `subagentSessionId`, 对话记录写进自己的 `transcript.jsonl` (`sessionPath(sessionId, TRANSCRIPT_FILENAME)`)
+- 独立会话: 分配 `subagentSessionId`, 对话记录写进自己的 transcript 记录 (`sessionPath(sessionId, TRANSCRIPT_FILENAME)`, 落库在 `session_records`)
 - system prompt: review 没有 `systemPromptOverride` 也没有 model 覆盖, `spawnSubagent` 直接复用父 `LLMClient` (与主 agent 同一 system prompt, 即 `buildSystemPrompt(env)` 的产物); AGENTS.md 项目指令经 `loadInstructions` (src/memory/instructions.ts) 作为 `instructions` 传入 agent, 所以项目约定对审查 agent 同样生效
 - 角色指令经 `buildSubagentInstructions` (src/prompt/prompts.ts) 以 system-reminder 注入: 角色名 + `REVIEW_AGENT_DESCRIPTION` + 范围/协作/如实汇报约束
 - 权限经 `checker.forSubagent`: review 不设 `permissionMode`, 继承父 checker 的模式 (`acceptEdits` / `bypassPermissions` 会下传, 否则 default); Bash 跑 `gh` 命令走常规权限决策 (default 模式下 ask, 用户在权限对话框批准)

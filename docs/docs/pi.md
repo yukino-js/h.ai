@@ -2,12 +2,12 @@
 title: "Pi Agent Harness: 极简内核、树形会话与 durable 运行时"
 description: "拆解 Pi 的设计与实现: 极简内核与扩展机制的边界、entry 树会话模型、TypeScript SDK 的进程内嵌入、durable 运行时的持久化不变量与执行环境抽象、pi-env 的远程执行协议、chord 应用组合运行时与遥测落库、codemode 的沙箱化脚本执行、统一 provider 面与容器化、五种接口形态与 TUI 渲染工程"
 local_path: "$HOME/Downloads/pi"
-local_commit: "9171697c0d3ec3cf0ec1b30442763dad474061d2"
+local_commit: "00ba0b04dd87c8b7b7db5b7c0434d327ff8f9c88"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/Downloads/pi` 在 `9171697c0d3` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/Downloads/pi` 在 `00ba0b04dd8` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`packages/agent/src/agent-loop.ts`](https://github.com/earendil-works/pi/blob/main/packages/agent/src/agent-loop.ts)、[`packages/coding-agent/src/core/agent-session.ts`](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/agent-session.ts)、[`packages/coding-agent/src/core/session-manager.ts`](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/session-manager.ts)、[`packages/codemode/src/runtime/inline.ts`](https://github.com/earendil-works/pi/blob/main/packages/codemode/src/runtime/inline.ts)
 

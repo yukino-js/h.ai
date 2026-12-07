@@ -2,12 +2,12 @@
 title: "yukino_http 技术笔记"
 description: "yukino_http Go HTTP 框架: Koa 风格洋葱模型中间件与延迟响应、TakeOver 响应接管、按段 Trie 路由、分组 Router、SSE 与 RFC 6455 WebSocket 的实现机制与适用场景"
 local_path: "$HOME/github/yukino.go/libs/yukino_http"
-local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
+local_commit: "ed36d12ce8071f35930d0a4c18bffcf4ed28a9e1"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go`（子路径 `libs/yukino_http`）在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go`（子路径 `libs/yukino_http`）在 `ed36d12ce80` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`yukino.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_http/yukino.go)、[`router.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_http/router.go)、[`context.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_http/context.go)、[`router_test.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_http/router_test.go)
 

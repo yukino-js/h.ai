@@ -1,13 +1,13 @@
 ---
 title: "Agent Team"
-description: "Agent Team 网状多代理协作: 多个 team 可并存, 协作工具经 team_name 选择目标 team; 每个 teammate 是有独立上下文窗口的 agent 实例, 协调建立在共享任务板 (tasks.json) 与文件邮箱 (inboxes/) 之上, 邮件以文件加轮询投递, 突破 subagent 星型拓扑不能互通的限制; 覆盖团队解析与隔离、SendMessage/TodoWrite/TaskStop、plan 审批与 Coordinator 模式"
+description: "Agent Team 网状多代理协作: 多个 team 可并存, 协作工具经 team_name 选择目标 team; 每个 teammate 是有独立上下文窗口的 agent 实例, 协调建立在共享任务板 (shared_task_board) 与库内邮箱 (mailbox) 之上, 邮件以轮询投递, 突破 subagent 星型拓扑不能互通的限制; 覆盖团队解析与隔离、SendMessage/TodoWrite/TaskStop、plan 审批与 Coordinator 模式"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/teams`、`src/subagent`、`src/config`、`src/tools`、`src/permissions`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/teams`、`src/subagent`、`src/config`、`src/tools`、`src/permissions`）在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/teams/tools.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/teams/tools.ts)、[`src/teams/shared-task.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/teams/shared-task.ts)、[`src/teams/file-mailbox.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/teams/file-mailbox.ts)
 
@@ -17,8 +17,8 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 
 ```mermaid
 flowchart TB
-  A[leader] --> B[共享任务板 tasks.json]
-  A --> C[文件邮箱 inboxes]
+  A[leader] --> B[共享任务板 shared_task_board]
+  A --> C[共享邮箱 mailbox]
   B --> D[teammate 甲]
   B --> E[teammate 乙]
   C --> D
@@ -35,18 +35,18 @@ flowchart TB
 
 - subagent 是星型拓扑: 主 agent 在中心, subagent 在边缘, subagent 只能和主 agent 通信, 不能相互通信; 任务结束后, 执行结果作为 Agent 工具的返回值进入主 agent 的上下文窗口
 - agent team 是网状拓扑: 每个 teammate 是有独立上下文窗口的 agent 实例, teammate 之间可以相互发送邮件
-- 协调能力建立在两个共享结构上: 共享任务板 (`tasks.json`) + 每个成员独立的邮箱 (`inboxes/`)
-- 邮件投递不走网络传输: 文件邮箱 + 轮询, leader 和 teammate 在下一轮 agent loop 迭代开始时读到邮件
+- 协调能力建立在两个共享结构上: 共享任务板 (`shared_task_board` 表) + 按收件人分区的邮箱 (`mailbox` 表)
+- 邮件投递不走网络传输: 库内邮箱 + 轮询, leader 和 teammate 在下一轮 agent loop 迭代开始时读到邮件
 
 ### subagent 模式和 agent team 模式
 
 - `kind: "subagent"` (一次性): ConversationManager 只存活在单次运行内; 结果内联返回 (前台) 或经 `<task-notification>` 送达 (后台); 终止后不能接收消息、不能恢复
 - `kind: "teammate"` (持久成员): 跨回合复用同一个 ConversationManager; 完成一轮任务后进入空闲邮箱轮询, 读到新消息恢复完整上下文继续工作, 可以反复追加任务 (见 [subagent](./subagent.md))
-- 两者共用 spawnSubagent 执行内核, 对话记录都落盘为 transcript.jsonl; 区别在生命周期与通信能力, 不在是否落盘
+- 两者共用 spawnSubagent 执行内核, 对话记录都持久化为 transcript 序列; 区别在生命周期与通信能力, 不在是否落盘
 
 ### 去中心化协调
 
-> 共享任务列表持久化到单个 json 文件: `~/.yukino/teams/<namespace>/<team>/tasks.json`
+> 共享任务列表与其他团队数据都持久化在 SQLite: `~/.yukino/yukino.db` 的 `roster` / `mailbox` / `shared_task_board` 三张表, 行键是团队目录 `~/.yukino/teams/<projectKey>/<team-slug>`
 
 - Yukino 把协调能力以工具的形式注入每个 teammate 的工具集 (TodoWrite + SendMessage), agent 自己查看共享任务列表、自己从独立的邮箱中接收邮件, 没有中心调度器决定「下一个该谁发言」
 - 代价: 可预测性较低, agent 可能漏看消息或误认领任务
@@ -56,36 +56,35 @@ flowchart TB
 
 ```txt
 ~/.yukino/teams/<sha256(规范化项目路径)>/   # 按项目命名空间哈希隔离 (projectKey)
-  <team-slug>/
-    config.json        # TeamFile
-    inboxes/
-      leader.json      # leader 的邮箱
-      jane.json        # teammate jane 的邮箱
-    tasks.json         # 共享任务板 { nextId, tasks[] }
-    logs/              # teammate 日志目录 (过期日志清理会扫描)
+  <team-slug>/                              # 团队目录: 只做命名空间与重名判定
+
+~/.yukino/yukino.db
+  roster             (team PK, namespace, payload)      # TeamFile
+  mailbox            (seq PK, team, recipient, read, payload)
+  shared_task_board  (team PK, payload)                 # { nextId, tasks[] }
 ```
 
 - 命名空间目录是规范化 cwd 的 sha256 hex, 不同项目不能恢复、列出、修改、删除彼此的 team (src/teams/team-file.ts)
-- 团队名 sanitize: 非字母数字字符转 `-`, 小写, 得到目录 slug; slug 是 TeamManager 的规范键, config.json 里保留显示名
-- 成员名约束 `^[A-Za-z0-9_-]+$` 且不能是 `leader` (邮箱文件名就是成员名)
+- 团队名 sanitize: 非字母数字字符转 `-`, 小写, 得到目录 slug; slug 是 TeamManager 的规范键, roster 的 payload 里保留显示名; TeamCreate 用非递归 `mkdirSync` 的 EEXIST 判定重名
+- 成员名约束 `^[A-Za-z0-9_-]+$` 且不能是 `leader` (邮箱分区就是成员名)
 
-config.json (TeamFile) 字段: `name`, `description?`, `createdAt` (unix 秒), `leaderAgentId` (创建时记为 `leader`), `permissionMode` (枚举 `default` / `acceptEdits` / `plan` / `bypassPermissions`), `members[]`; 每个成员条目含 `agentId`, `name`, `agentType?`, `model?`, `joinedAt`, `worktreePath?`, `isActive`
+roster payload (TeamFile) 字段: `name`, `description?`, `createdAt` (unix 秒), `leaderAgentId` (创建时记为 `leader`), `permissionMode` (枚举 `default` / `acceptEdits` / `plan` / `bypassPermissions`), `members[]`; 每个成员条目含 `agentId`, `name`, `agentType?`, `model?`, `joinedAt`, `worktreePath?`, `isActive`
 
-- permissionMode 跟踪 leader 的当前权限模式: TeamManager.setPermissionChecker 订阅 leader 权限变化, 每次切换同步写回所有 team 的 config.json
-- config.json 的写入同样走文件锁 + 「写临时文件 + rename」, 并在锁内合并磁盘上已有成员, 持久化失败不影响内存 team 运行
+- permissionMode 跟踪 leader 的当前权限模式: TeamManager.setPermissionChecker 订阅 leader 权限变化, 每次切换通过 `writeTeamFile` 同步写回所有 team 的 roster
+- roster 写入在 `immediate` 事务里做 upsert, 并在事务内合并库里已有成员, 持久化失败不影响内存 team 运行
 
-### 邮箱文件
+### 邮箱表
 
-每个收件人一个 JSON 数组文件 `inboxes/<name>.json` (不是 jsonl), 消息结构 `{ from, text, timestamp, read?, type?, requestId?, approve? }` (src/teams/file-mailbox.ts):
+邮箱按 `team + recipient` 分区, 每条消息一行, `seq` 自增主键, `read` 标记未读/已读; 消息结构仍是 `{ from, text, timestamp, read?, type?, requestId?, approve? }` (src/teams/file-mailbox.ts):
 
-- `read` 布尔字段是每条消息的读指针, 没有单独的 .read 文件; receiveSync 一次返回全部未读并标记已读
-- 写入用「写临时文件 + rename」原子替换, 中途崩溃不会留下截断的 JSON
-- 已读消息保留上限 MAX_READ_MESSAGES = 500 条, 超出从最旧删起; 未读消息永不删
-- requeue: 把已消费的消息以未读状态追加回邮箱末尾; 用于 teammate 空闲轮询时同一批读到 shutdown_request 的场景 —— 其余消息重新入队, 下一轮再投递
+- `read` 布尔字段是每条消息的读指针, 没有单独的 .read 记录; receiveSync 一次返回全部未读并在同一事务里标记已读
+- 投递与消费都在 `immediate` 事务内完成, 中途崩溃不会留下半条记录
+- 已读消息保留上限 MAX_READ_MESSAGES = 500 条, 超出按 `seq` 从最旧删起; 未读消息永不删
+- requeue: 把已消费的消息以未读状态重新插入邮箱末尾; 用于 teammate 空闲轮询时同一批读到 shutdown_request 的场景 —— 其余消息重新入队, 下一轮再投递
 
-### 邮箱文件锁
+### 文件锁
 
-多个进程可能并发读写同一个邮箱、tasks.json、config.json, 每次读-改-写都包在 withFileSyncLock 里 (src/teams/file-lock.ts), 这是一个 Lamport bakery 式票据锁, 用 Atomics.wait 同步等待:
+跨进程竞态仍靠 `withFileSyncLock` (src/teams/file-lock.ts) 兜底 (teammate 是独立进程时, 同一条记录也会被两个进程写), 这是一个 Lamport bakery 式票据锁, 用 Atomics.wait 同步等待:
 
 - 锁目录 `<file>.lock`; 竞争者先写 `choosing-<pid>-<rand>` 条目声明选号, 再写 `ticket-<16位票号>-<pid>-<rand>` 条目 (票号 = 现有最大票号 + 1, 补零到 16 位)
 - 没有人在选号时, 最小票号获胜 (`ticket-` 条目按字典序排序, 取第一个)
@@ -102,7 +101,7 @@ config.json (TeamFile) 字段: `name`, `description?`, `createdAt` (unix 秒), `
 
 团队生命周期相关的四个顶层工具 (通信与调度工具 SendMessage / TodoWrite / TaskStop 见后文各自章节):
 
-- TeamCreate 工具: 可选参数 `name` 和 `description`; 省略 name 时团队名自动生成 `team-<uuid>`, 给出 name 时 sanitize 后作为目录 slug; 重名直接拒绝 —— 内存 slug 已存在, 或磁盘 team 目录已存在 (目录用非递归 mkdir 独占创建, EEXIST 即重名), 报 `Team '<name>' already exists. Choose a different name, or target the existing team with team_name='<name>'.` (buildTeamExistsError); 成功时创建 TeamFile、初始化空 tasks.json; 返回消息提示后续操作带上 team_name (`Team '<name>' created. Use Agent with kind="teammate" and team_name="<name>" to add teammates.`)
+- TeamCreate 工具: 可选参数 `name` 和 `description`; 省略 name 时团队名自动生成 `team-<uuid>`, 给出 name 时 sanitize 后作为目录 slug; 重名直接拒绝 —— 内存 slug 已存在, 或磁盘 team 目录已存在 (目录用非递归 mkdir 独占创建, EEXIST 即重名), 报 `Team '<name>' already exists. Choose a different name, or target the existing team with team_name='<name>'.` (buildTeamExistsError); 成功时写入 roster、初始化空共享任务板; 返回消息提示后续操作带上 team_name (`Team '<name>' created. Use Agent with kind="teammate" and team_name="<name>" to add teammates.`)
 - Agent 工具: `kind` 默认就是 `"teammate"` (DEFAULT_AGENT_KIND), 向选中的 team spawn 一个 teammate; 没有 team 时自动创建, 只有一个 team 时复用, 多 team 时必须传 team_name (否则报歧义错误); teammate 名字从 description 自动生成 (小写、空白转连字符、sanitize、截断 30 字符 = MAX_TEAMMATE_NAME_CHARS, 冲突追加 `-2` / `-3` 后缀)
 - TeamList 工具: 无参数, 列出所有 team, 每个 team 一行 `<team名>: name1 (active), name2`; 没有 team 时返回 `No active team.`
 - TeamDelete 工具: 可选 `team_name`, 停止并删除选中的 team (注销成员名字、停止全部成员、删除该 team 目录), 其他 team 不受影响; 省略时经 resolveTeam 选择, 多 team 命中同样报歧义错误
@@ -216,8 +215,8 @@ TeamTaskBoard (src/teams/task-tools.ts):
 
 SharedTaskStore (src/teams/shared-task.ts):
 
-- 持久化为 tasks.json, 结构 `{ nextId, tasks[] }`, tasks 元素是 SharedTask = StoredTask + `createdBy` (字段与依赖语义见 [task-tracking](./task-tracking.md))
-- 每次变更先拿文件锁、在锁内重新从磁盘加载再改, 跨进程写入不会撞 ID 或互相覆盖; 校验依赖图后「写临时文件 + rename」落盘
+- 持久化为 `shared_task_board` 表的一行 (行键是团队目录), 结构 `{ nextId, tasks[] }`, tasks 元素是 SharedTask = StoredTask + `createdBy` (字段与依赖语义见 [task-tracking](./task-tracking.md))
+- 每次变更先拿文件锁、在锁内重新从库里加载再改, 跨进程写入不会撞 ID 或互相覆盖; 校验依赖图后在 `immediate` 事务里 upsert 回去
 - 写入带 actor / createdBy: teammate 把 in_progress 任务的 owner 原子地写成自己的名字 (认领); 不能改别人 owner 的任务 ("already claimed by ..."); 只有 leader 能把 owner 指派给别人; 每个 teammate 同时最多一个 in_progress 任务; completed / cancelled 的任务不能直接改回 in_progress
 - 指派即通知: 写入 owner 为其他 teammate 的任务时, TeamTaskBoard 自动向该 teammate 的邮箱发一封任务分配邮件 ("Task assignment: #id ... Use TodoWrite({}) to inspect dependencies, then ... to claim it")
 - releaseOwner: 该名字名下未完成、未取消的任务重置为 owner: "" + status: "pending", 并向 leader 邮箱发 `[tasks-released] <name> exited. Unassigned tasks: #...` 请求重新分配
@@ -247,10 +246,10 @@ SharedTaskStore (src/teams/shared-task.ts):
 
 ## leader 重启恢复
 
-- 启动时 restoreFromDisk(): 遍历项目命名空间目录下的所有 team 目录, 从 config.json 重建 Team
+- 启动时 restoreFromDisk(): 按项目命名空间查 `roster` 表 (`listTeamNames`), 逐个 `get(name)` 从 roster payload 重建 Team; 内存 slug 与 roster 行一一对应
 - 崩溃时 isActive 的成员恢复为 failed 状态, 其余为 stopped, 统一不活跃
 - 对每个恢复的成员立即 releaseMemberTasks: 未完成的任务回到 owner: "" + pending, 并给 leader 邮箱发 `[tasks-released]` 通知其重新分配
-- teammate 的 worktree 路径记录在 config.json 的 worktreePath; worktree 本身存放在 `~/.yukino/worktrees/<projectKey>/<slug>` (分支 `worktree/<slug>/work`), 不在 team 目录内, 删除 team 不会删除 worktree, 保留待显式整合 (见 [worktree](./worktree.md))
+- teammate 的 worktree 路径记在 roster payload 的 `worktreePath`; worktree 本身存放在 `~/.yukino/worktrees/<projectKey>/<slug>` (分支 `worktree/<slug>/work`), 不在 team 目录内, 删除 team 不会删除 worktree, 保留待显式整合 (见 [worktree](./worktree.md))
 
 ## leader 的任务拆解策略
 

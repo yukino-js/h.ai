@@ -2,12 +2,12 @@
 title: "上下文压缩"
 description: "上下文压缩的两层机制: 第 1 层在工具结果进入历史时把大结果溢出到磁盘、只留预览; 第 2 层在 token 用量越过阈值 (或手动 /compact) 时由 LLM 生成对话摘要, 近期消息逐字保留"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/compact`、`src/tool-result`、`src/session`、`src/agent`、`src/storage`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/compact`、`src/tool-result`、`src/session`、`src/agent`、`src/storage`）在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/compact/compact.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/compact/compact.ts)、[`src/compact/recovery.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/compact/recovery.ts)、[`tests/compact-integrity.test.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/tests/compact-integrity.test.ts)
 
@@ -211,7 +211,7 @@ The conversation history before this point was compacted into the following summ
 
 Recent messages have been preserved verbatim.
 
-If you need specific details from before compaction (code snippets, error messages, etc.), use ReadFile to read the full session transcript: ~/.yukino/sessions/<projectKey>/<sessionId>.jsonl
+If you need specific details from before compaction (code snippets, error messages, etc.), use ReadFile to read the full session transcript: ~/.yukino/sessions/<projectKey>/<sessionId>
 
 ---
 
@@ -238,7 +238,7 @@ Everything above the divider is reconstructed context. For exact code, error str
 (以下是逐字保留的近期消息原文)
 ```
 
-摘要内容、会话记录路径提示、恢复附件拼接在同一条 user 消息里, 用 `---` (RECOVERY_ATTACHMENT_DIVIDER) 分隔; 路径提示告诉模型: 压缩前的完整记录仍在磁盘上 (`~/.yukino/sessions/<projectKey>/<sessionId>.jsonl`, projectKey 是工作目录规范化路径的 sha256), 需要精确细节时用 ReadFile 读回
+摘要内容、会话记录路径提示、恢复附件拼接在同一条 user 消息里, 用 `---` (RECOVERY_ATTACHMENT_DIVIDER) 分隔; 路径提示告诉模型: 压缩前的完整记录仍在 (`~/.yukino/sessions/<projectKey>/<sessionId>` 这个逻辑键, 对应 `session_records` 表中该键下的全部 revision; projectKey 是工作目录规范化路径的 sha256)。提示文案沿用 ReadFile 的说法, 但记录已经进 SQLite, 要取回原文用 `/export`（jsonl 或 html）导出
 
 恢复附件 (源码: src/compact/recovery.ts):
 
@@ -248,9 +248,9 @@ Everything above the divider is reconstructed context. For exact code, error str
 
 ### 持久化: compact_boundary
 
-压缩成功后, 会话文件追加一条 `type: "compact_boundary"` (COMPACT_BOUNDARY) 记录: agent loop 用 `saveTranscriptCompactBoundary(sessionFilePath, payload)` 按文件路径写, UI / remote 用 `saveCompactBoundary(cwd, sessionId, payload)` (两者都在 src/session/index.ts), content 是 JSON 序列化的 payload `{ summary, keep }`:
+压缩成功后, 会话记录追加一条 `type: "compact_boundary"` (COMPACT_BOUNDARY) 记录: agent loop 用 `saveTranscriptCompactBoundary(sessionFilePath, payload)` 按文件路径写, UI / remote 用 `saveCompactBoundary(cwd, sessionId, payload)` (两者都在 src/session/index.ts), content 是 JSON 序列化的 payload `{ summary, keep }`:
 
-- summary: 摘要文本 + 会话记录路径提示, 不含恢复附件 — 附件按进程重建, 持久化了下次 resume 就是旧的; 会话文件比进程活得久, 路径提示必须保留
+- summary: 摘要文本 + 会话记录路径提示, 不含恢复附件 — 附件按进程重建, 持久化了下次 resume 就是旧的; 会话记录比进程活得久, 路径提示必须保留
 - keep: 逐字保留的近期消息 (messageToKeptRecord, 含 tool_use/tool_result/thinking 块), 保证恢复会话时调用链完整; 既无文本也无工具块的消息被过滤
 
 边界记录是 append-only 的: 边界之前的原始消息仍留在文件里, 只是 resume 时不再回放。resume 时 rebuildFromSession 从尾部取最后一条有效的 boundary (损坏或 summary 为空的记录向前跳过), 重建 [摘要 user 消息] + keep 尾部 + boundary 之后追加的普通消息

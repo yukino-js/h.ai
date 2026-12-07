@@ -2,12 +2,12 @@
 title: "Worktree: git worktree 隔离子系统"
 description: "worktree 子系统: 用 git worktree 给每个并发工作单元一份独立检出, 覆盖路径与分支格式、创建与 HEAD 读取、创建后准备、进入/退出、变更检测与删除安全闸, 以及运行时所有权登记"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/worktree/`、`src/permissions/`、`src/tools/enter-worktree.ts`、`src/tools/exit-worktree.ts`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/worktree/`、`src/permissions/`、`src/tools/enter-worktree.ts`、`src/tools/exit-worktree.ts`）在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/tools/enter-worktree.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/tools/enter-worktree.ts)、[`src/worktree/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/worktree/index.ts)、[`src/agent/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/index.ts)
 

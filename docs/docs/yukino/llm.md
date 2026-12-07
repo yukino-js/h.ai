@@ -2,12 +2,12 @@
 title: "LLM"
 description: "LLM 接入层 (src/llm/): 把对话历史翻译成 Anthropic / OpenAI Responses / OpenAI Chat Completions 三种协议的 API 请求, 把 SSE 流统一映射成 StreamEvent; 覆盖思考强度映射, token 计费与 prompt cache 打点, 消息构建与配对修复, 错误分类重试, 模型发现与 ConversationManager"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/llm`、`src/conversation`、`src/config`、`src/mcp`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/llm`、`src/conversation`、`src/config`、`src/mcp`）在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/llm/client.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/llm/client.ts)、[`src/llm/anthropic.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/llm/anthropic.ts)、[`src/llm/openai.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/llm/openai.ts)、[`src/llm/retry.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/llm/retry.ts)
 
@@ -36,12 +36,16 @@ src/llm/
 ├── anthropic.ts        # AnthropicClient (Anthropic Messages API)
 ├── openai.ts           # OpenAIClient (Responses API) + OpenAICompatClient (Chat Completions)
 ├── events.ts           # StreamEvent、UsageInfo、parseToolArguments
+├── usage.ts            # UsageSnapshotSchema: 四类 token 计数的校验与快照
+├── requests.ts         # streamWithRetries: 请求级重试包装 (默认 0 次)
 ├── errors.ts           # 统一错误类型与 containsContextLengthError
-├── retry.ts            # 重试退避延迟与可中断等待
+├── retry.ts            # 按错误分类的重试退避延迟与可中断等待
 ├── model-discovery.ts  # GET /models 模型列表
 ├── constants.ts        # 重试常量、anthropic-version、缺 key 报错文案
 └── index.ts            # 库消费者的子模块命名空间导出 (LLM.<Sub>.*)
 ```
+
+计费估算不在这一层: 价格快照与 `estimateUsage` 在 `src/cache/pricing.ts`, token 用量本身由 `UsageInfo` 上报, 供压缩阈值与 TUI 状态栏消费 (见 [telemetry](./telemetry.md))。
 
 ## 请求与响应的结构
 
@@ -366,6 +370,8 @@ interface Message {
 `containsContextLengthError` 用三个正则跨协议识别上下文超长: `context_length_exceeded`、`maximum context length`、`prompts? (is )?too long` (Anthropic 返回 "prompt is too long: N tokens > M maximum", OpenAI 系及 DeepSeek 等兼容网关返回 context_length_exceeded)
 
 重试机制 (src/llm/retry.ts): `llmRetryDelay(error, attempt)` 对 RateLimitError / ServerError / NetworkError 返回等待毫秒数, 其余错误返回 undefined (不重试); attempt 达到 `MAX_RETRIES = 3` 后同样不再重试。RateLimitError 优先解析 retry-after 头 (支持秒数和 HTTP 日期两种格式), 缺省时按 `RATE_LIMIT_BASE_DELAY_MS (5000) * 2^attempt` 指数退避; ServerError / NetworkError 按 `BACKOFF_BASE_DELAY_MS (1000) * 2^attempt` 退避; 一律封顶 `MAX_DELAY_MS = 60_000`。等待由 `waitForLlmRetry` 执行, 可被 AbortSignal 中断
+
+另有一层请求级包装 `streamWithRetries` (src/llm/requests.ts): 它按 `maxRetries` 参数（缺省 `DEFAULT_REQUEST_RETRIES = 0`, 封顶 `MAX_REQUEST_RETRIES = 3`）重放整个流, 用 `REQUEST_RETRY_DELAY_MS (250) * 2^n` 退避、封顶 `MAX_REQUEST_RETRY_DELAY_MS = 30_000`; 预热请求 (`warming`) 强制 0 次重试, 且一旦已经产出事件 (`delivered`) 或连接尚未建立 (`started` 为假) 就不再重放, 避免半截输出被重复提交
 
 agent loop 的消费策略: ContextTooLongError 触发 forceCompact 压缩后重试; 瞬时错误只在**本轮还没有任何可见输出** (没有文本、thinking、工具调用) 时才静默重放 —— 已流出的内容无法撤回。重试细节见 [Agent Loop](./react-and-agent-loop.md) 的错误自愈
 

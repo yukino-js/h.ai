@@ -1,13 +1,13 @@
 ---
 title: "Yukino Code"
-description: "yukino 栏目: 终端 Coding Agent Yukino Code (npm 包 @yukino.js/yukino) 源码解析, 覆盖 ReAct 主循环与事件流、LLM 三协议接入、工具调用与 MCP、system prompt 与上下文压缩、权限/沙箱/Hook、AGENTS.md 与三层记忆、Skill 与 Slash Command、Subagent/Agent Team/Workflow/Worktree/Goal 多代理协作、TUI/Print/Remote/A2A 宿主形态, 以及遥测、任务跟踪与代码评审"
+description: "yukino 栏目: 终端 Coding Agent Yukino Code (npm 包 @yukino.js/yukino) 源码解析, 覆盖 ReAct 主循环与事件流、LLM 三协议接入、工具调用与 MCP、system prompt 与上下文压缩、权限/沙箱/Hook、AGENTS.md 与三层记忆 (SQLite 会话树)、Skill 与 Slash Command、Subagent/Agent Team/Workflow/Worktree/Goal 多代理协作、TUI/Print/Remote/A2A/ACP 宿主形态, 以及遥测、任务跟踪与代码评审"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `461ba85c72e` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`README.md`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/README.md)、[`package.json`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/package.json)、[`src/cli.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/cli.ts)
 
@@ -24,18 +24,19 @@ flowchart TB
   A --> F[多代理协作]
   F --> G[Subagent 与 Agent Team]
   F --> H[Workflow 与 Goal]
-  A --> I[TUI Print Remote A2A]
+  A --> I[TUI Print RPC Remote A2A ACP]
 ```
 
-yukino-code 仓库 `packages/yukino` (Yukino Code, npm 包 `@yukino.js/yukino`, Node `^22.19.0 || >=23.5.0`) 的系统性源码笔记, 共 27 个页面 (含本落地页). CLI 用 React 19 + Ink 7 渲染单窗格终端界面, 通过可配置的 LLM Provider 驱动「模型到工具再回到模型」的自治循环; 全部文档以该仓库源码为唯一事实依据. 总览篇见 [what-is-an-agent](./what-is-an-agent.md) 与 [yukino-code](./yukino-code.md), 其余页面按子系统拆分, 顺序与侧边栏一致.
+yukino-code 仓库 `packages/yukino` (Yukino Code, npm 包 `@yukino.js/yukino`, Node `^22.19.0 || >=23.5.0`) 的系统性源码笔记, 共 28 个页面 (含本落地页). CLI 用 React 19 + Ink 7 渲染单窗格终端界面, 通过可配置的 LLM Provider 驱动「模型到工具再回到模型」的自治循环; 全部文档以该仓库源码为唯一事实依据. 总览篇见 [what-is-an-agent](./what-is-an-agent.md) 与 [yukino-code](./yukino-code.md), 其余页面按子系统拆分, 顺序与侧边栏一致.
 
 同一 monorepo 下的 `packages/app` 是基于 `@yukino.js/yukino` 的 Electron 桌面端 (Yukino Desktop, 包名 `@yukino.js/app`), 复用同一套 runtime 与 `~/.yukino/config.yaml`; `packages/mcp` 是官方 MCP 工具集, 见 [yukino-mcp](../../fe/yukino-mcp.md). 本栏目只解析 `packages/yukino` 这个 TypeScript 终端形态.
 
 | 页面                                              | 内容概要                                                                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [a2a](./a2a.md)                                   | A2A (Agent2Agent) 互通协议: `--a2a` 模式下 Yukino 作为 A2A 服务器运行 (默认监听 127.0.0.1:18890), 基于 `@a2a-js/sdk` 以标准化服务暴露能力, 供其他 agent 或编排器发现、派发任务并消费流式状态更新                                                                                                                                           |
-| [agent-team](./agent-team.md)                     | Agent Team 网状多代理协作: 多个 team 可并存, 协作工具经 team_name 选择目标 team; 每个 teammate 是有独立上下文窗口的 agent 实例, 协调建立在共享任务板 (tasks.json) 与文件邮箱 (inboxes/) 之上, 邮件以文件加轮询投递, 突破 subagent 星型拓扑不能互通的限制; 覆盖团队解析与隔离、SendMessage/TodoWrite/TaskStop、plan 审批与 Coordinator 模式 |
-| [agents-md-and-memory](./agents-md-and-memory.md) | AGENTS.md 与三层记忆: 工作记忆 (上下文窗口本身)、持久化到磁盘的长期记忆 (用户/项目级指令文件 AGENTS.md、JSONL 会话日志加文件快照, 支撑恢复会话与检查点回退), 以及 Agent 在对话中自动积累经验的自动记忆                                                                                                                                     |
+| [acp](./acp.md)                                   | ACP (Agent Client Protocol): `--acp` 走 stdio、`--acp-ws` 走 WebSocket (默认 127.0.0.1:18889/acp), 供编辑器客户端接入; 覆盖 initialize 能力声明、new/load/resume/list/close 会话生命周期、prompt 回合到 SessionUpdate 的映射、工具种类与权限请求、模型选择与传输安全                                                                       |
+| [agent-team](./agent-team.md)                     | Agent Team 网状多代理协作: 多个 team 可并存, 协作工具经 team_name 选择目标 team; 每个 teammate 是有独立上下文窗口的 agent 实例, 协调建立在共享任务板 (shared_task_board) 与库内邮箱 (mailbox) 之上, 打破 subagent 星型拓扑不能互通的限制; 覆盖团队解析与隔离、SendMessage/TodoWrite/TaskStop、plan 审批与 Coordinator 模式             |
+| [agents-md-and-memory](./agents-md-and-memory.md) | AGENTS.md 与三层记忆: 工作记忆 (上下文窗口本身)、持久化到磁盘的长期记忆 (用户/项目级指令文件 AGENTS.md、SQLite 会话树记录加文件快照, 支撑恢复会话与检查点回退), 以及 Agent 在对话中自动积累经验的自动记忆                                                                                                                                     |
 | [code-review](./code-review.md)                   | Code Review: 收敛为一条 `/review` slash command 加一个内置 `review` subagent 角色, 审查 agent 用 gh CLI 拉取 PR 详情与 diff、用常规只读工具读代码与项目指令, 发现以文字直接返回当前会话供主 agent 继续动作                                                                                                                                 |
 | [context-compaction](./context-compaction.md)     | 上下文压缩的两层机制: 第 1 层在工具结果进入历史时把大结果溢出到磁盘、只留预览; 第 2 层在 token 用量越过阈值 (或手动 /compact) 时由 LLM 生成对话摘要, 近期消息逐字保留                                                                                                                                                                      |
 | [function-calling](./function-calling.md)         | 工具调用 (function calling): LLM 负责决策、CLI 负责执行 — 覆盖协议本身、Tool 接口与 ToolRegistry、内置工具的实现要点、各宿主的装配差异, 以及流式解析和执行管线                                                                                                                                                                             |

@@ -2,12 +2,12 @@
 title: "cache_aside: 用禁写标记而非加锁关闭缓存旧值窗口"
 description: "解析 components/cache_aside: Disable/Enable 禁写标记、PutWhenEnable 原子检查写入、NullData 防穿透哨兵、TTL 抖动与 Redis/MySQL 适配器"
 local_path: "$HOME/github/yukino.go/components/cache_aside"
-local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
+local_commit: "ed36d12ce8071f35930d0a4c18bffcf4ed28a9e1"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go/components/cache_aside` 在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go/components/cache_aside` 在 `ed36d12ce80` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`example/example_test.go`](https://github.com/hangtiancheng/yukino.go/blob/main/components/cache_aside/example/example_test.go)、[`mysql/db.go`](https://github.com/hangtiancheng/yukino.go/blob/main/components/cache_aside/mysql/db.go)、[`redis/cache.go`](https://github.com/hangtiancheng/yukino.go/blob/main/components/cache_aside/redis/cache.go)
 

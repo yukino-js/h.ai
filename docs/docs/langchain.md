@@ -2,12 +2,12 @@
 title: "LangChain.js 1.x: Monorepo、Runnable 内核与 createAgent 中间件体系"
 description: "拆解 LangChain.js 1.x 的 monorepo 包布局、langchain-core 的 Runnable 与消息/工具抽象、provider 集成模式、langchain 主包的 createAgent 与中间件体系, 以及构建、测试与发布设施。"
 local_path: "$HOME/Downloads/langchainjs"
-local_commit: "befbaf76c9c03597981a75771dbffd9544946d52"
+local_commit: "50dd27d0f3788a97b122a63f5118484421dea9a6"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/Downloads/langchainjs` 在 `befbaf76c9c` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/Downloads/langchainjs` 在 `50dd27d0f37` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`libs/langchain/src/agents/ReactAgent.ts`](https://github.com/langchain-ai/langchainjs/blob/main/libs/langchain/src/agents/ReactAgent.ts)、[`libs/langchain/src/agents/middleware/index.ts`](https://github.com/langchain-ai/langchainjs/blob/main/libs/langchain/src/agents/middleware/index.ts)、[`libs/langchain-core/src/runnables/base.ts`](https://github.com/langchain-ai/langchainjs/blob/main/libs/langchain-core/src/runnables/base.ts)
 

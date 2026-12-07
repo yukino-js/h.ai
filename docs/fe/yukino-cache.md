@@ -2,12 +2,12 @@
 title: Yukino cache：groupcache 架构的 Node 移植与 P2P 分片读穿透
 description: 基于 yukino.js 1afcb40eef9 的 packages/cache 源码解析，梳理 Group/LruStore/SingleFlightGroup/ConHashMap/ClientPicker/Server/etcd 注册发现的真实实现与一致性边界
 local_path: "$HOME/github/yukino.js/packages/cache"
-local_commit: "3ccfebe83fac95f154d24dbd751846781f0f54fd"
+local_commit: "dd79ab26d150eb51c2d1087fe1df547d83c60d7c"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.js/packages/cache` 在 `3ccfebe83fa` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.js/packages/cache` 在 `dd79ab26d15` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/index.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/cache/src/index.ts)、[`src/cache.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/cache/src/cache.ts)、[`src/proto/yukino.proto`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/cache/src/proto/yukino.proto)、[`tests/single-flight.test.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/cache/tests/single-flight.test.ts)
 

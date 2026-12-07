@@ -2,12 +2,12 @@
 title: "Goal"
 description: "持久目标 (Persistent Goal): GoalManager 状态机、/goal 命令与 Goal 工具三件套, 让 agent 跨轮次、跨用户消息朝一个目标自动推进 — 循环退出前先问是否续跑, 直到完成、受阻或预算耗尽"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/goal`、`src/tools`、`src/agent`、`src/subagent`、`src/session`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/goal`、`src/tools`、`src/agent`、`src/subagent`、`src/session`）在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/goal/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/goal/index.ts)、[`src/tools/goal.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/tools/goal.ts)、[`tests/goal.test.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/tests/goal.test.ts)
 
@@ -22,7 +22,7 @@ local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
 ```mermaid
 flowchart LR
   U[/goal 命令/] --> M[GoalManager 状态机]
-  M --> P[goal_state 记录持久化到会话日志]
+  M --> P[goal_state 记录持久化到会话记录]
   A[Goal 工具 get / update] --> M
   M --> R[每轮 reminder 注入历史]
   R --> L[agent loop 执行任务回合]
@@ -36,7 +36,7 @@ flowchart LR
 
 | 组件                            | 操作者 | 职责                                                                                                         |
 | ------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------ |
-| GoalManager (src/goal/index.ts) | 系统   | 目标状态机, 持久化到会话日志, token 和轮次记账, 生成续跑 prompt、预算总结和每轮 reminder                     |
+| GoalManager (src/goal/index.ts) | 系统   | 目标状态机, 持久化到会话记录, token 和轮次记账, 生成续跑 prompt、预算总结和每轮 reminder                     |
 | /goal 命令                      | 用户   | 设置/替换/暂停/恢复/继续/完成/清空目标 (见 [slash-command](./slash-command.md))                              |
 | Goal 工具 (src/tools/goal.ts)   | agent  | 只读查询 `action: get` 和汇报 `action: update` (status: `in_progress` / `complete` / `blocked`, 必附 reason) |
 
@@ -76,11 +76,11 @@ GoalSchema = {
 
 ## 持久化: goal_state 记录
 
-每次状态变化, `persist()` 向会话 jsonl 追加一条 `role: "system"`、`type: "goal_state"` (GOAL_RECORD) 的记录, content 是当前 GoalState 的 JSON; `clear()` 写入 JSON `null` 作为墓碑。`get()` 返回的 `activeMs` 是 `state.activeMs` 加上 `activeSince` 至今的实时累计值
+每次状态变化, `persist()` 向会话记录追加一条 `role: "system"`、`type: "goal_state"` (GOAL_RECORD) 的记录, content 是当前 GoalState 的 JSON; `clear()` 写入 JSON `null` 作为墓碑。`get()` 返回的 `activeMs` 是 `state.activeMs` 加上 `activeSince` 至今的实时累计值
 
-恢复逻辑: 构造 `GoalManager(cwd, sessionId)` 时用 `loadSession` 扫描整份会话日志, 取最后一条能解析的 `goal_state` 记录作为当前状态, `null` 墓碑表示已清空。这带来三个性质:
+恢复逻辑: 构造 `GoalManager(cwd, sessionId)` 时用 `loadSession` 扫描整份会话记录, 取最后一条能解析的 `goal_state` 记录作为当前状态, `null` 墓碑表示已清空。这带来三个性质:
 
-- `/resume` 恢复会话后目标原样恢复; 会话日志被回退 (truncate) 时目标状态也跟着回退
+- `/resume` 恢复会话后目标原样恢复; 回退到旧分支后目标状态也跟着回退 —— 加载只沿活动分支 (`getEntryPath`) 取记录, 分支之外的 `goal_state` 读不到
 - 对话重建 (rebuildFromSession) 只回放 user/assistant 消息, system 记录被丢弃, 所以 `goal_state` 永远不会进入对话历史, 也不受上下文压缩影响 —— 压缩边界前后的目标状态都能找回 (见 [context-compaction](./context-compaction.md))
 - 解析失败的记录被跳过, 保留上一条有效状态
 
@@ -197,7 +197,7 @@ agent 用 Goal 工具汇报时, 三种 status 都要附非空 reason, 且只有 
 /goal clear
 ```
 
-交互 UI、print、remote 共享同一套 GoalManager + `handleGoalCommand`, 目标行为一致: 设置/恢复目标后立即起跑, 运行中可随时 status / pause / clear / complete, 预算和轮次账目全程持久化在会话日志里
+交互 UI、print、remote 共享同一套 GoalManager + `handleGoalCommand`, 目标行为一致: 设置/恢复目标后立即起跑, 运行中可随时 status / pause / clear / complete, 预算和轮次账目全程持久化在会话记录里
 
 ---
 

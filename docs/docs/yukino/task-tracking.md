@@ -2,12 +2,12 @@
 title: "Task Tracking: 任务板与后台任务两套机制"
 description: "两套同名不同义的 task 机制: TodoWrite 任务板 (私有板与团队共享板、原子增量编辑、依赖校验) 与 TaskManager 后台任务 (登记、通知、TaskOutput/TaskStop), 含多团队下的板选择语义"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/print/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/print/index.ts)、[`src/todo/store.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/todo/store.ts)、[`src/ui/app.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/ui/app.tsx)
 
@@ -33,7 +33,7 @@ flowchart LR
   subgraph Board["任务板 Task Board"]
     direction TB
     TB1[TodoWrite 工具] --> TB2[TaskList / TeamTodoWriteTool]
-    TB2 --> TB3[tasks.json 持久化]
+    TB2 --> TB3[task_board / shared_task_board 表]
   end
   subgraph TM["后台任务 TaskManager"]
     direction TB
@@ -46,15 +46,15 @@ flowchart LR
 
 ## 一、私有任务板
 
-每个会话一块私有任务板, 由 `TaskList`（`src/todo/index.ts`）在内存里持有, 通过 `TaskStore`（`src/todo/store.ts`）持久化到会话产物目录:
+每个会话一块私有任务板, 由 `TaskList`（`src/todo/index.ts`）在内存里持有, 通过 `TaskStore`（`src/todo/store.ts`）持久化到 SQLite:
 
 ```txt
-~/.yukino/sessions/artifacts/<sessionId>/tasks.json
+~/.yukino/yukino.db  →  task_board  (sessionId VARCHAR PRIMARY KEY, payload TEXT)
 ```
 
-- 落盘格式是 `{ nextId, tasks }` 快照: `nextId` 是下一个待分配的整数 id, `tasks` 是 `StoredTask[]`。
-- 写入走「临时文件 + 原子 rename」（临时名带随机 UUID 后缀）, 读者和崩溃都不会看到半截 JSON。
-- 加载时用 `TaskSnapshotSchema` 校验, 并要求每个 task 的 id 都小于 `nextId`, 否则拒绝加载。
+- 落库格式是 `{ nextId, tasks }` 快照: `nextId` 是下一个待分配的整数 id, `tasks` 是 `StoredTask[]`。
+- 读改写包在 `immediate` 事务里（`update` 先 `read` 再 `save`）, 别的进程拿不到中间态。
+- 加载时用 `TaskSnapshotSchema` 校验, 并要求每个 task 的 id 都小于 `nextId`、依赖关系自洽（`validateTaskDependencies`）, 否则拒绝加载。
 - `/resume` 或切换会话时对同一个 `TaskList` 调 `useStore(new TaskStore(sessionId))` 重新载入, 任务板随会话恢复（`src/ui/app.tsx`）。
 
 板子用 `boardId` 标识来源: 私有板是 `private:<sessionId>`（前缀 `PRIVATE_BOARD_ID_PREFIX = "private:"`）; 没有绑定 store 的纯内存板是 `private:<随机 UUID>`; 团队共享板是 `team:<团队名>`（前缀 `TEAM_BOARD_ID_PREFIX`, 见 [agent-team](./agent-team.md)）。
@@ -114,7 +114,7 @@ TaskManager（`src/subagent/task-manager.ts`）登记的是运行时后台任务
   - `workflow-` 后台 Workflow 运行（`src/workflow/service.ts`）。
 - 每条任务带一个 `kind`: `agent` | `shell` | `workflow`; 宿主据此决定等待策略 —— 例如 print 模式收尾时 `waitAll(task => task.kind !== "shell")` 只等 agent/workflow, 不等可能永远运行的 shell（dev server）, 那些留到退出时 kill（`src/print/index.ts`）。
 - 状态是 `running` | `completed` | `failed` | `cancelled`; 已结束且已通知的任务在内存里最多保留 `MAX_RETAINED_FINISHED_TASKS = 200` 条, 超出时淘汰最旧的, running 任务永不淘汰。
-- 后台任务还会落盘到 `~/.yukino/sessions/artifacts/<sessionId>/background-tasks/<task_id>.json`（`BackgroundTaskStore`, `src/subagent/task-store.ts`）; 会话恢复时 `running` 记录被改判为 `failed` 并附「session restored」错误。
+- 后台任务还会落库到 `background_tasks` 表（`sessionId + id` 主键, `BackgroundTaskStore`, `src/subagent/task-store.ts`）; 会话恢复时 `running` 记录被改判为 `failed` 并附「session restored」错误。
 
 任务结束后, 结果被 `formatAgentTaskNotification` 包成一段 XML:
 

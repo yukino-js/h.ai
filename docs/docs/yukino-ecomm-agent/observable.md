@@ -2,12 +2,12 @@
 title: "可观测性和数据飞轮"
 description: "从 server 源码出发, 讲清 Langfuse 双链路 tracing、防劣化的离线评测流水线与 job runner、阅读笔记、幻觉案例台账, 以及低置信问题池驱动的数据飞轮闭环"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "0bb9d707e4608455a79f3d4e91ce3d17c315c102"
+local_commit: "8d17c35f49606d7504c8c00b6bf2c300bce8d95f"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/core/`、`server/src/api/`、`server/scripts/`）在 `0bb9d707e46` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/core/`、`server/src/api/`、`server/scripts/`）在 `8d17c35f496` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/core/observability.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/core/observability.ts)、[`server/src/core/flywheel.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/core/flywheel.ts)、[`server/src/core/jobs.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/core/jobs.ts)、[`server/main.js`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/main.js)
 
@@ -76,27 +76,27 @@ trace 能看到某一条请求, 但更新知识库/prompt、更换某个节点�
 
 ### eval-rag: RAG 四策略对比
 
-`scripts/eval-rag.ts`, 数据集是 `tests/data/eval_rag.jsonl`, 共 500 条样本 (5 桶各 100 条), 问题桶为 A_policy 政策、B_model 型号、C_colloquial 口语、E_multi 跨文档 (参与评分), 外加 D_absent 库外问题 (只测拒答). 支持 `--skip-gen` 只跑确定性阶段. 三个阶段:
+`server/scripts/eval-rag.ts`, 数据集是 `server/tests/data/eval_rag.jsonl`, 共 500 条样本 (5 桶各 100 条), 问题桶为 A_policy 政策、B_model 型号、C_colloquial 口语、E_multi 跨文档 (参与评分), 外加 D_absent 库外问题 (只测拒答). 支持 `--skip-gen` 只跑确定性阶段. 三个阶段:
 
 1. 检索: 4 种策略 (vector / bm25 / hybrid / hybrid_rerank) × 4 类问题桶, 每策略取 top-10, 按期望 section 在命中列表中的排名算 Recall@5 和 MRR, 分桶加 overall. 检索并发 5, 单次调用 45 秒超时, 失败重试一次.
 2. 证据覆盖率: 确定性机械匹配 —— 标准答案的关键点在 top-10 证据文本中出现的比例 (归一化空白后子串匹配), 不经过 LLM, 结果可复现.
 3. 生成: 把各策略检出的证据喂给同一个生成 prompt (`RAG_ANSWER_PROMPT`) 产出答案. 答案覆盖率由 LLM 评审数关键点; 忠实度 (faithfulness) 只对生产策略 `hybrid_rerank` 评, 用 `FAITHFULNESS_PROMPT` + `temperature: 0` 的结构化评审; D_absent 样本走生产的 `query_faq` 管线, `sufficient=false` 记为正确拒答, 得到库外拒答率. 另有型号机械闸门 (`core/model-guard.ts`): 答案里出现证据中不存在的型号串会被检出并带修复提示重试一次, 统计命中数和救回数. 如果生成阶段的所有调用全部失败, 脚本抛错拒绝记录零分, 避免把上游故障写进报告.
 
-报告写 `data/rag/reports/rag_eval.json` 和 `.txt` (meta 含样本数、知识库 chunk 数、`recall_k=5`、`retrieve_k=10`、生成模型、时间). /rag-eval 页面只读这两个产物, 不重算; 最佳策略按 overall MRR 选出.
+报告写 `server/data/rag/reports/rag_eval.json` 和 `.txt` (meta 含样本数、知识库 chunk 数、`recall_k=5`、`retrieve_k=10`、生成模型、时间). /rag-eval 页面只读这两个产物, 不重算; 最佳策略按 overall MRR 选出.
 
 ### eval-flywheel: 趋势记录
 
-`scripts/eval-flywheel.ts`, 固定的生产管线跑一轮 (hybrid_rerank 检索 → 生成 → 忠实度评审 → D_absent 拒答), 把 `recall_at_5` / `mrr` / `faithfulness` / `refusal_rate` 四个指标连同一轮的 `triggeredBy`、`datasetSize` 写进 `eval_run` 表. CLI 默认附加 `--triggered-by manual`. 跑完打印最近 10 轮趋势表, 相邻轮差值超过 0.005 标 ↑ 或 ⚠↓, 并列出回归指标; 趋势文本写 `data/observability/reports/eval_trend.txt`. 它存在的目的就是验证飞轮把人工答案写回知识库之后, 质量有没有被拖下水.
+`server/scripts/eval-flywheel.ts`, 固定的生产管线跑一轮 (hybrid_rerank 检索 → 生成 → 忠实度评审 → D_absent 拒答), 把 `recall_at_5` / `mrr` / `faithfulness` / `refusal_rate` 四个指标连同一轮的 `triggeredBy`、`datasetSize` 写进 `eval_run` 表. CLI 默认附加 `--triggered-by manual`. 跑完打印最近 10 轮趋势表, 相邻轮差值超过 0.005 标 ↑ 或 ⚠↓, 并列出回归指标; 趋势文本写 `server/data/observability/reports/eval_trend.txt`. 它存在的目的就是验证飞轮把人工答案写回知识库之后, 质量有没有被拖下水.
 
 ### calibrate-confidence: 阈值扫描
 
-`scripts/calibrate-confidence.ts`: 对评测集全量样本跑 hybrid_rerank 检索并算证据置信度, 先给可答样本和库外样本各出一份分位数分布 (n / min / p25 / median / p75 / max); 然后在 0.05 到 0.95 以 0.01 步长扫描候选阈值, 每个阈值记录库内可答问题的通过率 (`conf >= t` 的比例) 和库外应拒问题的漏放率, 以 Youden J (通过率 − 漏放率) 最大的点作为推荐阈值. 报告写 `data/observability/reports/confidence_calibration.json` / `.txt`.
+`server/scripts/calibrate-confidence.ts`: 对评测集全量样本跑 hybrid_rerank 检索并算证据置信度, 先给可答样本和库外样本各出一份分位数分布 (n / min / p25 / median / p75 / max); 然后在 0.05 到 0.95 以 0.01 步长扫描候选阈值, 每个阈值记录库内可答问题的通过率 (`conf >= t` 的比例) 和库外应拒问题的漏放率, 以 Youden J (通过率 − 漏放率) 最大的点作为推荐阈值. 报告写 `server/data/observability/reports/confidence_calibration.json` / `.txt`.
 
 运行时实际生效的阈值是 `EVIDENCE_CONFIDENCE_THRESHOLD` (默认 0.26), /observability 页面会把 in-use 和推荐值对比, 给出 match / conservative / aggressive 三种结论; 扫描细节和置信度公式的权重 (`W_TOP1=0.5`、`W_VALID=0.2`、`W_MARGIN=0.2`、`W_KEY=0.1`) 也一并展示. 阈值卡得过严时, 被误拦的可答问题会落进问题池, 成为数据飞轮的燃料.
 
 ### cost-report: 按意图分类的 token 账单
 
-`scripts/cost-report.ts`, `--days` 默认 7, 需要 langfuse 已配置且窗口内有 trace. 脚本调 langfuse 的 `GET /api/public/metrics` (Basic auth, view=observations, 度量 `sum(totalTokens)`, 维度 `tags` + `traceId`), 从 `intent:xxx` 标签聚合出每个意图的请求数、总 token、平均 token 和占比, 按总 token 降序, 头号消费者标 ← top spender; 报告写 `data/observability/reports/cost_by_intent.json` / `.txt`.
+`server/scripts/cost-report.ts`, `--days` 默认 7, 需要 langfuse 已配置且窗口内有 trace. 脚本调 langfuse 的 `GET /api/public/metrics` (Basic auth, view=observations, 度量 `sum(totalTokens)`, 维度 `tags` + `traceId`), 从 `intent:xxx` 标签聚合出每个意图的请求数、总 token、平均 token 和占比, 按总 token 降序, 头号消费者标 ← top spender; 报告写 `server/data/observability/reports/cost_by_intent.json` / `.txt`.
 
 这张账单指导模型选型: 平均 token 高说明一个问题触发多次模型调用 (多步工具链), 和请求数无关; 读者据此决定先给哪个意图瘦身 prompt, 或把哪类调用换到更小的模型. 代码层面, `core/llm.ts` 的 `resolveSlot` 支持按 slot 独立配置模型 —— `chat` / `intent` / `summary` 各有自己的 `*_MODEL` / `*_BASE_URL` / `*_API_KEY` (`INTENT_MODEL` 等), 未配置的 slot 回落到 chat, 所以「给某个环节换小模型」不需要改代码, 改环境变量即可.
 

@@ -2,12 +2,12 @@
 title: "yukino scheduled_task 源码解析"
 description: "apps/scheduled_task 是一个独立可执行服务：cron 预展开成任务行、Redis 有序集合按分钟与分片扇出、per-(minute,bucket) 分布式锁、二级精度触发、HTTP 回调执行、bloom 去重与 Prometheus 指标"
 local_path: "$HOME/github/yukino.go/apps/scheduled_task"
-local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
+local_commit: "ed36d12ce8071f35930d0a4c18bffcf4ed28a9e1"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go/apps/scheduled_task` 在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go/apps/scheduled_task` 在 `ed36d12ce80` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`internal/app/webserver/app.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/scheduled_task/internal/app/webserver/app.go)、[`cmd/scheduled_task/main.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/scheduled_task/cmd/scheduled_task/main.go)、[`common/consts/timer.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/scheduled_task/common/consts/timer.go)
 

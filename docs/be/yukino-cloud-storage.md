@@ -2,12 +2,12 @@
 title: "yukino cloud_storage 源码解析"
 description: "apps/cloud_storage 把一个异步日志系统与两层云存储服务拼成三个守护进程：storaged 的 low/deep 分层上传与 Range 下载、storage-agent 的目录扫描去重上传、logbackupd 的 RPC 远程备份，以及 configs 三份 JSON 如何装配全局组件"
 local_path: "$HOME/github/yukino.go/apps/cloud_storage"
-local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
+local_commit: "ed36d12ce8071f35930d0a4c18bffcf4ed28a9e1"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go/apps/cloud_storage` 在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go/apps/cloud_storage` 在 `ed36d12ce80` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`configs/log.json`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/cloud_storage/configs/log.json)、[`cmd/logbackupd/main.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/cloud_storage/cmd/logbackupd/main.go)、[`configs/agent.json`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/cloud_storage/configs/agent.json)
 
@@ -129,14 +129,21 @@ cloud_storage 是 C++ 项目的 Go 重写，README 把它概括成"嫁接在小�
 
 `cmd/storaged` 的 `run()` 顺序是：加载 `storage.Config` → `logging.Setup` → `storage.NewManager(cfg.StorageInfoFile)` → `storage.NewService(cfg, data, logger)` → `signal.NotifyContext` → `svc.Run(ctx)`。`Run` 先同步 `net.Listen`，让端口占用错误在宣称监听之前暴露；随后构造 `http.Server`，只设 `ReadHeaderTimeout = 15s` 与 `IdleTimeout = 60s`，**故意不设 `ReadTimeout`/`WriteTimeout`**，因为上传下载是流式传输，限额改由 `http.MaxBytesReader` 负责。
 
-`Service.Handler()` 用 `yukino.New()` 建应用，装 `yukino.Recovery()` 和自定义 `accessLog()` 中间件，注册三条路由：
+`Service.Handler()` 用 `yukino.New()` 建应用，装 `yukino.Recovery()` 和自定义 `accessLog()` 中间件，注册页面、静态资源与存储三类路由：
 
 ```text
 GET  /                       -> handleList       内嵌模板渲染文件列表
+GET  /h-icon.svg|/h-mark.svg -> serveAsset      内嵌品牌 SVG（image/svg+xml）
+GET  /h-icon.png|/h-mark.png -> serveAsset      内嵌品牌 PNG（image/png）
+GET  /favicon.ico            -> serveAsset      图标（image/x-icon）
+GET  /apple-touch-icon-180x180.png -> serveAsset
+GET  /theme-icon.js          -> serveAsset      主题切换脚本（text/javascript）
 POST /upload                 -> handleUpload     接收 low/deep 上传
 GET  {prefix}/*name          -> handleDownload   下载（GET 不隐式覆盖 HEAD）
 HEAD {prefix}/*name          -> handleDownload   显式注册，交给 http.ServeContent
 ```
+
+`serveAsset` 是返回中间件的工厂：固定 `Content-Type` 与 `Cache-Control: public, max-age=86400`，再用 `ctx.Data(body)` 写回；资源本身经 `//go:embed web/*` 打进二进制，不依赖运行目录。
 
 `accessLog()` 在 `next()` 返回后用 `ctx.Method`、`ctx.Request.URL.Path`、`ctx.Status` 和耗时记一行 `Infof`，把所有输出统一到异步日志管道。
 

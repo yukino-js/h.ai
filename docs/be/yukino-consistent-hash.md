@@ -2,12 +2,12 @@
 title: "consistent_hash: 带所有权索引与迁移计划的一致性哈希"
 description: "解析 components/consistent_hash: 加权虚拟节点环、HashRing 接口、FNV 分数归一化、migrateIn/migrateOut 区间推导、迁移回滚与跳表/Redis 双后端"
 local_path: "$HOME/github/yukino.go/components/consistent_hash"
-local_commit: "1e0ee98e37d26cd342400c714b3356c713386502"
+local_commit: "ed36d12ce8071f35930d0a4c18bffcf4ed28a9e1"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go/components/consistent_hash` 在 `1e0ee98e37d` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go/components/consistent_hash` 在 `ed36d12ce80` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`local/hash_ring.go`](https://github.com/hangtiancheng/yukino.go/blob/main/components/consistent_hash/local/hash_ring.go)、[`redis/hash_ring.go`](https://github.com/hangtiancheng/yukino.go/blob/main/components/consistent_hash/redis/hash_ring.go)、[`encryptor.go`](https://github.com/hangtiancheng/yukino.go/blob/main/components/consistent_hash/encryptor.go)
 

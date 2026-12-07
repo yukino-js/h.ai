@@ -2,12 +2,12 @@
 title: "HTTP API 和管理台"
 description: "HTTP API 和管理台: API 服务拓扑与启动顺序、server/main.js 离线任务入口、统一错误约定, 对话 / 知识库 / 数据飞轮与评测 / 管理各端点的请求响应契约、job runner, 以及 Lit 前端控制台的路由与架构要点"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "0bb9d707e4608455a79f3d4e91ce3d17c315c102"
+local_commit: "8d17c35f49606d7504c8c00b6bf2c300bce8d95f"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/api/`、`server/src/core/`、`client/`）在 `0bb9d707e46` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/api/`、`server/src/core/`、`client/`）在 `8d17c35f496` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/core/jobs.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/core/jobs.ts)、[`client/vite.config.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/client/vite.config.ts)、[`server/src/api/http.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/api/http.ts)
 
@@ -142,8 +142,8 @@ flowchart TD
 
 ## 知识库 API (/api/kb/*)
 
-- `GET /api/kb/overview`: chunk 统计 `{ total, pending, done, by_content_type, key_clause }`、最近 12 条 chunk、挖掘暂存统计、`db_error`、向量库状态 `{ online, count, collection }` (`count` 为本地向量库向量数)、`consistent` (`pending == 0` 且 `done ==` 向量库数量)、材料清单 `sources` (`data/kb/` 下 6 个文件: product-faq.md → faq、returns-policy.md → policy、after-sales-manual.md → manual、product-specs.md → spec、member-benefits.md → policy、billing-shipping.md → policy)、`content_types` 说明 (faq / policy / manual / spec) 以及 7 个知识库相关 job 的状态;
-- `POST /api/kb/preview`: `{ text?, file?, content_type? }` 预览切割结果, 不写库. `file` 必须属于材料清单 (读取 `data/kb/<file>`); 粘贴文本要求非空、不超过 40000 字符且 `content_type ∈ faq / policy / manual / spec`. 响应含切割特征 `features` (sections、table_split、overlap、multi_piece_sections)、与库内及本批次指纹比对的 `duplicate` 标记和 `dedup_known`;
+- `GET /api/kb/overview`: chunk 统计 `{ total, pending, done, by_content_type, key_clause }`、最近 12 条 chunk、挖掘暂存统计、`db_error`、向量库状态 `{ online, count, collection }` (`count` 为本地向量库向量数)、`consistent` (`pending == 0` 且 `done ==` 向量库数量)、材料清单 `sources` (`server/data/kb/` 下 6 个文件: product-faq.md → faq、returns-policy.md → policy、after-sales-manual.md → manual、product-specs.md → spec、member-benefits.md → policy、billing-shipping.md → policy)、`content_types` 说明 (faq / policy / manual / spec) 以及 7 个知识库相关 job 的状态;
+- `POST /api/kb/preview`: `{ text?, file?, content_type? }` 预览切割结果, 不写库. `file` 必须属于材料清单 (读取 `server/data/kb/<file>`); 粘贴文本要求非空、不超过 40000 字符且 `content_type ∈ faq / policy / manual / spec`. 响应含切割特征 `features` (sections、table_split、overlap、multi_piece_sections)、与库内及本批次指纹比对的 `duplicate` 标记和 `dedup_known`;
 - `POST /api/kb/ingest`: 单条录入, 校验规则同 preview 的文本分支. 与库内指纹重复的 chunk 跳过 (响应 `skipped` + 最多 5 条 `skipped_samples`); 查重和落库都依赖本地库, 不可达返回 `503`. 非重复部分以 pending 状态双写, `vectorize` (默认 `true`) 时立即向量化; 向量化失败返回 `502` 但 chunk 仍保留 pending, 修好 embedding 上游后重新向量化即可, 无需重录;
 - `POST /api/kb/vectorize`: 向量化所有 pending chunk, 返回 `{ vectorized, chunk_stats, milvus }`; embedding 上游失败 `502`;
 - `POST /api/kb/search`: `{ q, strategy?, top_k? }` 检索试验, `strategy` 四种 (默认 `vector`: `vector` / `bm25` / `hybrid` / `hybrid_rerank`, 见 [RAG](./rag.md)), `top_k` 1-20 默认 5, 返回 `{ q, strategy, top_k, hits: [{ id, question, answer, score, rerank_score, section_path, content_type, category }] }`; 检索失败 `502`;
@@ -163,10 +163,10 @@ flowchart TD
 - `GET /api/review/:review_id`: 条目详情 + `approved_answer` + `raws` (归并进该标准化问题的每条原始问题: `{ raw_question, source, reason, retrieved_chunks, created_at }`); 不存在时 `404` "Knowledge gap not found";
 - `POST /api/review/:review_id/approve` `{ approved_answer }`: 仅 `pending_review` 可审 (否则 `409`); 批准答案以 `faq` 类型 chunk 写入知识库并向量化, 写回失败回滚 chunk、返回 `502`, 状态不变可重试; 状态更新遇并发冲突返回 `409` (知识已写入, 需人工核对); 成功返回 `{ ok, chunk_ids }`;
 - `POST /api/review/:review_id/reject`: 仅 `pending_review` 可拒, 否则 `404` / `409`;
-- `GET /api/rag-eval/overview`: 读取 `data/rag/reports/rag_eval.json` (报告不存在时返回 `present: false` 与重跑提示). 数据集 `tests/data/eval_rag.jsonl` 共 500 条样本 (5 桶各 100 条). 有报告时返回 `meta`、`retrieval` (四策略)、`evidence_coverage`、`generation`、`read_notes`、`best` (MRR 最高的策略)、`strategies`、`buckets` (`A_policy` / `B_model` / `C_colloquial` / `E_multi`) 以及产物文件状态与 `eval-rag` job 状态; 页面只读产物, 从不重算;
+- `GET /api/rag-eval/overview`: 读取 `server/data/rag/reports/rag_eval.json` (报告不存在时返回 `present: false` 与重跑提示). 数据集 `server/tests/data/eval_rag.jsonl` 共 500 条样本 (5 桶各 100 条). 有报告时返回 `meta`、`retrieval` (四策略)、`evidence_coverage`、`generation`、`read_notes`、`best` (MRR 最高的策略)、`strategies`、`buckets` (`A_policy` / `B_model` / `C_colloquial` / `E_multi`) 以及产物文件状态与 `eval-rag` job 状态; 页面只读产物, 从不重算;
 - `GET /api/rag-eval/faith-cases?status=&page=&size=`: 幻觉案例台账分页 (`page` ≥ 1 默认 1, `size` 1-50 默认 5, `status` ∈ `unresolved` / `resolved` / `dismissed`), 返回 `items`、`total`、`pages`、`counts` 与 `hallucination` 汇总 (evaluated、judged_rate、confirmed_rate、ledger 等); resolved 后又变回 unresolved 的案例带 `reopened: true`;
 - `POST /api/rag-eval/faith-cases/:case_id/status` `{ status, resolution }`: 标记 `resolved` 必须写明如何解决, 标记 `dismissed` 必须写明为何无需改动 (`resolution` ≤ 300 字符, 否则 `400`); 案例不存在 `404`;
-- `GET /api/observability/overview`: 三个块 —— `cost` (读取 `data/observability/reports/cost_by_intent.json`, 对应 `cost-report` job, 含按意图的 token 账单 rows / total_tokens / total_requests / top)、`trend` (数据库中最近 10 轮评测运行, 指标为 `recall_at_5` / `recall_at_10` / `mrr` / `faithfulness` / `refusal_rate`, 对应 `eval-flywheel` job)、`calibration` (读取 `confidence_calibration.json`, 对应 `calibrate-confidence` job; `in_use` 为 `EVIDENCE_CONFIDENCE_THRESHOLD` 默认 0.26, 权重 top1 = 0.5、valid_count = 0.2、margin = 0.2、key_clause = 0.1, `in_sync` ∈ `match` / `conservative` / `aggressive`).
+- `GET /api/observability/overview`: 三个块 —— `cost` (读取 `server/data/observability/reports/cost_by_intent.json`, 对应 `cost-report` job, 含按意图的 token 账单 rows / total_tokens / total_requests / top)、`trend` (数据库中最近 10 轮评测运行, 指标为 `recall_at_5` / `recall_at_10` / `mrr` / `faithfulness` / `refusal_rate`, 对应 `eval-flywheel` job)、`calibration` (读取 `confidence_calibration.json`, 对应 `calibrate-confidence` job; `in_use` 为 `EVIDENCE_CONFIDENCE_THRESHOLD` 默认 0.26, 权重 top1 = 0.5、valid_count = 0.2、margin = 0.2、key_clause = 0.1, `in_sync` ∈ `match` / `conservative` / `aggressive`).
 
 ## 管理 API 与 job runner
 
@@ -207,9 +207,9 @@ stateDiagram-v2
 
 CSR-only SPA (`client/`): Lit + @yukino.js/lit-jsx (React 风格 JSX 编译成 lit-html) + Tailwind v4 (@tailwindcss/vite) + @lit-labs/router + Chart.js + motion + @lottiefiles/dotlottie-web + lucide-static.
 
-入口: `index.html` → `app/main.ts`, 以 `createRoot` 渲染 `<app-shell>` (Router 挂载处) 并追加 `<toast-host>`. 主题存 localStorage key `yukino_agent2_theme`, `index.html` 内联脚本在首帧前恢复 dark class. 开发时 vite 将 `/api` 代理到 `BACKEND_URL ?? http://127.0.0.1:8000`; 构建输出 `dist/`. 客户端使用 history 路由, 静态部署需将所有路径回退到 `index.html`.
+入口: `index.html` → `client/app/main.ts`, 以 `createRoot` 渲染 `<app-shell>` (Router 挂载处) 并追加 `<toast-host>`. 主题存 localStorage key `yukino_agent2_theme`, `index.html` 内联脚本在首帧前恢复 dark class. 开发时 vite 将 `/api` 代理到 `BACKEND_URL ?? http://127.0.0.1:8000`; 构建输出 `dist/`. 客户端使用 history 路由, 静态部署需将所有路径回退到 `index.html`.
 
-路由 (`app/components/app-shell.tsx`):
+路由 (`client/app/components/app-shell.tsx`):
 
 | 路由             | 页面                                                                                                   |
 | ---------------- | ------------------------------------------------------------------------------------------------------ |
@@ -223,12 +223,12 @@ CSR-only SPA (`client/`): Lit + @yukino.js/lit-jsx (React 风格 JSX 编译成 l
 
 架构要点:
 
-- 所有组件继承 `LightElement` (`app/lib/light-element.ts`): `createRenderRoot()` 返回 `this`, 渲染到 light DOM, 全局 Tailwind 样式才能生效;
-- 页面组件继承 `DataLoaderElement<T>` (`app/lib/page-element.tsx`): `connectedCallback` 设置 `document.title` (统一前缀 "Yukino Ecomm")、滚动到顶部, 首次 connect 自动调用 `load()`; `loading` / `loadError` / `data` 三个 `@state` 驱动三态 UI, `reload()` 支持手动刷新和 job 完成后的回调;
+- 所有组件继承 `LightElement` (`client/app/lib/light-element.ts`): `createRenderRoot()` 返回 `this`, 渲染到 light DOM, 全局 Tailwind 样式才能生效;
+- 页面组件继承 `DataLoaderElement<T>` (`client/app/lib/page-element.tsx`): `connectedCallback` 设置 `document.title` (统一前缀 "Yukino Ecomm")、滚动到顶部, 首次 connect 自动调用 `load()`; `loading` / `loadError` / `data` 三个 `@state` 驱动三态 UI, `reload()` 支持手动刷新和 job 完成后的回调;
 - 依赖查询串的页面从路由接收属性: `/review` 把 `location.search` 作为 `search` 属性传入, `search` 变化时自动重新加载, 页内切换 `?status=` 即切换队列视图;
 - `user_id` 来自 localStorage key `yukino_agent2_session_id`, 首次访问用 `crypto.randomUUID()` 生成;
-- API 客户端 `app/lib/api.ts`: 非 2xx 时从响应体提取 `detail` 作为错误消息 (与服务端统一错误约定对齐); SSE 解析在 `app/lib/sse.ts`: 按 `\n\n` 分帧、读 `data:` 行, `[DONE]` 结束, `event: error` 帧直接抛错;
-- 导航用 `app/lib/router.ts` 的 `navigate()`: `history.pushState` + `router.goto`.
+- API 客户端 `client/app/lib/api.ts`: 非 2xx 时从响应体提取 `detail` 作为错误消息 (与服务端统一错误约定对齐); SSE 解析在 `client/app/lib/sse.ts`: 按 `\n\n` 分帧、读 `data:` 行, `[DONE]` 结束, `event: error` 帧直接抛错;
+- 导航用 `client/app/lib/router.ts` 的 `navigate()`: `history.pushState` + `router.goto`.
 
 ---
 

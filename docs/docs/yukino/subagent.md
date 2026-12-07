@@ -2,12 +2,12 @@
 title: "Subagent: 委派子系统与隔离 agent loop"
 description: "Yukino 的委派子系统: Agent 工具把有界子任务交给独立的 agent loop 执行, 覆盖参数与校验、角色定义、fork 上下文继承、五层工具过滤、后台异步任务, 以及 teammate 的多团队选择语义"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/subagent/constants.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/subagent/constants.ts)、[`src/prompt/prompts.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/prompt/prompts.ts)、[`src/subagent/agent-tool.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/subagent/agent-tool.ts)
 
@@ -209,7 +209,7 @@ export interface AgentDefinition {
 - **权限 checker**: 宿主注入了就用宿主的, 否则 `new PermissionChecker(cwd, options.permissionMode)`; 一次性运行再经 `forSubagent(cwd, definition.permissionMode)` 派生; `checker.readOnly ||= definition.readOnly`。
 - **对话装配**: `options.conversation`（teammate 持久对话）> `contextSnapshot`（fork）> 全新 ConversationManager; 一次性运行总是注入子代理指令 system-reminder, teammate 只在首轮注入; 随后追加任务 prompt 为 user 消息; AGENTS.md 指令（`loadInstructions`）与主 agent 一样注入。
 - **轮数上限**: `maxIterations: definition.maxTurns` —— 缺省 0 表示不限制, 角色没有默认轮数上限, max_turns 是唯一的显式限制来源。
-- **每次运行有独立 session id 和 transcript**: `~/.yukino/sessions/artifacts/<sessionId>/transcript.jsonl`; 运行抛错时写入一条 `subagent_error` 记录, 错误消息附 Partial output（如有）和 Transcript 路径。
+- **每次运行有独立 session id 和 transcript**: 记录键是 `~/.yukino/sessions/artifacts/<sessionId>/transcript`, 内容写在 `yukino.db` 的 `session_records`（与主会话同一套会话树结构）; 运行抛错时写入一条 `subagent_error` 记录, 错误消息附 Partial output（如有）和 Transcript 键。
 - **每次运行自带一个 TaskManager**（teammate 的进程内回合例外, `backgroundTasks: false`）: subagent 后台化的 Bash/PowerShell 注册在这里, 完成通知在 subagent 自己的 loop 内 drain; loop 结束的 finally 中 `stopAll()`, 后台 shell 不会活得比 subagent 长。
 - **`worktree: true` 时**（调用参数或定义缺省）: 先 `createAgentWorktree` 建独立工作副本（slug 自动生成 `agent-a<7位hex>`, 分支 `worktree/<slug>/work`）, cwd 切换、权限 checker 经 `forWorktree` 派生, prompt 前置一条 worktree 通知（工作目录、父项目路径、修改与父工作树隔离）, 详见 [worktree](./worktree.md)。
 
@@ -266,7 +266,7 @@ teammate 走 `cloneRegistryForTeammate`: 剥离 SUBAGENT_DISALLOWED_TOOLS（同�
 ```xml
 <task-notification task_id="agent-1" status="completed">
 name=explore-agent
-transcript_path=~/.yukino/sessions/artifacts/<sessionId>/transcript.jsonl
+transcript_path=~/.yukino/sessions/artifacts/<sessionId>/transcript
 (执行结果)
 </task-notification>
 ```

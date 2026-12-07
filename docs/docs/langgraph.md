@@ -2,12 +2,12 @@
 title: "LangGraph.js: Pregel 超步引擎、通道状态模型与检查点持久化"
 description: "从 monorepo 包分层讲到 StateGraph 到 Pregel 的超步执行循环、channels 与 reducers 的状态更新语义、节点间状态与上下文传递、上下文压缩与 Store 长期记忆、checkpointer 持久化与恢复、interrupt/resume 人机协同与严格恢复、流式输出模式与 SDK/前端集成"
 local_path: "$HOME/Downloads/langgraphjs"
-local_commit: "00de0558c1be115f565583614a64887a7100f080"
+local_commit: "fc20e7931f9b3e25d65aca06ed1747335e9a87ce"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/Downloads/langgraphjs` 在 `00de0558c1b` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/Downloads/langgraphjs` 在 `fc20e7931f9` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`libs/langgraph-core/src/interrupt.ts`](https://github.com/langchain-ai/langgraphjs/blob/main/libs/langgraph-core/src/interrupt.ts)、[`libs/checkpoint/src/base.ts`](https://github.com/langchain-ai/langgraphjs/blob/main/libs/checkpoint/src/base.ts)、[`libs/checkpoint-postgres/src/index.ts`](https://github.com/langchain-ai/langgraphjs/blob/main/libs/checkpoint-postgres/src/index.ts)
 

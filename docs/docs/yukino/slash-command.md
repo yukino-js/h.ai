@@ -2,12 +2,12 @@
 title: "Slash Command: 命令拦截、类型分派与内置命令清单"
 description: "Slash Command 以 / 开头的输入在进入 agent loop 前被拦截、解析、匹配注册表并按类型 (local / local_ui / prompt / skill_fork) 分派; 覆盖注册顺序与优先级, 内置命令清单, 用户自定义命令与参数替换, 命名 workflow, skill 命令, 输入补全与使用频率追踪, 各前端宿主差异"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/commands/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/commands/index.ts)、[`src/commands/commands.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/commands/commands.ts)、[`src/commands/loader.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/commands/loader.ts)
 
@@ -136,12 +136,12 @@ flowchart TD
 | /model [model]         | local_ui | 切换当前 provider 的模型; 无参数时打开模型选择器                                                                                                                                                                                                                                           |
 | /help [command]        | local    | 无参数列出全部命令的 markdown 表格（不含 skill 派生命令）; 带参数显示单个命令的详情                                                                                                                                                                                                        |
 | /clear                 | local_ui | 停掉后台任务和团队、生成新 session id、重置会话/消息/文件状态/记忆提取等状态, 重新注入长期记忆与 MCP 说明                                                                                                                                                                                  |
-| /compact [focus]       | local_ui | 强制上下文压缩, 参数串作为附加关注点传给 `forceCompact`, 压缩边界持久化到会话文件（见 [context-compaction](./context-compaction.md)）                                                                                                                                                      |
+| /compact [focus]       | local_ui | 强制上下文压缩, 参数串作为附加关注点传给 `forceCompact`, 压缩边界持久化到会话记录（见 [context-compaction](./context-compaction.md)）                                                                                                                                                      |
 | /status                | local    | UI 拦截后展示当前会话状态: 权限模式、模型、provider、token、工具数、沙箱、记忆、skills、MCP、session id、目录                                                                                                                                                                              |
 | /session               | local    | 确认当前会话活跃（`Session is active. Use /resume to list past sessions.`）; 历史会话用 /resume                                                                                                                                                                                            |
 | /plan [args]           | prompt   | 在内置 plan agent 里规划当前任务: handler 输出 `PLAN_AGENT_PROMPT` + 规划请求, `runSubagentCommand` 以 fork 方式继承父上下文; 成功后保存计划文件并进入 plan 审批（见 [subagent](./subagent.md)）                                                                                           |
 | /goal [args]           | prompt   | 持久目标命令, 注册类型是 prompt 但各宿主都按名字拦截本地处理: status（默认）、pause、complete、clear 不消耗 LLM token; 设置/替换（`replace`, `--budget <tokens>`）和 resume / continue 才注入 prompt 启动循环（见 [goal](./goal.md)）                                                      |
-| /resume [id]           | local_ui | 无参数列出有消息的历史会话并打开选择器; 带 id 时加载会话文件、重建会话（尊重压缩边界）并在该 session id 下继续                                                                                                                                                                             |
+| /resume [id]           | local_ui | 无参数列出有消息的历史会话并打开选择器; 带 id 时加载会话记录、重建会话（尊重压缩边界）并在该 session id 下继续                                                                                                                                                                             |
 | /quit                  | local_ui | 退出                                                                                                                                                                                                                                                                                       |
 | /memory                | local    | UI 拦截后列出自动记忆（`[type] name — description`）; `/memory clear` 清空; `enable_memory: false` 时提示记忆已禁用（见 [agents-md-and-memory](./agents-md-and-memory.md)）                                                                                                                |
 | /skills                | local_ui | 列出 skill（`/name — description`）; `/skills reload` 从磁盘热重载 catalog 并重接命令, 新 skill 通过下一轮的 skillDelta 下发（见 [skills](./skills.md)）                                                                                                                                   |
@@ -237,7 +237,7 @@ skill 目录变动时, 每轮提交前 `refreshSkillsIfNeeded` 自动重载 cata
 
 来源: `src/history/index.ts`、`src/commands/usage-tracker.ts`、`src/commands/constants.ts`。
 
-命令使用记录随输入历史持久化在 `~/.yukino/activity.jsonl`: 每次执行命令都会 `recordInput` 追加一条带 `commandName` 的记录, 重放状态时聚合为 `commandUsage[name] = { usageCount, lastUsedAt }`, 未知命令记 `null` 不计入。
+命令使用记录随输入历史持久化在 `yukino.db`: 每次执行命令都会 `recordInput` 在 `inputs` 表插入一条带 `commandName` 的记录, 同时在 `command_usage` 表累加 `{ usageCount, lastUsedAt }`; 载入时直接读 `command_usage`, 未知命令不计数。
 
 `CommandUsageTracker` 据此计算得分:
 

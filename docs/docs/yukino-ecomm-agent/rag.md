@@ -2,12 +2,12 @@
 title: "RAG"
 description: "RAG 检索: Markdown 文档切割 (标题分节 / 表格按行 / 句子级 overlap)、embedding 策略、关系库与向量库双写状态位、可选 Milvus 与进程内 BM25/稠密检索, 以及召回 → RRF 粗排 → rerank 精排管线与置信度闸"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "0bb9d707e4608455a79f3d4e91ce3d17c315c102"
+local_commit: "8d17c35f49606d7504c8c00b6bf2c300bce8d95f"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/kb/`、`server/data/kb/`）在 `0bb9d707e46` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/kb/`、`server/data/kb/`）在 `8d17c35f496` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/kb/documents.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/kb/documents.ts)、[`server/src/core/retrieval.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/core/retrieval.ts)、[`server/deploy/milvus/docker-compose.yml`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/deploy/milvus/docker-compose.yml)
 
@@ -141,7 +141,7 @@ Milvus: 支持 dense 向量, 也支持 BM25 全文检索
 1. `writePending` 把 chunk 写入 knowledge_chunk, `vectorizeStatus` 默认 pending, 事务内回填 prevChunkId / nextChunkId
 2. `vectorizePending(batchSize=64)` 用 `listChunksForVectorization` 圈定待处理记录: `vectorizeStatus=pending`、`embeddingModel` 为空、或 `embeddingModel` 与当前 EMBED_MODEL 不一致都会入列 —— 换 embedding 模型后自动全量重嵌; 两种向量存储模式互切时 (Milvus 模式下 `embedding` 非空视为待迁移, 内置模式下 `embedding` 为空视为待嵌入) 也会入列
 3. Milvus 模式: `milvus.upsert` 批量写入 (id 直接用关系表主键, 不依赖 Milvus 自增 ID), `flush` 后 `markChunkVectorizedExternal` 写回 `vectorId=String(id)` 并标记 done, 关系表的 embedding 字段保持为空; 内置模式: `markChunkVectorized` 把向量 JSON 直接存进关系表的 embedding 字段
-4. `deleteChunks` / `rependChunks` 删除或变更 chunk 时同步删除 Milvus 中对应行; repend 会原地更新 questions / answer, 清空 embedding / vectorId, 状态重置回 pending, 配合 kb-vectorize 实现补丁式重嵌 (`scripts/kb-repatch.ts`: 按 (contentType, sectionPath) 分组对齐 md 与库内 chunk, 归一化比对正文, 变更的重置为 pending, md 新增的只报告不写入, 库内独有的行不动)
+4. `deleteChunks` / `rependChunks` 删除或变更 chunk 时同步删除 Milvus 中对应行; repend 会原地更新 questions / answer, 清空 embedding / vectorId, 状态重置回 pending, 配合 kb-vectorize 实现补丁式重嵌 (`server/scripts/kb-repatch.ts`: 按 (contentType, sectionPath) 分组对齐 md 与库内 chunk, 归一化比对正文, 变更的重置为 pending, md 新增的只报告不写入, 库内独有的行不动)
 
 离线管线的入口是 `node server/main.js` 的子命令: kb-preview (干跑切割预览, 不写库)、kb-build (从 data/kb 建库, 与库内完全一致的 chunk 跳过, 部分命中时报错并提示改用 kb-repatch)、kb-vectorize、kb-repatch、kb-reset (清空知识表和向量库, 但把已审核通过的飞轮答案和暂存问答保留为 pending chunk)、kb-mine (历史会话挖掘问答对). 管理台的 /api/kb/* 端点 (overview 的双写计数校验、preview、ingest 单篇录入、search 调试) 见 [HTTP API 和管理台](./api.md).
 

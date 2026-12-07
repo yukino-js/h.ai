@@ -2,12 +2,12 @@
 title: "ReAct and Agent Loop"
 description: "ReAct 范式与 Agent 主循环: Agent.run() 是 AsyncGenerator<AgentEvent>, 每轮经 abort / 预算检查, reminder 注入, 上下文压缩, LLM 流消费, 错误自愈, max_tokens 恢复与分批工具执行; 覆盖退出条件, Steering, partitionToolCalls 与 StreamingExecutor, Plan Mode 约束"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "19c91611569fff3f88a623fb3f1acc2e9651b716"
+local_commit: "461ba85c72ed75c98dcb6bb58b24ac4bf58c9d30"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/agent`、`src/llm`、`src/compact`、`src/prompt`、`src/permissions`）在 `19c91611569` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/agent`、`src/llm`、`src/compact`、`src/prompt`、`src/permissions`）在 `461ba85c72e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/agent/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/index.ts)、[`src/agent/streaming-executor.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/streaming-executor.ts)、[`src/compact/recovery.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/compact/recovery.ts)
 
@@ -106,7 +106,7 @@ async function* agentLoop(
 8. **发起 LLM 流**: `client.stream(conversation, toolSchemas, abortSignal, { maxOutputTokens })`, 逐事件消费 — 文本增量累积、thinking 块收集、tool_use 收集、`stream_end` 记录 stopReason 和 usage (并 `goalManager.addTokens`)
 9. **错误自愈** (见下文)
 10. **max_tokens 处理** (见下文)
-11. **assistant 消息入历史并持久化** 到会话文件 (`addAssistantFull` + `persistLastMessage`), 记录 usage anchor
+11. **assistant 消息入历史并持久化** 到会话记录 (`addAssistantFull` + `persistLastMessage`), 记录 usage anchor
 12. **有 tool_use**: 分批执行工具 (`StreamingExecutor`, 见下文) → 大结果溢出磁盘的预算处理 → tool_result 消息入历史并持久化 → (若预取的记忆 recall 已就绪, 注入 reminder) → yield `turn_complete` → 投递 steering
 13. **无 tool_use**: yield `turn_complete`, 投递 steering; 有 steering 则继续循环; 否则问持久目标是否续跑 — 有续跑 prompt 就注入为 user 消息继续循环; 都没有则做文件快照, `loop_complete`, fire-and-forget 触发 `onLoopComplete` (如后台记忆提取)
 
@@ -258,7 +258,7 @@ agent loop 运行中 (LLM 正在流式输出或工具正在执行), 用户输入
 
 这样设计的原因: read 类工具彼此无共享写状态，并行只受模型一轮发起的调用数约束，再加全局信号量只会拉长长尾; 真正的写冲突由 `partitionToolCalls` 的分批规则在前面挡住，而不是靠执行层排队。代价是同一批内若模型一次发出大量重型 Bash/HTTP 调用，执行层不会主动限流，资源争用由工具自身（超时、子进程上限）兜底。
 
-对话历史和会话日志仍按 LLM 给出的原始调用顺序写入 tool_result 块（先收集进 Map，再按 `toolUses` 顺序重组），事件流的完成序和历史中的调用序互不影响。
+对话历史和会话记录仍按 LLM 给出的原始调用顺序写入 tool_result 块（先收集进 Map，再按 `toolUses` 顺序重组），事件流的完成序和历史中的调用序互不影响。
 
 大结果在入历史前做预算处理: 单个结果超过 `MAX_OUTPUT_CHARS = 50000` 字符就溢出到磁盘，历史里只留预览加文件路径; 并行批的合计体积也由 `applyBudget` 统一兜底（见 [context-compaction](./context-compaction.md)）。溢出回读（`isSpillReadback`）的结果免于再次溢出，否则模型会在「读回溢出文件」和「再次溢出」之间空转。
 

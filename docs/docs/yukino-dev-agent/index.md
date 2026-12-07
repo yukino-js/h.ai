@@ -1,13 +1,13 @@
 ---
 title: "Yukino Dev Agent"
-description: "yukino-dev-agent 栏目: Next.js 16 + AI SDK 全栈 AI 应用的深度技术笔记, 覆盖 OnCall 值班助手与 DevFlow 工程副驾两个产品面的 RAG 检索、Agent 编排、A2UI 交互界面、MCP 工具体系与可观测性"
+description: "yukino-dev-agent 栏目: TanStack Start + Nitro + AI SDK 全栈 AI 应用的深度技术笔记, 覆盖 OnCall 值班助手与 DevFlow 工程副驾两个产品面的 RAG 检索、Agent 编排、A2UI 交互界面、MCP 工具体系与可观测性"
 local_path: "$HOME/github/yukino-dev-agent"
-local_commit: "7bfb2dd5abc35874ad2b2f9fb1302e08e9a2f3c3"
+local_commit: "7739de642204ff6e0f5d32d24e4e9fad00b9f8aa"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-dev-agent` 在 `7bfb2dd5abc` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-dev-agent` 在 `7739de64220` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`README.md`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/README.md)、[`package.json`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/package.json)、[`prisma/schema.prisma`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/prisma/schema.prisma)
 
@@ -17,7 +17,7 @@ local_commit: "7bfb2dd5abc35874ad2b2f9fb1302e08e9a2f3c3"
 
 ```mermaid
 flowchart TB
-  A[Next.js 16 单应用] --> B[OnCall 值班助手]
+  A[TanStack Start + Nitro 单应用] --> B[OnCall 值班助手]
   A --> C[DevFlow 工程副驾]
   B --> D[RAG 与 ReAct]
   C --> E[多 Agent Workflow]
@@ -29,7 +29,7 @@ yukino-dev-agent 仓库的系统性技术笔记, 共 4 个页面 (含本落地�
 
 :::note[单应用双产品面]
 
-该仓库是单个 **Next.js 16** App Router 全栈应用, 同进程承载两个产品面: 面向值班运维的 AI <u>OnCall</u> 助手 (根路径) 与面向 GitHub 协作的 <u>DevFlow</u> 工程副驾 (`/dev-flow`), 共用 **Milvus** 混合检索、双槽位模型工厂与 **Langfuse** / **Prometheus** 可观测性.
+该仓库是单个 **TanStack Start + Nitro** 全栈应用: 页面走 TanStack Router 的文件路由 (`src/routes/`), API 与服务端插件由 Nitro 扫描 `src/server/`, 两者同进程承载两个产品面: 面向值班运维的 AI <u>OnCall</u> 助手 (根路径) 与面向 GitHub 协作的 <u>DevFlow</u> 工程副驾 (`/dev-flow`), 共用 **Milvus** 混合检索、双槽位模型工厂与 **Langfuse** / **Prometheus** 可观测性.
 
 :::
 
