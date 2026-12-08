@@ -2,12 +2,12 @@
 title: "可观测性和数据飞轮"
 description: "从 server 源码出发, 讲清 Langfuse 双链路 tracing、防劣化的离线评测流水线与 job runner、阅读笔记、幻觉案例台账, 以及低置信问题池驱动的数据飞轮闭环"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "47d8bcda9b6ca2bdd4e7211212796c203a5b91dd"
+local_commit: "44871041b3b49034bc59c16a0a37e8b78e884d1f"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/core/`、`server/src/api/`、`server/scripts/`）在 `47d8bcda9b6` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/core/`、`server/src/api/`、`server/scripts/`）在 `44871041b3b` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/core/observability.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/core/observability.ts)、[`server/src/core/flywheel.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/core/flywheel.ts)、[`server/src/core/jobs.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/core/jobs.ts)、[`server/main.js`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/main.js)
 

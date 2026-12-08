@@ -89,15 +89,15 @@ graph TD
 
 同一个 agent 内核（Agent loop + 工具 + 会话）装进不同宿主。入口是 `src/main.tsx` 的 `runMode()`, 旗标在 `src/cli.ts` 的 `parseCliArgs()` 里解析为 typed `CliMode`; 模式之间互斥, 组合使用会报用法错误:
 
-| 模式    | 旗标                | 形态                                                                                                   |
-| ------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
-| 交互式  | （默认）            | 终端 TUI: 流式输出、权限对话框、slash 命令; `--resume [session-id]` 恢复历史会话, 省略 id 时打开选择器 |
-| print   | `-p <prompt>`       | 非交互一次执行, 结果打印到 stdout; `--output-format` 取 `text`（默认）或 `stream-json`, 适合脚本和 CI  |
-| RPC     | `--rpc`             | 双向 JSONL stdio 协议, 供 IDE 或外部进程驱动同一个内核                                                 |
-| remote  | `--remote [addr]`   | Express HTTP + WebSocket 服务器（默认 `127.0.0.1:18888`）, 托管浏览器聊天 UI                           |
-| A2A     | `--a2a [addr]`      | Agent2Agent Protocol 服务器（默认 `127.0.0.1:18890`）, 供 agent 互通                                   |
-| ACP     | `--acp`             | Agent Client Protocol v1 over stdio, 供编辑器客户端接入（见 [acp](./acp.md)）                          |
-| ACP WS  | `--acp-ws [addr]`   | 同一套 ACP 走 WebSocket（默认 `127.0.0.1:18889/acp`）, 只允许 loopback                                  |
+| 模式   | 旗标              | 形态                                                                                                   |
+| ------ | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| 交互式 | （默认）          | 终端 TUI: 流式输出、权限对话框、slash 命令; `--resume [session-id]` 恢复历史会话, 省略 id 时打开选择器 |
+| print  | `-p <prompt>`     | 非交互一次执行, 结果打印到 stdout; `--output-format` 取 `text`（默认）或 `stream-json`, 适合脚本和 CI  |
+| RPC    | `--rpc`           | 双向 JSONL stdio 协议, 供 IDE 或外部进程驱动同一个内核                                                 |
+| remote | `--remote [addr]` | Express HTTP + WebSocket 服务器（默认 `127.0.0.1:18888`）, 托管浏览器聊天 UI                           |
+| A2A    | `--a2a [addr]`    | Agent2Agent Protocol 服务器（默认 `127.0.0.1:18890`）, 供 agent 互通                                   |
+| ACP    | `--acp`           | Agent Client Protocol v1 over stdio, 供编辑器客户端接入（见 [acp](./acp.md)）                          |
+| ACP WS | `--acp-ws [addr]` | 同一套 ACP 走 WebSocket（默认 `127.0.0.1:18889/acp`）, 只允许 loopback                                 |
 
 :::warning
 

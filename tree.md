@@ -25,7 +25,6 @@ docs
 │   ├── yukino-redis-mq.md # local_path: $HOME/github/yukino.go/components/redis_mq
 │   ├── yukino-tcc.md # local_path: $HOME/github/yukino.go/components/tcc
 │   ├── yukino-time-wheel.md # local_path: $HOME/github/yukino.go/components/time_wheel
-│   ├── yukino-agent-proxy.md # local_path: $HOME/github/yukino.go/apps/agent_proxy
 │   ├── yukino-cloud-storage.md # local_path: $HOME/github/yukino.go/apps/cloud_storage
 │   ├── yukino-raft-kv.md # local_path: $HOME/github/yukino.go/apps/raft_kv
 │   ├── yukino-scheduled-task.md # local_path: $HOME/github/yukino.go/apps/scheduled_task

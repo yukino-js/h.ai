@@ -2,12 +2,12 @@
 title: "yukino_http 技术笔记"
 description: "yukino_http Go HTTP 框架: Koa 风格洋葱模型中间件与延迟响应、TakeOver 响应接管、按段 Trie 路由、分组 Router、SSE 与 RFC 6455 WebSocket 的实现机制与适用场景"
 local_path: "$HOME/github/yukino.go/libs/yukino_http"
-local_commit: "ed36d12ce8071f35930d0a4c18bffcf4ed28a9e1"
+local_commit: "e8a1203dbe1446c5870db5a73d3aafceffb01002"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go`（子路径 `libs/yukino_http`）在 `ed36d12ce80` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go`（子路径 `libs/yukino_http`）在 `e8a1203dbe1` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`yukino.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_http/yukino.go)、[`router.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_http/router.go)、[`context.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_http/context.go)、[`router_test.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_http/router_test.go)
 
@@ -339,7 +339,7 @@ defer cancel()
 _ = app.Shutdown(ctx)
 ```
 
-`Listen` 只封装了明文的 `ListenAndServe`, 没有内置 TLS 入口; 但 `Application` 实现了 `http.Handler`, 需要 TLS、HTTP/2 或自定义超时时, 可以像 agent_proxy 那样把应用挂到自己构造的 `http.Server` 上, 由外层负责 `Serve`/`Shutdown`。
+`Listen` 只封装了明文的 `ListenAndServe`, 没有内置 TLS 入口; 但 `Application` 实现了 `http.Handler`, 需要 TLS、HTTP/2 或自定义超时时, 可以像 [cloud_storage](./yukino-cloud-storage.md) 那样先同步 `net.Listen` 绑定端口、再把应用挂进自建的 `http.Server`(`ReadHeaderTimeout` 15s、`IdleTimeout` 60s, 流式上传下载刻意不设 `ReadTimeout`/`WriteTimeout`), 由外层负责 `Serve`/`Shutdown`。
 
 ## 配置项
 
@@ -406,4 +406,4 @@ SSE 侧则没有自动重连 ID 管理 (不读取 `Last-Event-ID`)、订阅广�
 
 **延伸阅读**
 
-框架的内置能力已被同仓库多个模块直接复用 —— [yukino_cache](./yukino-cache.md) 的实时仪表盘就是一个挂载在本框架上的 WebSocket 端点, 用 `ctx.Upgrade` 完成握手、用 `WSConn` 的 30 秒心跳与 `WriteJSON` 推送缓存快照; [yukino_taskflow](./yukino-task-flow.md) 用本框架组装 API 路由与中间件链; [yukino_agent_proxy](./yukino-agent-proxy.md) 用 `New()` 加 `Recovery()` 搭建本地控制面, 借助 `ctx.TakeOver()` 按 transport 参数二选一挂载 MCP SDK 官方的 Streamable HTTP (`/mcp`) 或 HTTP+SSE (`/sse`) 传输端点, 并把 `Application` 作为 `http.Handler` 挂到自带超时配置的外部 `http.Server` 上。
+框架的内置能力已被同仓库多个模块直接复用 —— [yukino_cache](./yukino-cache.md) 的实时仪表盘就是一个挂载在本框架上的 WebSocket 端点, 用 `ctx.Upgrade` 完成握手、用 `WSConn` 的 30 秒心跳与 `WriteJSON` 推送缓存快照; [yukino_taskflow](./yukino-task-flow.md) 用本框架组装 API 路由与中间件链; [cloud_storage](./yukino-cloud-storage.md) 用 `New()` 加 `Recovery()` 与自定义访问日志中间件搭建下载服务, 并在下载路由里以 `ctx.TakeOver()` 接管响应后交给 `http.ServeContent`, 由标准库补齐条件请求、Range 与 HEAD 语义。

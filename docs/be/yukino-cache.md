@@ -2,12 +2,12 @@
 title: "yukino_cache 分布式缓存技术笔记"
 description: "yukino_cache Go 分布式缓存: groupcache 风格 read-through Group、字节预算双层 LRU、singleflight 去重、一致性哈希分片、gRPC peer 通信与 etcd 服务发现"
 local_path: "$HOME/github/yukino.go/libs/yukino_cache"
-local_commit: "ed36d12ce8071f35930d0a4c18bffcf4ed28a9e1"
+local_commit: "e8a1203dbe1446c5870db5a73d3aafceffb01002"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go`（子路径 `libs/yukino_cache`）在 `ed36d12ce80` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go`（子路径 `libs/yukino_cache`）在 `e8a1203dbe1` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`group.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_cache/group.go)、[`group_test.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_cache/group_test.go)、[`register.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_cache/register.go)、[`store.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_cache/store.go)
 

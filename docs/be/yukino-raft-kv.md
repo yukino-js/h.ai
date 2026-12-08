@@ -2,12 +2,12 @@
 title: "yukino raft_kv 源码解析"
 description: "apps/raft_kv 用 Go 重写 Raft 线性一致 KV 存储：随机超时选主、冲突项回溯复制、按 current-term 多数派提交、gob 日志与快照压缩、去重表实现恰好一次执行，以及 clerk/kvserver 两个可执行示例"
 local_path: "$HOME/github/yukino.go/apps/raft_kv"
-local_commit: "ed36d12ce8071f35930d0a4c18bffcf4ed28a9e1"
+local_commit: "e8a1203dbe1446c5870db5a73d3aafceffb01002"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go/apps/raft_kv` 在 `ed36d12ce80` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go/apps/raft_kv` 在 `e8a1203dbe1` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`kvserver/kvserver.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/raft_kv/kvserver/kvserver.go)、[`raft/persister.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/raft_kv/raft/persister.go)、[`raft/raft.go`](https://github.com/hangtiancheng/yukino.go/blob/main/apps/raft_kv/raft/raft.go)
 

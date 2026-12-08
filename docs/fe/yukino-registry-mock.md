@@ -2,12 +2,12 @@
 title: "registry-mock: 带请求缓存与 npm 附件展开的测试注册表"
 description: "解析 packages/registry-mock: Registry 的 X-FETCH-CACHE/缓存分支、PUT _attachments 抽包、X-SEND-RESPONSE 定制响应、cached 事件与 npm-registry-echo CLI"
 local_path: "$HOME/github/yukino.js/packages/registry-mock"
-local_commit: "dd79ab26d150eb51c2d1087fe1df547d83c60d7c"
+local_commit: "6faa325f2f7947170cc6dab78fcfe5667afd8e65"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.js/packages/registry-mock` 在 `dd79ab26d15` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.js/packages/registry-mock` 在 `6faa325f2f7` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/cli.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/registry-mock/src/cli.ts)、[`tests/index.test.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/registry-mock/tests/index.test.ts)、[`src/index.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/registry-mock/src/index.ts)
 

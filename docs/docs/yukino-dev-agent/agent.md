@@ -2,12 +2,12 @@
 title: "Yukino Dev Agent"
 description: "OnCall 视角入门: 技术栈与双档模型、RAG 建库与在线问答、Milvus 混合检索流程、ReAct 对话 Agent、Plan-Execute-Replan 运维 Agent 与报告护栏、Tool/MCP、A2UI、知识库管理与自监控"
 local_path: "$HOME/github/yukino-dev-agent"
-local_commit: "a254ba6e102db950e6ff001ee9a545e32589395c"
+local_commit: "5987a86cc6f088c5a0a020031d51631a78aedaeb"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-dev-agent`（子路径 `src/routes/`、`src/server/`、`src/features/`）在 `a254ba6e102` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-dev-agent`（子路径 `src/routes/`、`src/server/`、`src/features/`）在 `5987a86cc6f` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/server/api/chat_stream.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/api/chat_stream.ts)、[`src/server/api/ai_ops/stream.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/api/ai_ops/stream.ts)、[`src/features/oncall/hooks/aiops-stream.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/features/oncall/hooks/aiops-stream.ts)、[`src/server/metrics.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/metrics.ts)
 
@@ -37,7 +37,7 @@ yukino-dev-agent 是一个 AI 智能运维 (OnCall) 助手, 把两个产品面�
 | 编排      | LangGraph (`@langchain/langgraph`), 见 [LangGraph](../langgraph.md)                     |
 | 工具协议  | MCP (`@modelcontextprotocol/sdk`)                                                       |
 | 可观测    | Langfuse (OTEL) + prom-client + `@yukino.js/sentry` 上报桥                              |
-| 前端      | Tailwind v4 + streamdown + A2UI (`@a2ui/react` / `@a2ui/web_core`) + use-intl v4          |
+| 前端      | Tailwind v4 + streamdown + A2UI (`@a2ui/react` / `@a2ui/web_core`) + use-intl v4        |
 
 前后端同进程: 页面走 TanStack Router 的文件路由 (`src/routes/`), API 走 Nitro 按 `serverDir: "./src/server"` 扫描出的 `src/server/api/**` 模块, 服务启动钩子是 `src/server/plugins/startup.ts`, 构建产物为 `.output/server/index.mjs`. `vite.config.ts` 的 `importProtection` 让客户端误 import `src/server/**` 直接构建失败.
 
@@ -134,7 +134,7 @@ collection 的字段还有 `id` (主键)、`source` (来源, 最长 512)、`meta
 1. **过量取回**: 需要排除 DevFlow 来源或开启 rerank 时, 候选池取 `min(max(topK * 4, 20), 50)` (默认 topK = 5 时为 20 条), 否则就是 topK
 2. **三路并行**: `hybridSearch()` (dense COSINE + sparse BM25 双路 ANN, Milvus 内 RRF 倒排融合, `RRF_K = 60`, 融合输出 `limit = max(候选数, recall=50)`) 给出主序; 同时单跑 dense `search()` 和 `bm25Search()` 只为记录每条候选在各路的排名
 3. **隔离**: 未带 `filter` 的调用是 OnCall 视角, 融合后剔除 `dev_flow:` 前缀的来源, DevFlow 的仓库知识不会泄漏进 OnCall 答案; 需要定向检索的调用方显式传 `filter`
-4. **精排 (optional)**: 设置了 `RERANK_API_KEY` 时用阿里云 DashScope text-rerank 接口重排 (`src/server/ai/rerank.ts`, 默认 `qwen3-vl-rerank`, 超时 10s, 429/5xx 指数退避重试 2 次), 失败则退化为融合顺序
+4. **精排 (optional)**: 设置了 `RERANK_API_KEY` 时用阿里云 DashScope text-rerank 接口重排 (`src/server/ai/rerank.ts`, 默认 `qwen3.7-text-rerank`, 超时 10s, 429/5xx 指数退避重试 2 次), 失败则退化为融合顺序
 5. **截断**: 取 topK (`DEFAULT_TOP_K = 5`)
 
 :::note[来源隔离: OnCall 与 DevFlow 知识互不可见]

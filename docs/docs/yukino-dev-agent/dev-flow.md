@@ -2,12 +2,12 @@
 title: "DevFlow"
 description: "DevFlow 视角入门: GitHub 同步与调度、确定性优先的分析 Agent、ActionDraft 安全草稿、每仓 RAG 与答案门禁、对话 Agent 韧性与记忆系统、多 Agent workflow、代码工作区/代码图/知识图"
 local_path: "$HOME/github/yukino-dev-agent"
-local_commit: "a254ba6e102db950e6ff001ee9a545e32589395c"
+local_commit: "5987a86cc6f088c5a0a020031d51631a78aedaeb"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-dev-agent`（子路径 `src/routes/dev-flow/`、`src/features/dev-flow/`、`src/server/api/dev-flow/`、`src/server/dev-flow/`）在 `a254ba6e102` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-dev-agent`（子路径 `src/routes/dev-flow/`、`src/features/dev-flow/`、`src/server/api/dev-flow/`、`src/server/dev-flow/`）在 `5987a86cc6f` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/server/dev-flow/agents/analysis.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/dev-flow/agents/analysis.ts)、[`src/server/dev-flow/agents/workflow.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/dev-flow/agents/workflow.ts)、[`src/server/dev-flow/code-graph.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/dev-flow/code-graph.ts)、[`src/server/dev-flow/content-index.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/dev-flow/content-index.ts)
 
@@ -184,7 +184,7 @@ flowchart TD
 
 GitHub 内容索引 (`src/server/dev-flow/content-index.ts`) 把同步的 issues / PRs / CI 日志做语义索引 (source 前缀 `dev_flow:item:`, CI 日志按 8000 字符分块、最多 6 块), 供记忆面板搜索框和 `search_evidence` 使用; 还提供 `mapSimilarHits` (相似 issue) 与 `buildReviewChecklist`.
 
-长对话的上下文压缩在 `src/server/dev-flow/context-compression.ts`: token 压力五级分级 (normal / warning / auto_compact / aggressive / manual_path), 输入预算 `CONTEXT_MAX_INPUT_TOKENS = 24000`; LLM 压缩结果持久化为 `compact_boundary` 子类型消息 (带会话记忆/抽取式兜底). 检索结果喂给 LLM 前, `extractRelevantSnippet` + `compressRetrievalResults` 会在每条 (260 token) 和全局 (`min(1800, max(520, topK * 260))` token) 预算内, 把 chunk 压到与 query 最相关的句子.
+长对话的上下文压缩在 `src/server/dev-flow/context-compression.ts`: token 压力五级分级 (normal / warning / auto_compact / aggressive / manual_path), 压窗口径由单一环境变量 `DEV_FLOW_CONTEXT_WINDOW_TOKENS` 决定 (默认 27000, 低于 4096 或非安全整数时回落默认), 输入预算 = 窗口减去响应预留 `min(3000, 窗口/2)` (默认 24000), 再按 0.12 / 0.22 / 0.34 / 0.22 / 0.1 的固定比例切成 system / memory / evidence / recent / toolObservation 五档. 四级压力阈值同样从窗口推算: 以 20k / 13k / 8k / 3k 为缓冲上限, 且不超过窗口的 1/4、1/5、1/8、1/16, 因此换模型只要改这一个变量. LLM 压缩结果持久化为 `compact_boundary` 子类型消息 (带会话记忆/抽取式兜底). 检索结果喂给 LLM 前, `extractRelevantSnippet` + `compressRetrievalResults` 会在每条 (260 token) 和全局 (`min(1800, max(520, topK * 260))` token) 预算内, 把 chunk 压到与 query 最相关的句子.
 
 ## Workflow 编排 (多 Agent)
 

@@ -2,12 +2,12 @@
 title: "Yukino Ecomm Agent: 电商客服 Agent 的检索、编排、工具与持久化组织方式"
 description: "从 server 与 client 源码事实出发, 讲清客服 Agent 如何把 Hono HTTP 层、LangGraph 会话图、四策略检索与两道置信度门禁、可选 Milvus 向量路径、MCP 工具执行、分层记忆与上下文预算组织成一次可中断、可审计的对话"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "47d8bcda9b6ca2bdd4e7211212796c203a5b91dd"
+local_commit: "44871041b3b49034bc59c16a0a37e8b78e884d1f"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/`、`client/`）在 `47d8bcda9b6` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/`、`client/`）在 `44871041b3b` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/index.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/index.ts)、[`server/src/server.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/server.ts)、[`server/src/graph/build.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/graph/build.ts)、[`server/prisma/schema.prisma`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/prisma/schema.prisma)
 
@@ -346,14 +346,14 @@ server/src/core/summarizer.ts 负责把第 2 层压缩成摘要段: 一轮结束
 server/src/core/budget.ts 把模型窗口显式分账, 启动自检 (`checkContextBudget`) 不通过会打 error 并提示调参:
 
 ```text
-window  = MODEL_CONTEXT_WINDOW 显式值, 否则按模型名查 KNOWN_WINDOWS 表, 兜底 32768
+window  = MODEL_CONTEXT_WINDOW 显式值, 否则兜底 65536
 fixed   = system_prompt + evidence(RERANK_TOP_K * 每块) + summary(片段数 * 每段)
           + max_output + safety_margin
 peak    = max_user_input + MAX_AGENT_STEPS * (tool_result_max + agent_step_ai)   # 本轮瞬时峰值
 sliding = min(CONTEXT_BUDGET_TURNS * steady_per_turn, window - fixed - peak)     # 历史滑窗额度
 ```
 
-其中 `steady_per_turn` 是 `max_user_input + max_output + MAX_AGENT_STEPS * layer2_tool_keep`. 源码特意区分两个「每轮」数字: `turnPeakTokens` 是当前 ReAct 轮的瞬时峰值 (自检用), `historyPerTurn` 是该轮压缩进历史后的稳态占用 (滑窗覆盖轮数用); `healthy` 的判据是至少能覆盖一轮 (`turns >= 1`). `KNOWN_WINDOWS` 是本地前缀表 (deepseek-flash 1M、minimax-m3 1M、qwen3 128K 等), 因为 OpenAI 兼容的 `/v1/models` 不暴露上下文长度. 分账的意义在于把「窗口够不够」从玄学变成可自检的算术: 启动时就知道当前配置能不能安全跑一轮.
+其中 `steady_per_turn` 是 `max_user_input + max_output + MAX_AGENT_STEPS * layer2_tool_keep`. 源码特意区分两个「每轮」数字: `turnPeakTokens` 是当前 ReAct 轮的瞬时峰值 (自检用), `historyPerTurn` 是该轮压缩进历史后的稳态占用 (滑窗覆盖轮数用); `healthy` 的判据是至少能覆盖一轮 (`turns >= 1`). 窗口来源刻意保持单一: OpenAI 兼容的 `/v1/models` 不暴露上下文长度, 模型名又不足以可靠推断, 于是 `resolveWindow()` 只认 `MODEL_CONTEXT_WINDOW`, 未配置时统一取 `FALLBACK_WINDOW = 65536`. 分账的意义在于把「窗口够不够」从玄学变成可自检的算术: 启动时就知道当前配置能不能安全跑一轮.
 
 ## 八、知识库运营与数据飞轮
 

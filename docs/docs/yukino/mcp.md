@@ -298,12 +298,12 @@ MCPToolWrapper (src/mcp/tool-wrapper.ts) 把 MCPTool 适配成 Yukino 内部的 
 
 每个 MCP server 的配置自带 `exposure`, 取值 `direct` / `deferred` / `code-mode` / `hidden`, 缺省 `deferred`; `tool_exposure` 可按工具逐个覆盖, 解析顺序是**精确名优先, 其次首个匹配的通配规则, 最后回落 server 默认**(src/mcp/policy.ts 的 `resolveMCPExposure`)。
 
-| exposure  | 含义                                                       |
-| --------- | ---------------------------------------------------------- |
-| direct    | 直接进 tools[], 模型按全名 `mcp__server__tool` 调用        |
-| deferred  | 进延迟池, 经 ToolSearch 发现后才对模型可见                 |
-| code-mode | 不作为独立工具暴露, 只在 code-mode 的代码沙箱里可调用      |
-| hidden    | 完全不对模型可见 (app / resource 等非模型入口仍然可用)     |
+| exposure  | 含义                                                   |
+| --------- | ------------------------------------------------------ |
+| direct    | 直接进 tools[], 模型按全名 `mcp__server__tool` 调用    |
+| deferred  | 进延迟池, 经 ToolSearch 发现后才对模型可见             |
+| code-mode | 不作为独立工具暴露, 只在 code-mode 的代码沙箱里可调用  |
+| hidden    | 完全不对模型可见 (app / resource 等非模型入口仍然可用) |
 
 配置里的 `mcp_loading` 已被删除: `AppConfigSchema.superRefine` 一旦看到该键就直接报 `mcp_loading is no longer supported; configure MCP server exposure: direct, deferred, code-mode, or hidden`。"加载多少工具"从一次全局决策变成每个 server 的声明——想要少占上下文就把 server 标成 `deferred`, 想要零发现开销就标 `direct`, 不需要用户和模型之间再隔一层自动策略。
 

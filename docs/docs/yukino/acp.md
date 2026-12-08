@@ -17,10 +17,10 @@ ACP (Agent Client Protocol) 是编辑器与 coding agent 之间的标准协议: 
 
 Yukino 的 ACP 实现集中在 `src/acp/`, 两种传输共用同一个 `AcpAgent`:
 
-| 旗标             | 传输                | 说明                                                                     |
-| ---------------- | ------------------- | ------------------------------------------------------------------------ |
-| `--acp`          | stdio (ndjson)      | 子进程模式, 客户端把 stdin/stdout 交给 `ndJsonStream`                    |
-| `--acp-ws [addr]` | WebSocket          | 默认 `127.0.0.1:18889`, 路径 `/acp`, 只允许 loopback 地址               |
+| 旗标              | 传输           | 说明                                                      |
+| ----------------- | -------------- | --------------------------------------------------------- |
+| `--acp`           | stdio (ndjson) | 子进程模式, 客户端把 stdin/stdout 交给 `ndJsonStream`     |
+| `--acp-ws [addr]` | WebSocket      | 默认 `127.0.0.1:18889`, 路径 `/acp`, 只允许 loopback 地址 |
 
 两种模式都与 `--rpc`、`--remote`、`--a2a`、`-p`、`--stdin`、`--resume`、`--session`、`--continue` 冲突 (`cli.ts` 的 `acpConflicts`), `--acp` 与 `--acp-ws` 也互斥。
 
@@ -88,12 +88,12 @@ flowchart TD
 
 | 请求                      | 行为                                                                                                        |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `session/new`             | 校验 cwd 是绝对路径且真实存在 (`realpath` + `stat`), 建 `AgentSession`, 返回 `sessionId` 与 `configOptions`  |
+| `session/new`             | 校验 cwd 是绝对路径且真实存在 (`realpath` + `stat`), 建 `AgentSession`, 返回 `sessionId` 与 `configOptions` |
 | `session/load`            | 复用或重建会话, 并把历史用 `replayHistory` 回放给客户端                                                     |
-| `session/resume`          | 同上但不回放历史; `--no-persist` 下会话不存在时报 "Saved sessions cannot be restored with --no-persist."     |
-| `session/list`            | 按 `ACP_SESSION_PAGE_SIZE = 50` 分页: 传 `cwd` 只列该项目, 省略则列全部项目; 坏会话被过滤掉             |
+| `session/resume`          | 同上但不回放历史; `--no-persist` 下会话不存在时报 "Saved sessions cannot be restored with --no-persist."    |
+| `session/list`            | 按 `ACP_SESSION_PAGE_SIZE = 50` 分页: 传 `cwd` 只列该项目, 省略则列全部项目; 坏会话被过滤掉                 |
 | `session/close`           | 关闭并从表里移除; 正在加载中的会话报 "The session is already processing a request."                         |
-| `session/prompt`          | 建一个 `AcpTurn` 跑这一轮, 同一会话已有回合或 `isBusy` 时拒绝                                                |
+| `session/prompt`          | 建一个 `AcpTurn` 跑这一轮, 同一会话已有回合或 `isBusy` 时拒绝                                               |
 | `session/setConfigOption` | 只接受 `configId = "model"`                                                                                 |
 | `session/cancel`          | 通知处理, 直接取消当前回合的 `AcpTurn`                                                                      |
 
@@ -106,14 +106,14 @@ flowchart TD
 
 `AcpTurn` (`src/acp/turn.ts`) 订阅 `AgentSession` 的事件流, 把内部 `StreamEvent` 翻译成 ACP 的 `SessionUpdate`; 所有更新经 Promise 队列串行发送, 保证顺序:
 
-| 内部事件               | SessionUpdate                                     |
-| ---------------------- | ------------------------------------------------- |
-| 助手文本增量           | `agent_message_chunk`                             |
-| 推理 / thinking 增量   | `agent_thought_chunk`                             |
-| token 用量             | `usage_update`                                    |
-| 工具开始               | `tool_call`（含 kind、标题、位置、原始参数）      |
-| 工具结束 / 中断        | `tool_call_update`（status 为 completed / failed）|
-| 用户消息回放           | `user_message_chunk`                              |
+| 内部事件             | SessionUpdate                                      |
+| -------------------- | -------------------------------------------------- |
+| 助手文本增量         | `agent_message_chunk`                              |
+| 推理 / thinking 增量 | `agent_thought_chunk`                              |
+| token 用量           | `usage_update`                                     |
+| 工具开始             | `tool_call`（含 kind、标题、位置、原始参数）       |
+| 工具结束 / 中断      | `tool_call_update`（status 为 completed / failed） |
+| 用户消息回放         | `user_message_chunk`                               |
 
 工具种类由 `ACP_TOOL_KINDS` 固定映射 (`src/acp/constants.ts`): `ReadFile` → `read`, `WriteFile` / `EditFile` → `edit`, `Glob` / `Grep` / `ToolSearch` → `search`, `Bash` / `PowerShell` / `CodeMode` / `ComputerUse` → `execute`, `Agent` / `TaskStop` / `TaskOutput` / `TodoWrite` → `think`, `EnterPlanMode` / `ExitPlanMode` → `switch_mode`, `WebFetch` → `fetch`, 其余为 `other`。`read` / `edit` / `search` 还会附带 `locations`, 让编辑器跳到对应文件。
 

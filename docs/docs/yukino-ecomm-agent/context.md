@@ -2,12 +2,12 @@
 title: "会话上下文"
 description: "会话上下文管理: 三层记忆结构 (层 1 原文 / 层 2 规则压缩 / 摘要层)、token 估算、上下文预算分账与启动自检、层降级与异步摘要的轮末结算, 以及模型上下文注入方式和 LangGraph state 字段清单"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "47d8bcda9b6ca2bdd4e7211212796c203a5b91dd"
+local_commit: "44871041b3b49034bc59c16a0a37e8b78e884d1f"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/graph/`、`server/src/core/`）在 `47d8bcda9b6` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/graph/`、`server/src/core/`）在 `44871041b3b` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/core/memory.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/core/memory.ts)、[`server/src/config.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/config.ts)、[`server/src/core/budget.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/core/budget.ts)
 
@@ -75,8 +75,8 @@ LLM API 是无状态的, 每个请求都要发送完整的对话历史, token �
 `budget.compute()` (`server/src/core/budget.ts`) 从模型上下文窗口中切出滑动窗口预算:
 
 ```text
-window  = 模型上下文窗口 (MODEL_CONTEXT_WINDOW > 0 时优先,
-          否则按模型名查 KNOWN_WINDOWS 表, 兜底 32768)
+window  = 模型上下文窗口 (MODEL_CONTEXT_WINDOW > 0 时直接使用,
+          否则兜底 65536)
 
 fixed   = 系统提示词 700 + 证据 RERANK_TOP_K(10) 块 * 160
           + 摘要 SUMMARY_INJECT_SEGMENTS(3) 段 * 250
@@ -89,7 +89,7 @@ sliding = min(CONTEXT_BUDGET_TURNS(20) * 稳态每轮, window - fixed - peak)
 turns   = floor(sliding / 稳态每轮)
 ```
 
-窗口解析: `MODEL_CONTEXT_WINDOW` 未显式配置时, `lookupWindow` 把 `CHAT_MODEL` 转小写、取最后一个 `/` 之后的段, 对内置的 `KNOWN_WINDOWS` 前缀表做最长前缀匹配 (覆盖 minimax / deepseek / qwen / glm / kimi / moonshot / gpt / `claude-` 等常见型号), 未命中则回落到 32768.
+窗口解析只有一条规则: `resolveWindow()` 在 `MODEL_CONTEXT_WINDOW` 大于 0 时直接返回它, 否则返回固定兜底值 `FALLBACK_WINDOW = 65536`. 模型名不参与窗口推断, 换模型必须显式配置 `MODEL_CONTEXT_WINDOW`, 否则一律按 65536 计算.
 
 健康判定: `window - fixed - peak <= 0`, 或者切出来的 `sliding` 装不满一轮稳态消耗 (`turns < 1`) 时 `healthy = false`. `limited_by` 记录滑动窗口是被轮数 (`turns`) 还是窗口 (`window`) 卡住的.
 
@@ -103,7 +103,7 @@ turns   = floor(sliding / 稳态每轮)
 
 | 环境变量                     | 默认值         | 用途                   |
 | ---------------------------- | -------------- | ---------------------- |
-| `MODEL_CONTEXT_WINDOW`       | 0 (查表)       | 模型上下文窗口         |
+| `MODEL_CONTEXT_WINDOW`       | 0 (兜底 65536) | 模型上下文窗口         |
 | `CONTEXT_WINDOW_MAX_TOKENS`  | 0 (用 sliding) | 直接指定窗口裁剪预算   |
 | `CONTEXT_BUDGET_TURNS`       | 20             | 稳态轮数上限           |
 | `SYSTEM_PROMPT_TOKENS`       | 700            | 系统提示词预算         |

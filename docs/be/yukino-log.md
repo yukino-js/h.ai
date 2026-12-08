@@ -2,12 +2,12 @@
 title: "yukino_log 源码解析"
 description: "libs/yukino_log 的同步格式化前端与双缓冲异步文件后端：六字节级别列、FatalError panic 语义、Async 的 current/spare/pending 与 epoch/acked 回执、LogFile 的大小切割与本地午夜换日、哨兵错误与首次写错误传递"
 local_path: "$HOME/github/yukino.go/libs/yukino_log"
-local_commit: "ed36d12ce8071f35930d0a4c18bffcf4ed28a9e1"
+local_commit: "e8a1203dbe1446c5870db5a73d3aafceffb01002"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go/libs/yukino_log` 在 `ed36d12ce80` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go/libs/yukino_log` 在 `e8a1203dbe1` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`cmd/logdemo/main.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_log/cmd/logdemo/main.go)、[`errors.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_log/errors.go)、[`example_test.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_log/example_test.go)
 

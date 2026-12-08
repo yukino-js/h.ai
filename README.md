@@ -32,7 +32,7 @@ study, internships, and work. It covers three broad areas:
   infrastructure (etcd, groupcache, gRPC, Prometheus/Grafana, OpenTelemetry),
   `generic-pool` and WANProxy source analyses, and the Yukino Go series across three
   layers — components (redis-lock, consistent-hash, cache-aside, redis-mq, tcc,
-  time-wheel, lsm-tree, raft), apps (agent-proxy, cloud-storage, raft-kv,
+  time-wheel, lsm-tree, raft), apps (cloud-storage, raft-kv,
   scheduled-task, task-flow), and libs (yukino_cache, yukino_http, yukino_log,
   yukino_orm, yukino_rpc, yukino_skiplist).
 - **Work notes & research** (`docs/docs`) — TikTok and IEG retrospectives,

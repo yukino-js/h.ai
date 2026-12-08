@@ -1,15 +1,15 @@
 ---
 title: "lit-jsx: 把自动 JSX 调用翻译成 Lit 模板的运行时"
-description: "解析 packages/lit-jsx: jsx/jsxs/jsxDEV 到 createElement 的转换链、HTML/SVG/MathML 三套命名空间解析、标签注册表与覆盖、spread 与 selectValue 指令、Preact 类型层与事件名映射"
+description: "解析 packages/lit-jsx: jsx/jsxs/jsxDEV 到 createElement 的转换链、组件返回值的 TemplateResult 归一化与 noChange 哨兵、HTML/SVG/MathML 三套命名空间解析、标签注册表与覆盖、spread 与 selectValue 指令、Preact 类型层与事件名映射"
 local_path: "$HOME/github/yukino.js/packages/lit-jsx"
-local_commit: "dd79ab26d150eb51c2d1087fe1df547d83c60d7c"
+local_commit: "6faa325f2f7947170cc6dab78fcfe5667afd8e65"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.js/packages/lit-jsx` 在 `dd79ab26d15` 的源码事实撰写（`package.json` 声明版本 `0.0.3`）；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.js/packages/lit-jsx` 在 `6faa325f2f7` 的源码事实撰写（`package.json` 声明版本 `0.0.4`）；文中的路径、常量与 API 名称均可在该检出中定位。
 
-最新源码入口见[`src/jsx-runtime.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/jsx-runtime.ts)、[`src/core/create-element.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/core/create-element.ts)、[`src/core/element-registry.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/core/element-registry.ts)、[`src/directives/spread.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/directives/spread.ts)
+最新源码入口见[`src/jsx-runtime.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/jsx-runtime.ts)、[`src/core/create-element.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/core/create-element.ts)、[`src/utils/template-result.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/utils/template-result.ts)、[`src/core/element-registry.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/core/element-registry.ts)、[`src/directives/spread.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/lit-jsx/src/directives/spread.ts)
 
 :::
 
@@ -21,6 +21,9 @@ flowchart TB
     B -->|"HTMLElement 子类"| C["customElementRegistry 查 tag"]
     C --> D["createElement(tagName, config)"]
     B -->|"普通函数"| E["type(config) 函数组件"]
+    E --> E1{"返回 noChange?"}
+    E1 -->|"是"| E2["原样返回哨兵, 保留当前 DOM"]
+    E1 -->|"否"| E3["toTemplateResult 归一化并挂原始值"]
     B -->|"字符串标签"| D
     D --> F["customElements → 覆盖表 → 默认表 → default"]
     F --> G{"sharedNamespaceTags?"}
@@ -66,18 +69,19 @@ export * from "./types";
 
 注意根入口<u>不导出 `jsx` / `Fragment` / `createElement`</u>——它们只属于 `jsx-runtime` 入口，由编译器自动引入。构建用 tsup 打三个入口的 ESM/CJS/d.ts，并有 `raw-import` 插件支持 `?raw`。
 
-| 文件                               | 角色                                                                 |
-| ---------------------------------- | -------------------------------------------------------------------- |
-| `src/jsx-runtime.ts`               | `jsx` / `jsxs` / `jsxDEV` / `Fragment` 与整套 JSX 类型（基于 Preact） |
-| `src/core/create-element.ts`       | `createElement`、覆盖表、`assignElements` / `resetElements`          |
-| `src/core/create-root.ts`          | `Root` / `createRoot` 挂载生命周期                                   |
-| `src/core/element-registry.ts`     | HTML / SVG / MathML 标签表、`default = div`、`resolveNamespace`      |
-| `src/utils/element-utils.ts`       | `parseProps` / `parseChildren`（事件名、命名空间属性名转换）         |
-| `src/utils/event-utils.ts`         | `getNativeEventName`（`onXxx` → `xxx`，`onDoubleClick` 特例）        |
+| 文件                               | 角色                                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| `src/jsx-runtime.ts`               | `jsx` / `jsxs` / `jsxDEV` / `Fragment` 与整套 JSX 类型（基于 Preact）      |
+| `src/core/create-element.ts`       | `createElement`、覆盖表、`assignElements` / `resetElements`                |
+| `src/core/create-root.ts`          | `Root` / `createRoot` 挂载生命周期                                         |
+| `src/core/element-registry.ts`     | HTML / SVG / MathML 标签表、`default = div`、`resolveNamespace`            |
+| `src/utils/element-utils.ts`       | `parseProps` / `parseChildren`（事件名、命名空间属性名转换）               |
+| `src/utils/template-result.ts`     | `toTemplateResult` / `unwrapTemplateResult`，组件返回值归一化与还原        |
+| `src/utils/event-utils.ts`         | `getNativeEventName`（`onXxx` → `xxx`，`onDoubleClick` 特例）              |
 | `src/directives/spread.ts`         | `SpreadDirective`，props 的 `@` / `.` / `?` / 属性编码、命名空间属性与清理 |
-| `src/directives/select-value.ts`   | `SelectValueDirective`，`<select>` 的值后置应用                      |
-| `src/decorators/custom-element.ts` | 记录类→标签映射并 `customElements.define`                            |
-| `src/community/*`                  | 可选路由与 SVG 图标助手                                              |
+| `src/directives/select-value.ts`   | `SelectValueDirective`，`<select>` 的值后置应用                            |
+| `src/decorators/custom-element.ts` | 记录类→标签映射并 `customElements.define`                                  |
+| `src/community/*`                  | 可选路由与 SVG 图标助手                                                    |
 
 运行时依赖也说明了这套设计：`html-tag-names`、`svg-tag-names`、`mathml-tag-names` 提供三套标签清单，`web-namespaces` 提供 `svg` / `mathml` / `xlink` / `xml` / `xmlns` 的命名空间 URI，`property-information` 把 React 风格属性名翻成 SVG 的真实属性名，`preact` 只作为类型来源（`import type`）。
 
@@ -88,7 +92,22 @@ export * from "./types";
 `src/jsx-runtime.ts` 末尾把同一个函数导出三次：
 
 ```ts
-function jsx(type: string | Function, config: Record<string, unknown>) {
+type JSXResult<T> = T extends string | (new (...args: never[]) => HTMLElement)
+  ? TemplateResult
+  : T extends (...args: never[]) => infer Result
+    ? typeof noChange extends Result
+      ? TemplateResult | typeof noChange
+      : TemplateResult
+    : TemplateResult | typeof noChange;
+
+function jsx<T extends string | Function>(
+  type: T,
+  config: Record<string, unknown>,
+): JSXResult<T>;
+function jsx(
+  type: string | Function,
+  config: Record<string, unknown>,
+): TemplateResult | typeof noChange {
   if (typeof type === "function") {
     if (type.prototype instanceof HTMLElement) {
       let tagName = customElementRegistry.get(type);
@@ -100,7 +119,9 @@ function jsx(type: string | Function, config: Record<string, unknown>) {
       }
       return createElement(tagName, config);
     }
-    return type(config);
+    const value: unknown = type(config);
+    // Lit needs the sentinel at the original part to keep its current DOM.
+    return value === noChange ? noChange : toTemplateResult(value);
   }
   return createElement(type, config);
 }
@@ -114,7 +135,34 @@ function jsxFragment(fragment: { children?: unknown }) {
 export { jsx, jsx as jsxs, jsx as jsxDEV, jsxFragment as Fragment };
 ```
 
-三条分支含义不同：字符串标签与自定义元素**类**都走 `createElement`（生成 `TemplateResult`）；普通函数被当作函数组件直接 `type(config)` 调用，其返回值本身可以是一段 JSX。`Fragment` 只把 children 摊成数组，单个 child 也会包成数组。
+三条分支含义不同：字符串标签与自定义元素**类**都走 `createElement`（生成 `TemplateResult`）；普通函数被当作函数组件直接 `type(config)` 调用，返回值再经 `toTemplateResult` 归一化成 `TemplateResult`。`Fragment` 只把 children 摊成数组，单个 child 也会包成数组。
+
+组件返回值有两类出口，这是 `0.0.4` 相对早期版本最实质的变化：
+
+- **`noChange` 原样透传**。函数组件可以返回 Lit 的 `noChange` 哨兵，`jsx` 判定后<u>不做包装直接返回</u>。注释说明了原因——Lit 必须在这个原始 part 位置收到哨兵才能保留当前 DOM，包一层模板就失效了。类型层用 `JSXResult<T>` 的条件类型表达同一件事: 组件返回类型能容纳 `typeof noChange` 时，`jsx()` 的返回类型才是 `TemplateResult | typeof noChange`，否则只返回 `TemplateResult`。
+- **其余返回值包成 `html`${value}``**。`toTemplateResult` 先判断 `isTemplateResult(value) && !isCompiledTemplateResult(value)`，合格就直接复用；字符串、`null`、普通数组等一律包进单表达式模板。这样 `<Label />`（组件返回 `"text"`）与 `<Empty />`（返回 `null`）在父级 children 处理里仍然表现为原来的字符串与空值，而不会被当成不透明的模板。
+
+`src/utils/template-result.ts` 同时提供反向的 `unwrapTemplateResult`，把包装时挂上的原始值取回来：
+
+```ts
+// Each CommonJS entry bundles this module separately.
+const wrappedValue = Symbol.for("@yukino.js/lit-jsx/component-value");
+
+export function toTemplateResult(value: unknown): TemplateResult {
+  if (isTemplateResult(value) && !isCompiledTemplateResult(value)) {
+    return value;
+  }
+  return Object.assign(html`${value}`, { [wrappedValue]: value });
+}
+
+export function unwrapTemplateResult(value: unknown): unknown {
+  return typeof value === "object" && value !== null && wrappedValue in value
+    ? value[wrappedValue]
+    : value;
+}
+```
+
+标记键刻意用 `Symbol.for` 的全局注册符号而不是模块内 `Symbol()`: 每个 CommonJS 入口都会被 tsup 各自打一份 `template-result.ts`，模块级符号在多份副本间并不相等，只有注册表里的同名符号才能让"谁包装、谁拆包"跨入口对齐。`parseChildren`、`childrenAsText` 与 community 路由的渲染路径都会先 `unwrapTemplateResult` 再判断类型，所以组件返回值即使被包成模板，父级依旧能按字符串、`null` 或任意类型分支处理。
 
 对自定义元素类，若本地 `customElementRegistry` 没有记录，运行时会 `new CustomElement()` 一次读 `localName` 并缓存——所以传进来的必须已经是定义好的 custom element（随包的 `customElement` 装饰器定义的类天然有记录）。
 
@@ -181,7 +229,7 @@ const view = (data: Record<string, unknown>) => html`<input ${spread(data)} />`;
 
 ### 2.4 children：跳过空值，保留顺序
 
-`parseChildren` 把 children 摊平后跳过 `boolean` 与 nullish，于是 `{cond && <div />}` 与 React 一样安全。若 children 的**类型名**在覆盖表里有条目（例如 `assignElements({ string: "span" })`），会额外包一层 `html`<${wrapper}>${child}</${wrapper}>``；这是给文本节点做类型化包装的钩子，默认表不参与这一步。
+`parseChildren` 先把 `children` 整体 `unwrapTemplateResult`，摊平后再对每个元素拆一次包装，然后跳过 `boolean` 与 nullish，于是 `{cond && <div />}` 与 React 一样安全，组件返回的字符串也仍按文本处理。若 children 的**类型名**在覆盖表里有条目（例如 `assignElements({ string: "span" })`），会额外包一层 `html`<${wrapper}>${child}</${wrapper}>``；这是给文本节点做类型化包装的钩子，默认表不参与这一步。
 
 `key` 在 `createElement` 里被解构掉，不会漏到 DOM；README 明说它只为 React 习惯而接受，Lit 的 diff 没有 key 语义。
 
@@ -190,7 +238,7 @@ const view = (data: Record<string, unknown>) => html`<input ${spread(data)} />`;
 `NO_CHILD_EXPRESSION_TAGS = new Set(["textarea", "template"])`。`createElement` 用 `tagName._$litStatic$` 取解析后的标签字符串做判断：
 
 - **`<select>`**：把 `value` / `defaultValue` 从 spread 数据中摘出，作为**子表达式** `selectValue(value, defaultValue)` 放在 options 之后。原因是 lit-html 按文档顺序提交 part，开始标签里的 `spread` 先执行，那时 `<option>` 还不存在，设 `.value` 会被浏览器忽略并退回第一项。
-- **`<textarea>` / `<template>`**：不渲染任何子表达式（HTML 解析器把内容当 raw text，lit-html 会警告）。`<textarea>` 额外调用 `withTextChildrenAsValue`：没有显式 `value`/`defaultValue` 时，把纯文本 children（字符串/数字，跳过 nullish 与 boolean）拼成 `defaultValue`；出现任何非文本 child 就放弃转换。`<template>` 直接丢弃 children。
+- **`<textarea>` / `<template>`**：不渲染任何子表达式（HTML 解析器把内容当 raw text，lit-html 会警告）。`<textarea>` 额外调用 `withTextChildrenAsValue`：没有显式 `value`/`defaultValue` 时，把纯文本 children（字符串/数字，跳过 nullish 与 boolean）拼成 `defaultValue`；出现任何非文本 child 就放弃转换。这一步同样先 `unwrapTemplateResult`，所以 `<textarea><Label /></textarea>` 在 `Label` 返回字符串时仍能拿到 `"text"` 而不是空模板。`<template>` 直接丢弃 children。
 - 这个判断基于**解析后的标签**，所以 `assignElements({ div: "textarea" })` 后 `<div>` 也会走 textarea 分支；反向覆盖则能恢复 children。
 
 `SelectValueDirective` 把"受控 vs 非受控"做成明确的差异：`value != null` 时每次渲染都调 `applySelectValue`（数组则逐项设 `option.selected`，标量设 `select.value`）；`defaultValue` 时用 `appliedDefaultValue` 存一份字符串数组快照，只有数组内容变化时才重设 `option.defaultSelected` 并应用——因此等价的数组字面量不会覆盖用户操作，`form.reset()` 会恢复到最新默认值。
@@ -233,8 +281,10 @@ if (
 - `KnownKeys<T>` 剔除 `form` 这类带字符串索引签名的 key，保证 `Omit` 精确；
 - `ValueProps<T>` 把 `value`/`defaultValue` 按属性类型放宽（字符串属性也接受 number 与 `readonly string[]`，数字属性也接受 string），`ElementProps` 用 `Omit<EventProps, KnownKeys<T>>` 让自定义元素自己声明的 `onXxx` 回调属性获胜；
 - `IntrinsicElements` 由 `HTMLElementTagNameMap`、`SVGElementTagNameMap` 里非 HTML 的部分、以及 Preact 的 `IntrinsicMathMLElements` 拼成，属性来自 Preact 的 `IntrinsicElements`（剔除事件、`children`、`ref`、`style`、`value`、`dangerouslySetInnerHTML`），最后留一个任意标签兜底。
+- `JSX.Element` 从早期的 `unknown` 收紧为 `TemplateResult`，因此函数的返回类型标注与 `render()` 的返回类型可以真正约束住"必须返回模板或 `noChange`"。
+- `JSX.ElementType` 是新增成员，取值为 `keyof IntrinsicElements | ((props: never) => unknown) | (new (...args: never[]) => HTMLElement)`，即标签名、函数组件与自定义元素类三选一。这个类型由 TypeScript 5.1 引入，README 明确本包以 **TypeScript 6** 测试。
 
-`tests/types/jsx-types.tsx` 用 `@ts-expect-error` 钉住这些约束；例如自定义 `<student-form onSubmit={(values) => ...}>` 的回调参数不能被 `SubmitEvent` 污染。
+`tests/types/jsx-types.tsx` 用 `@ts-expect-error` 钉住这些约束；例如自定义 `<student-form onSubmit={(values) => ...}>` 的回调参数不能被 `SubmitEvent` 污染，直接调用运行时 `jsx()` 时返回值可能含 `noChange` 也要被类型检查捕获。
 
 :::tip[包里自带一份维护说明]
 
@@ -248,6 +298,7 @@ if (
 
 - `createHashRouter(routes)` / `createBrowserRouter(routes)`（别名 `createHistoryRouter`）配置共享的 `router` 实例；`router.mode` 报告 `"hash"` 或 `"history"`，`router.stop()` 摘掉 URL 监听。
 - 路由配置支持 `path` / `index` / `children`、`:params`、`*` catch-all、重定向 `{ path, to }` 与 `loader` / `action`；组件包括 `<route-view>`、`<route-outlet>`、`Link`、`NavLink`、`Form`、`Outlet(depth?)`、`Fetcher`。
+- `Router.renderLeaf()` 与逐层元素渲染都先 `jsx(element, props)` 再 `unwrapTemplateResult`，把组件原始返回值交给 `<route-view>` 的渲染路径，避免包装模板在路由层被二次当作文本或空值处理。
 - 所有 hook（`useParams` / `useLocation` / `useNavigate` / `useNavigation` / `useLoaderData` / `useActionData` / `useSearchParams` / `useMatch` / `useOutletContext`）都读同一个 router 实例。`<route-outlet>` 会沿父链（含 ShadowRoot 的 host）推断 depth。
 - `icon(svg, className?)` / `iconWith(svg, { className, strokeWidth })` 去掉注释、折叠空白，并只改根 `<svg>` 开标签的 class/stroke-width，属性替换会解析引号、转义插入值；它们返回字符串且**不做 SVG 消毒**。
 - `?raw` 由 tsup 的 `raw-import` 插件实现：相对/绝对路径 + `?raw` 读 UTF-8 文本并生成默认导出字符串，裸包名会被拒绝；`src/types/raw.d.ts` 提供类型。
@@ -278,4 +329,4 @@ if (
 - 同仓库的测试注册表：[yukino-registry-mock](./yukino-registry-mock.md)，展示另一条 `community` 之外的工具链路径。
 - 前端专题索引：[index](./index.md)；React/Lit 通用主题由 h/docs 覆盖。
 
-**小结**：lit-jsx 的全部工作可以读成一条流水线——编译器产出 `jsx(type, config)`，运行时判定"组件函数还是标签"，标签经覆盖表 / 默认表解析后由 `resolveNamespace` 选定 HTML、SVG 或 MathML 命名空间，`createElement` 用 `static-html` 对应标签函数生成模板，`parseProps` 把 props 编码成 `spread` 指令的操作码（非 HTML 命名空间里按 SVG/MathML 约定还原属性名），`<select>` / `<textarea>` 走两条后置子表达式特例。抓住这条线，剩下的类型层与 community 工具都是围绕它的加固与扩展。
+**小结**：lit-jsx 的全部工作可以读成一条流水线——编译器产出 `jsx(type, config)`，运行时判定"组件函数还是标签"，组件函数分支把返回值经 `toTemplateResult` 归一化成模板（`noChange` 例外原样透传），标签经覆盖表 / 默认表解析后由 `resolveNamespace` 选定 HTML、SVG 或 MathML 命名空间，`createElement` 用 `static-html` 对应标签函数生成模板，`parseProps` 把 props 编码成 `spread` 指令的操作码（非 HTML 命名空间里按 SVG/MathML 约定还原属性名），`<select>` / `<textarea>` 走两条后置子表达式特例。抓住这条线，剩下的类型层与 community 工具都是围绕它的加固与扩展。

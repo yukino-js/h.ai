@@ -2,12 +2,12 @@
 title: "yukino_rpc 技术笔记"
 description: "yukino_rpc 自研 Go RPC 框架: 二进制线协议、单连接多路复用、Future 异步模型、服务端流式 RPC、熔断限流负载均衡与 etcd 服务发现"
 local_path: "$HOME/github/yukino.go/libs/yukino_rpc"
-local_commit: "ed36d12ce8071f35930d0a4c18bffcf4ed28a9e1"
+local_commit: "e8a1203dbe1446c5870db5a73d3aafceffb01002"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.go`（子路径 `libs/yukino_rpc`）在 `ed36d12ce80` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.go`（子路径 `libs/yukino_rpc`）在 `e8a1203dbe1` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`pkg/rpc/client.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_rpc/pkg/rpc/client.go)、[`pkg/rpc/server.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_rpc/pkg/rpc/server.go)、[`internal/protocol/message.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_rpc/internal/protocol/message.go)、[`pkg/rpc/stream_test.go`](https://github.com/hangtiancheng/yukino.go/blob/main/libs/yukino_rpc/pkg/rpc/stream_test.go)
 

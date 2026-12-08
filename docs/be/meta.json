@@ -23,7 +23,6 @@
     "yukino-lsm-tree",
     "yukino-raft",
     "---Yukino Go 应用---",
-    "yukino-agent-proxy",
     "yukino-cloud-storage",
     "yukino-raft-kv",
     "yukino-scheduled-task",

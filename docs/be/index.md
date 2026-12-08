@@ -13,7 +13,7 @@ flowchart TB
     C --> C2[etcd/groupcache/grpc/prometheus/opentelemetry]
     C --> C3[node-pool 与 wanproxy]
     D --> D1[组件: 锁/哈希/缓存/MQ/事务/时间轮/LSM/Raft]
-    D --> D2[应用: 代理/云存储/RaftKV/定时调度/任务流]
+    D --> D2[应用: 云存储/RaftKV/定时调度/任务流]
     D --> D3[库: cache/http/log/orm/rpc/skiplist]
 ```
 
@@ -56,13 +56,12 @@ Go 语言、MySQL 与 Redis 等通用基础由 `h` 知识库覆盖, 本栏目只
 
 ## 第三部分: Yukino Go 应用
 
-| 页面                                                | 内容概要                                                                                                                                                                            |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [yukino-agent-proxy](./yukino-agent-proxy.md)       | 单二进制以 `--agent` 代理 Claude Code 或 Codex, 在 Anthropic Messages、OpenAI Responses、Chat Completions 三类协议间双向桥接, 并负责 provider 选择、配置注入、常驻进程与 MCP 控制面 |
-| [yukino-cloud-storage](./yukino-cloud-storage.md)   | 云存储服务: 存储 manager/service 与 storage-agent 协作、日志备份协议与异步日志组装                                                                                                  |
-| [yukino-raft-kv](./yukino-raft-kv.md)               | Raft 之上的 KV 服务: kvserver 节点、持久化与 RPC、clerk 客户端与端到端测试                                                                                                          |
-| [yukino-scheduled-task](./yukino-scheduled-task.md) | 秒级定时任务平台: cron 预展开、分片锁调度、有界工作池与 HTTP 回调, 自带 Redis 锁与布隆过滤器                                                                                        |
-| [yukino-task-flow](./yukino-task-flow.md)           | 条件与定时 AI 任务的单体分布式执行引擎: cron 物化 + 分布式时间轮触发、MySQL CDC + outbox 中继、四层幂等、TCC 派发事务与结构化报告                                                   |
+| 页面                                                | 内容概要                                                                                                                          |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| [yukino-cloud-storage](./yukino-cloud-storage.md)   | 云存储服务: 存储 manager/service 与 storage-agent 协作、日志备份协议与异步日志组装                                                |
+| [yukino-raft-kv](./yukino-raft-kv.md)               | Raft 之上的 KV 服务: kvserver 节点、持久化与 RPC、clerk 客户端与端到端测试                                                        |
+| [yukino-scheduled-task](./yukino-scheduled-task.md) | 秒级定时任务平台: cron 预展开、分片锁调度、有界工作池与 HTTP 回调, 自带 Redis 锁与布隆过滤器                                      |
+| [yukino-task-flow](./yukino-task-flow.md)           | 条件与定时 AI 任务的单体分布式执行引擎: cron 物化 + 分布式时间轮触发、MySQL CDC + outbox 中继、四层幂等、TCC 派发事务与结构化报告 |
 
 ## 第四部分: Yukino Go 库
 

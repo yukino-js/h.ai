@@ -2,12 +2,12 @@
 title: "workflow"
 description: "LangGraph 会话图的完整编排: 12 个节点、9 意图 5 出口的确定性分流、知识检索与置信度闸、退款确定性子流程、ReAct 主力循环与人工确认中断, 以及 Postgres checkpointer 与 SSE 流式运行时"
 local_path: "$HOME/github/yukino-ecomm-agent"
-local_commit: "47d8bcda9b6ca2bdd4e7211212796c203a5b91dd"
+local_commit: "44871041b3b49034bc59c16a0a37e8b78e884d1f"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/graph/`、`server/src/api/`、`client/`）在 `47d8bcda9b6` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-ecomm-agent`（子路径 `server/src/graph/`、`server/src/api/`、`client/`）在 `44871041b3b` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/graph/build.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/graph/build.ts)、[`server/src/graph/nodes.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/graph/nodes.ts)、[`server/src/graph/routing.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/graph/routing.ts)、[`server/src/api/chat.ts`](https://github.com/hangtiancheng/yukino-ecomm-agent/blob/main/server/src/api/chat.ts)
 

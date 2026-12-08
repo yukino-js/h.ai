@@ -2,12 +2,12 @@
 title: "Yukino Dev Agent 技术笔记"
 description: "TanStack Start + Nitro + Vercel AI SDK 的 OnCall/DevFlow 双产品面应用: Milvus 混合检索 RAG、ReAct 与 SSE 流式 Plan-Execute-Replan 编排、A2UI 交互界面、多源告警聚合、MCP 工具体系、Langfuse 可观测性与 Prometheus 指标桥"
 local_path: "$HOME/github/yukino-dev-agent"
-local_commit: "a254ba6e102db950e6ff001ee9a545e32589395c"
+local_commit: "5987a86cc6f088c5a0a020031d51631a78aedaeb"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-dev-agent`（子路径 `src/routes/`、`src/server/`、`src/features/`、`src/lib/`）在 `a254ba6e102` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-dev-agent`（子路径 `src/routes/`、`src/server/`、`src/features/`、`src/lib/`）在 `5987a86cc6f` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`README.md`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/README.md)、[`prisma/schema.prisma`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/prisma/schema.prisma)、[`src/features/oncall/components/a2ui-view.tsx`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/features/oncall/components/a2ui-view.tsx)、[`src/server/dev-flow/codegraph-client.ts`](https://github.com/hangtiancheng/yukino-dev-agent/blob/main/src/server/dev-flow/codegraph-client.ts)
 
@@ -86,7 +86,7 @@ DevFlow 表面(`/dev-flow` 页面组,`/api/dev-flow/*` 接口组)把同一个技
 | 接入 | DevFlow 路由组          | repos/sync、issues/pulls/runs 分析、chat、knowledge 与 content-index、code-graph、graph、memory、workspaces、drafts、feedback、webhooks、workflow-runs、reports、stats、skills 等                                                                                                   |
 | 编排 | chat 管线               | 检索 + system prompt 组装 + ReAct 工具循环,同时提供非流式与流式两条出口                                                                                                                                                                                                             |
 | 编排 | plan-execute-replan     | LangGraph StateGraph 把 planner→executor→replanner 循环编码为节点与条件边,产出结构化事件流                                                                                                                                                                                          |
-| 编排 | knowledge-index         | 读取文件(含 pdf/docx 抽取)、markdown 感知切分、以修订哈希写 Milvus 并原子发布;上传/删除各有一个入口,同一文档的操作按路径串行,启动时重建全目录索引 |
+| 编排 | knowledge-index         | 读取文件(含 pdf/docx 抽取)、markdown 感知切分、以修订哈希写 Milvus 并原子发布;上传/删除各有一个入口,同一文档的操作按路径串行,启动时重建全目录索引                                                                                                                                   |
 | 编排 | diagnostic-cases        | 把完成的诊断报告写成 case markdown 并即时索引,回填结构化案例登记表                                                                                                                                                                                                                  |
 | 编排 | DevFlow agents          | 聊天 agent、issue/PR/CI 分析、仓库报告、多 agent 工作流                                                                                                                                                                                                                             |
 | 能力 | 模型与检索              | 双模型工厂、Embedding 封装、可选 Rerank、Milvus 客户端与索引器/检索器                                                                                                                                                                                                               |
@@ -222,16 +222,16 @@ flowchart LR
 
 一个集合同时承载两条检索路径,这是选型的核心收益:
 
-| 字段/能力         | 设计                                                                                                     |
-| ----------------- | -------------------------------------------------------------------------------------------------------- |
-| 主键 `id`         | VarChar,`<修订哈希>:<块序号>`,同内容重复索引得到同一批主键                                            |
+| 字段/能力         | 设计                                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 主键 `id`         | VarChar,`<修订哈希>:<块序号>`,同内容重复索引得到同一批主键                                                         |
 | 稠密 `vector`     | FloatVector,维度以集合已存字段为准(仅首次创建用实际向量长度,纯 BM25 部署用 1024 占位),可空,索引 AUTOINDEX + COSINE |
-| 全文 `content`    | VarChar,启用 analyzer(默认 standard,可切 chinese 以支持中英混合语料),截断到 8192 字符                    |
-| 稀疏 `sparse`     | SparseFloatVector,`is_function_output`——由集合内的 BM25 Function 从 content 服务端派生,upsert 从不直接写 |
-| 标量 `source`     | 由 metadata 的 `_source` 提升而来,支持按来源等值删除与布尔过滤                                           |
-| 元数据 `metadata` | JSON 字符串,截断到 16384 字符;检索命中后解析回对象                                                       |
-| 一致性            | 建集合用 Strong,保证写后即可读,双写对账确定                                                              |
-| 融合              | `hybridSearch` 一次请求带稠密与稀疏两个子请求,`RANKER_TYPE.RRF` 服务端融合                               |
+| 全文 `content`    | VarChar,启用 analyzer(默认 standard,可切 chinese 以支持中英混合语料),截断到 8192 字符                              |
+| 稀疏 `sparse`     | SparseFloatVector,`is_function_output`——由集合内的 BM25 Function 从 content 服务端派生,upsert 从不直接写           |
+| 标量 `source`     | 由 metadata 的 `_source` 提升而来,支持按来源等值删除与布尔过滤                                                     |
+| 元数据 `metadata` | JSON 字符串,截断到 16384 字符;检索命中后解析回对象                                                                 |
+| 一致性            | 建集合用 Strong,保证写后即可读,双写对账确定                                                                        |
+| 融合              | `hybridSearch` 一次请求带稠密与稀疏两个子请求,`RANKER_TYPE.RRF` 服务端融合                                         |
 
 混合检索的工作方式是:稠密路传查询向量做近似最近邻,稀疏路直接传原始查询文本到 function-output 字段(稀疏向量由服务端派生),两路各召回至多"topK 与召回宽度二者较大值"条,服务端按 RRF 融合后返回. 只输出需要回传的字段——向量字段本身(每条约数 KB)不回传,显著减少网络开销. 可选的过滤表达式同时下推到两个子请求,表达式里的字符串值一律经过转义(先转反斜杠再转双引号),因此引号无法跳出过滤表达式形成注入. 删除也走布尔表达式:按来源等值删除一次清掉某文件的全部旧块;按前缀删除服务 DevFlow 的每仓库知识库,删除前把前缀里的 LIKE 通配符转义,避免仓库标识里的下划线与百分号误伤其它文档.
 
@@ -355,13 +355,13 @@ type PlanExecuteEvent =
 
 ### 内置工具
 
-| 工具                      | 角色         | 关键设计                                                            |
-| ------------------------- | ------------ | ------------------------------------------------------------------- |
-| `get_current_time`        | 时间锚点     | 消除模型的时间幻觉;OnCall 场景大量"最近一小时"类查询依赖它          |
-| `query_prometheus_alerts` | 告警事实源   | 多源聚合;同名去重;单源失败不丢弃其它结果                            |
-| `query_internal_docs`     | 知识源       | 把 RAG 检索暴露为模型可按需调用的能力(与管线预检索互补)             |
+| 工具                      | 角色         | 关键设计                                                                                |
+| ------------------------- | ------------ | --------------------------------------------------------------------------------------- |
+| `get_current_time`        | 时间锚点     | 消除模型的时间幻觉;OnCall 场景大量"最近一小时"类查询依赖它                              |
+| `query_prometheus_alerts` | 告警事实源   | 多源聚合;同名去重;单源失败不丢弃其它结果                                                |
+| `query_internal_docs`     | 知识源       | 把 RAG 检索暴露为模型可按需调用的能力(与管线预检索互补)                                 |
 | `postgres_query`          | 业务数据源   | 对隔离的 OnCall 库执行只读单语句,护栏是配置隔离、静态比对、角色自检与 `BEGIN READ ONLY` |
-| `load_skill`              | 技能正文加载 | 渐进式披露:system prompt 只带技能名与描述,正文按需加载              |
+| `load_skill`              | 技能正文加载 | 渐进式披露:system prompt 只带技能名与描述,正文按需加载                                  |
 
 工具的 `execute` 统一返回 JSON 字符串. 这不仅是因为 function calling 的 tool result 最终以文本进入消息流,也因为一致的输出风格降低了模型的理解负担. 工具结果会原样计入上下文 token,因此工具实现要有输出预算意识:告警查询做了字段裁剪与同名去重,`postgres_query` 目前依赖模型自行生成带 LIMIT 的 SQL,执行层只有超时约束没有行数截断,更稳妥的做法是在工具侧强制截断行数并标注截断.
 

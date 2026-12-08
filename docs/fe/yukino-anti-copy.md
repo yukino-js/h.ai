@@ -2,12 +2,12 @@
 title: Yukino anti-copy：浏览器防复制 SDK 的 Feature 组合与失效回滚
 description: 基于 yukino.js 1afcb40eef9 的 packages/anti-copy 源码解析，梳理 createAntiCopy 的六个 Feature、捕获阶段拦截、DevTools 探测循环与生命周期事务
 local_path: "$HOME/github/yukino.js/packages/anti-copy"
-local_commit: "dd79ab26d150eb51c2d1087fe1df547d83c60d7c"
+local_commit: "6faa325f2f7947170cc6dab78fcfe5667afd8e65"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.js/packages/anti-copy` 在 `dd79ab26d15` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.js/packages/anti-copy` 在 `6faa325f2f7` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/index.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/anti-copy/src/index.ts)、[`test/clipboard.test.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/anti-copy/test/clipboard.test.ts)、[`test/lifecycle.test.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/anti-copy/test/lifecycle.test.ts)
 

@@ -2,12 +2,12 @@
 title: Yukino http-proxy：流式反向代理的 Pass 管道、响应改写与 WebSocket 隧道
 description: 基于 yukino.js 1afcb40eef9 的 packages/http-proxy 源码解析，梳理 ProxyServer 的 outgoing 请求构造、命名 Pass、Cookie/Location 改写、错误汇聚与升级隧道的字节保真
 local_path: "$HOME/github/yukino.js/packages/http-proxy"
-local_commit: "dd79ab26d150eb51c2d1087fe1df547d83c60d7c"
+local_commit: "6faa325f2f7947170cc6dab78fcfe5667afd8e65"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.js/packages/http-proxy` 在 `dd79ab26d15` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.js/packages/http-proxy` 在 `6faa325f2f7` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/index.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/http-proxy/src/index.ts)、[`tests/index.test.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/http-proxy/tests/index.test.ts)、[`NOTICE.md`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/http-proxy/NOTICE.md)
 

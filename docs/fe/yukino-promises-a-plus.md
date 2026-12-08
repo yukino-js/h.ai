@@ -2,12 +2,12 @@
 title: "promises-a-plus: 手写 MyPromise 与 Promises/A+ 规范适配"
 description: "解析 packages/promises-a-plus: PromiseState 三态机、_resolve 的 thenable 吸收、then 的 queueMicrotask 调度与链式返回、test-adapter.js 的 deferred 与 2.2.6 例子"
 local_path: "$HOME/github/yukino.js/packages/promises-a-plus"
-local_commit: "dd79ab26d150eb51c2d1087fe1df547d83c60d7c"
+local_commit: "6faa325f2f7947170cc6dab78fcfe5667afd8e65"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino.js/packages/promises-a-plus` 在 `dd79ab26d15` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino.js/packages/promises-a-plus` 在 `6faa325f2f7` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/my-promise.ts`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/promises-a-plus/src/my-promise.ts)、[`src/test-adapter.js`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/promises-a-plus/src/test-adapter.js)、[`examples/2.2.6.js`](https://github.com/hangtiancheng/yukino.js/blob/main/packages/promises-a-plus/examples/2.2.6.js)
 

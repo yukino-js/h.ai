@@ -180,12 +180,12 @@ runner 在后台任务内执行 runWorkflow (src/workflow/run-workflow.ts):
 
 每次启动把运行材料写到 `~/.yukino/projects/<project-key>/workflow-runs/<run_id>/` (projectPath 的 project-key 是规范化 cwd 的 sha256; src/workflow/persistence.ts), 运行态本身进 `~/.yukino/yukino.db`:
 
-| 位置                       | 内容                                                                  |
-| -------------------------- | --------------------------------------------------------------------- |
-| `script.js`                | 本次运行的脚本源码快照 (磁盘文件)                                     |
-| `workflow_metadata.request` | workflowName、args、maxConcurrency 与脚本源码副本                    |
-| `workflow_metadata.state`  | WorkflowRun 快照: status、phases、agents、logs、returnValue、error 等 |
-| `workflow_journal`         | 每个完成 agent 调用的 key / seq / result (含失败与跳过, 回放只用 ok)  |
+| 位置                        | 内容                                                                  |
+| --------------------------- | --------------------------------------------------------------------- |
+| `script.js`                 | 本次运行的脚本源码快照 (磁盘文件)                                     |
+| `workflow_metadata.request` | workflowName、args、maxConcurrency 与脚本源码副本                     |
+| `workflow_metadata.state`   | WorkflowRun 快照: status、phases、agents、logs、returnValue、error 等 |
+| `workflow_journal`          | 每个完成 agent 调用的 key / seq / result (含失败与跳过, 回放只用 ok)  |
 
 journal 的 key (src/workflow/journal.ts): agentCallKey 取 `prompt + "\n" + 规范化 options` 的 sha256 —— options 剔除 label / phase、对象键递归排序, 因此纯展示性参数不会使回放失效。journal 追加在 `immediate` 事务里先取 `max(seq)` 再插入, 读取时按 seq 顺序翻页并限制 `WORKFLOW_MAX_JOURNAL_CHARS`; 同一 run 的跨进程互斥靠 run 目录下的 `.workflow-<runId>` 文件锁, 拿不到锁报 "Workflow is already executing in another process"
 
