@@ -56,7 +56,7 @@ Yukino 的主循环是 ReAct; 需要长时间自主推进时再叠加持久目�
 
 ## Agent Loop: 一个 AsyncGenerator 事件流
 
-agent loop 的载体是 `Agent.run()` (src/agent/index.ts), 它是一个 `AsyncGenerator<AgentEvent>`: 每消费一段 LLM API 流、每执行一批工具, 就 `yield` 事件给宿主。UI、remote、A2A、print 模式都是同一份循环的宿主 (UI 和 print 直接 `new Agent`, remote/A2A 经 `createRemoteAgent` 装配), 消费的都是同一种 `AgentEvent`。subagent、记忆提取等后台任务也是同一份循环的另一个实例。
+agent loop 的载体是 `Agent.run()` (src/agent/index.ts), 它是一个 `AsyncGenerator<AgentEvent>`: 每消费一段 LLM API 流、每执行一批工具, 就 `yield` 事件给宿主。UI、remote、A2A、print 模式都是同一份循环的宿主 (remote/A2A 经 `createRuntimeEnvironment` → `createAgentRuntime` 装配), 消费的都是同一种 `AgentEvent`。subagent、记忆提取等后台任务也是同一份循环的另一个实例。
 
 骨架可以简化成这样:
 

@@ -1,13 +1,13 @@
 ---
 title: "Yukino-Chatbot: pnpm 全栈 LLM 聊天应用"
-description: "一个 pnpm workspace 组织的全栈 LLM 聊天应用: Koa 3 后端负责 JWT 会话、AI Provider 热切换、基于 Yukino SDK 会话的流式对话与即时向量化的 RAG 检索、SSE 流式输出, React 19 前端以 Jotai 加 React Query 分层状态, 并把流式渲染的热路径移出 React。"
+description: "一个 pnpm workspace 组织的全栈 LLM 聊天应用: Koa 3 后端负责 JWT 会话、AI Provider 热切换、基于 Yukino SDK 会话的流式对话与 LangChain 分块加 MemoryVectorStore 的 RAG 检索、SSE 流式输出, React 19 前端以 Jotai 加 React Query 分层状态, 并把流式渲染的热路径移出 React。"
 local_path: "$HOME/github/yukino-chatbot"
-local_commit: "a1693e42a435a905d663cce327124e7482075408"
+local_commit: "7153c15b7238ec05f0bf03180bc21bf641414c42"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-chatbot` 在 `a1693e42a43` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-chatbot` 在 `7153c15b723` 的源码事实撰写; 文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`server/src/main.ts`](https://github.com/hangtiancheng/yukino-chatbot/blob/main/server/src/main.ts)、[`server/src/router/ai.ts`](https://github.com/hangtiancheng/yukino-chatbot/blob/main/server/src/router/ai.ts)、[`server/src/rag/index.ts`](https://github.com/hangtiancheng/yukino-chatbot/blob/main/server/src/rag/index.ts)、[`client/src/api/fetch-client.ts`](https://github.com/hangtiancheng/yukino-chatbot/blob/main/client/src/api/fetch-client.ts)
 
@@ -26,7 +26,7 @@ flowchart TB
     SVC --> MGR[AiAgentManager: 用户-会话-Agent 映射]
     MGR --> FACT[AiModelFactory: openai / openai-rag]
     FACT --> LLM[Yukino SDK 会话: OpenAICompatClient 流式订阅]
-    FACT --> RAG[RAG: 即时分块 + 批量 embedding + 余弦 Top-5]
+    FACT --> RAG[RAG: LangChain 递归分块 + OpenAIEmbeddings + MemoryVectorStore Top-5]
     SVC --> CACHE[cacheGet/Set/Delete: Redis / 进程内 LRU]
 ```
 
@@ -40,20 +40,20 @@ flowchart TB
 
 ### 技术选型
 
-| 维度     | 选型                                                                                                        |
-| -------- | ----------------------------------------------------------------------------------------------------------- |
-| 前端     | React 19 + TypeScript + Vite 8                                                                              |
-| 状态管理 | Jotai(客户端状态) + [TanStack Query](./tanstack-query.md) v5(服务端状态)                                    |
-| 表单     | TanStack Form + zod 校验                                                                                    |
-| UI       | Base UI(headless 原语) + Tailwind CSS 4 + shadcn/ui 模式                                                    |
-| 后端     | Koa 3 + @koa/router                                                                                         |
-| LLM      | `@yukino.js/yukino` SDK(`OpenAICompatClient` + `createAgentSession`), provider 取自 `~/.yukino/config.yaml` |
-| 数据库   | MySQL, 通过 Knex 查询构建器访问                                                                             |
-| 缓存     | Redis(ioredis), 不可用时降级到进程内 LRU                                                                    |
-| RAG      | 自写字符分块 + OpenAI SDK embedding(默认 `qwen3.7-text-embedding-flash`) + 余弦相似度                       |
-| 构建     | 前端 Vite, 后端 Rollup 打包为单文件 ESM                                                                     |
-| 认证     | `jsonwebtoken` 签发/验签 + 自写 Koa 鉴权中间件 + 前端 axios 拦截器                                          |
-| 国际化   | i18next + react-i18next, 中文/英文两套语言包                                                                |
+| 维度     | 选型                                                                                                                                     |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 前端     | React 19 + TypeScript + Vite 8                                                                                                           |
+| 状态管理 | Jotai(客户端状态) + [TanStack Query](./tanstack-query.md) v5(服务端状态)                                                                 |
+| 表单     | TanStack Form + zod 校验                                                                                                                 |
+| UI       | Base UI(headless 原语) + Tailwind CSS 4 + shadcn/ui 模式                                                                                 |
+| 后端     | Koa 3 + @koa/router                                                                                                                      |
+| LLM      | `@yukino.js/yukino` SDK(`OpenAICompatClient` + `createAgentSession`), provider 取自 `~/.yukino/config.yaml`                              |
+| 数据库   | MySQL, 通过 Knex 查询构建器访问                                                                                                          |
+| 缓存     | Redis(ioredis), 不可用时降级到进程内 LRU                                                                                                 |
+| RAG      | LangChain `RecursiveCharacterTextSplitter` 分块 + `OpenAIEmbeddings`(默认 `qwen3.7-text-embedding-flash`) + `MemoryVectorStore` 余弦检索 |
+| 构建     | 前端 Vite, 后端 Rollup 打包为单文件 ESM                                                                                                  |
+| 认证     | `jsonwebtoken` 签发/验签 + 自写 Koa 鉴权中间件 + 前端 axios 拦截器                                                                       |
+| 国际化   | i18next + react-i18next, 中文/英文两套语言包                                                                                             |
 
 这是一个前后端分离的 pnpm monorepo, `pnpm-workspace.yaml` 只声明 `client` 与 `server` 两个 workspace 包, 没有共享类型包。`Message`、`Session` 等类型由前后端各自独立定义, 仅靠约定保持字段兼容: 例如 `ModelType` 的取值两边一致, 但服务端消息是 `{session_id, username, content, is_user}`, 前端消息是 `{role, content, status?}`, 形状并不相同。同仓管理的价值不在于共享类型, 而在于接口变更可以在一次提交内原子完成, 并且根脚本用 `concurrently` 一条命令同时拉起前后端开发服务器。
 
@@ -124,7 +124,7 @@ sequenceDiagram
 | 前端 | Vite(@vitejs/plugin-react + @tailwindcss/vite) | 静态 HTML/JS/CSS |
 | 后端 | Rollup + TypeScript 插件                       | 单个 ESM bundle  |
 
-后端选择 Rollup 而不是直接 `tsc` 输出多文件, 原因有三点。其一, 单文件 bundle(`dist/main.js`)简化部署, 不必分发零散的编译产物。其二, tree-shaking 能移除未使用的代码路径。其三, 通过 external 配置把全部第三方依赖排除在 bundle 之外: `node:` 内建模块、`@koa/` 与 `@yukino.js/yukino`(含子路径)前缀走正则匹配, 其余(koa、knex、mysql2、ioredis、openai、pino、zod 等)逐个列名, 运行时再从 node_modules 加载——`@yukino.js/yukino` 是 `file:` 依赖, 部署时仍需把它装进 node_modules。TypeScript 只在构建期做类型擦除, 产物是纯 JavaScript。
+后端选择 Rollup 而不是直接 `tsc` 输出多文件, 原因有三点。其一, 单文件 bundle(`dist/main.js`)简化部署, 不必分发零散的编译产物。其二, tree-shaking 能移除未使用的代码路径。其三, 通过 external 配置把全部第三方依赖排除在 bundle 之外: `node:` 内建模块、`@koa/`、`@langchain/` 与 `@yukino.js/yukino`(含子路径)前缀走正则匹配, 其余(koa、knex、mysql2、ioredis、pino、zod 等)逐个列名, 运行时再从 node_modules 加载——`@yukino.js/yukino` 是 `file:` 依赖, 部署时仍需把它装进 node_modules。TypeScript 只在构建期做类型擦除, 产物是纯 JavaScript。
 
 开发态后端用 `tsx watch` 直接运行 TypeScript, 无构建步骤, 文件变更自动重启, 与前端 Vite 的 HMR 组合成完整的本地开发闭环。代码规范上前端用 ESLint + Prettier, 后端用 Biome(lint 与 format 合并为单一工具)。
 
@@ -139,7 +139,7 @@ sequenceDiagram
 | `MYSQL_HOST` / `PORT` / `USER` / `PASSWORD` / `DB` / `CHARSET`   | MySQL 连接          | `localhost:3306` 的 `yukino_chatbot` 库、`utf8mb4` |
 | `JWT_KEY` / `JWT_EXPIRE_DURATION` / `JWT_ISSUER` / `JWT_SUBJECT` | JWT 签名与有效期    | `yukino-chatbot`、8760 小时                        |
 
-聊天与向量两套端点都搬到了 `~/.yukino/config.yaml`, 由 `src/ai/providers.ts` 的 `getYukinoProvider(name)` 按名字取回 `ProviderConfig`: 聊天固定取 `ds-openai`, 并要求其 `protocol` 为 `openai-compat`(否则 `runChat` 直接抛错); 向量化固定取 `ali-openai`, 并用 SDK 的 `resolveAPIKey` 解析凭据后交给 OpenAI SDK 构造客户端。两套端点分开配置的原因不变——生产中聊天与 embedding 经常落在不同服务上; 变化在于凭据不再经过环境变量, 也就不会再出现 `.env` 里散落多份 API key 的情况。
+聊天与向量两套端点都搬到了 `~/.yukino/config.yaml`, 由 `src/ai/providers.ts` 的 `getYukinoProvider(name)` 按名字取回 `ProviderConfig`: 聊天固定取 `ds-openai`, 并要求其 `protocol` 为 `openai-compat`(否则 `runChat` 直接抛错); 向量化固定取 `ali-openai`, 并用 SDK 的 `resolveAPIKey` 解析凭据后交给 `OpenAIEmbeddings` 的 `configuration.baseURL` 与 `apiKey`。两套端点分开配置的原因不变——生产中聊天与 embedding 经常落在不同服务上; 变化在于凭据不再经过环境变量, 也就不会再出现 `.env` 里散落多份 API key 的情况。
 
 所有默认值都写在代码里, 不配置也能起服务, 这正是下文安全弱点表中"密钥有默认值"的来源。
 
@@ -206,9 +206,9 @@ React Query 的全局默认值设置为 `retry: 1`、`refetchOnWindowFocus: fals
 
 每个 Agent 实例维护两样东西: 一个供接口返回与落库用的 `Message[]`, 以及一个懒创建的 SDK `SessionManager`。第一次对话时才调 `SessionManager.create(process.cwd(), { persist: false })`, 并把内存里的历史逐条 `append` 进去(`is_user` 映射为 `user`, 其余为 `assistant`), 之后每轮由 SDK 自己维护上下文、按需做自动压缩。`persist: false` 表示不落盘, 会话状态只活在这个进程里, 与"历史真相在 MySQL"的分工一致。
 
-同一会话的轮次是严格串行的: `runTurn` 把本轮挂到 `this.pending` 之后执行, 再把 `this.pending` 换成这一轮的 settled 版本(成功失败都吞掉), 因此并发请求不会两个同时往同一份上下文里追加。出错时把 `this.context` 置空并抛出, 下一轮会从 `Message[]` 重新灌一次上下文, 相当于一次自动重建, 避免错误运行留下的半截状态污染后续对话。
+同一会话的轮次是严格串行的: `runTurn` 把本轮挂到 `this.pending` 之后执行, 再把 `this.pending` 换成这一轮的 settled 版本(成功失败都吞掉), 因此并发请求不会两个同时往同一份上下文里追加。出错时先记下本轮开始前的 `context.leafId`, 失败后 `selectActiveLeaf` 回退到这个叶子(丢掉本轮失败的半截分支), 再把用户消息 `append` 回上下文并原样抛出。这样上下文不必整份重建, 历史里仍保留用户问过的那句话, 失败的助手回答不会被写进去——下一轮追问时模型看到的是完整问句而不是悬空的半截对话。
 
-`runChat` 每轮都新建一次 session, 但复用同一个 `SessionManager`, 参数明确关掉了 SDK 的 Agent 能力: `tools: []`(不给工具)、`disabled: true`(跳过项目发现, 因而不会读取 cwd 下的 AGENTS.md、项目配置、项目级 MCP 与 prompts/skills)、`config: { auto_compaction: true }`(长对话交给 SDK 压缩)。以斜杠开头的输入会被改写成纯文本附件再提交, 避免被 SDK 当成 slash command 执行——对一个聊天产品来说, 用户发 `/hello` 的意图是说话, 不是调用命令。
+`runChat` 每轮都新建一次 session, 但复用同一个 `SessionManager`, 参数明确关掉了 SDK 的 Agent 能力: `tools: []`(不给工具)、`disabled: true`(跳过项目发现, 因而不会读取 cwd 下的 AGENTS.md、项目配置、项目级 MCP 与 prompts/skills)、`config: { auto_compaction: true }`(长对话交给 SDK 压缩)。以斜杠开头的输入会被改写成纯文本附件再提交, 避免被 SDK 当成 slash command 执行——对一个聊天产品来说, 用户发 `/hello` 的意图是说话, 不是调用命令。返回值取自订阅回调里累积的 `text`(流式事件拼接), 只有它为空的退化情况才回落到 `result.text`, 因此前端收到的 SSE 文本与服务端落库的答案始终是同一份。
 
 持久化仍是 write-behind: `addMessage` 先写内存, 再以 fire-and-forget 方式异步落库(`shouldSave` 参数控制是否落库), 落库失败只在 catch 里记日志、不阻塞主流程。代价是进程重启后内存丢失, 必须靠启动物化流程重建。
 
@@ -238,31 +238,37 @@ React Query 的全局默认值设置为 `retry: 1`、`refetchOnWindowFocus: fals
 
 ### 检索与增强
 
-当请求的 `model_type` 为 `openai-rag` 时, 每轮对话会即时跑一遍检索: `retrieveDocuments(username, question)` 读取 `uploads/<username>` 下所有 `.md`/`.txt`/`.json` 文件, 按 1000 字符切块, 用 `ali-openai` provider 的端点、以 `qwen3.7-text-embedding-flash` 把问题与全部块向量化(每批 10 条), 逐块算余弦相似度后取 Top-5 文本片段, 再交给 `buildRagPrompt` 拼成增强提示词。
+当请求的 `model_type` 为 `openai-rag` 时, 每轮对话会即时跑一遍检索: `retrieveDocuments(username, question)` 先用 `loadDocuments` 把 `uploads/<username>` 下所有 `.md`/`.txt`/`.json` 文件读成 LangChain `Document`(元数据带 `source` 与 `file_name`), 再交给 `RecursiveCharacterTextSplitter` 按 `CHUNK_SIZE`/`CHUNK_OVERLAP` 递归切块, 然后用 `ali-openai` provider 的端点构造 `OpenAIEmbeddings`(模型 `qwen3.7-text-embedding-flash`, 每批 `EMBEDDING_BATCH_SIZE` 条) 与 `MemoryVectorStore.fromDocuments` 建当前请求的临时索引, 最后 `similaritySearch(query, RETRIEVAL_LIMIT)` 取 Top-5 的 `pageContent`, 再交给 `buildRagPrompt` 拼成增强提示词。
 
 Prompt 的结构包含三部分: 要求"基于参考文档回答, 文档中没有相关信息时明确说明未找到"; 以 `[Document N]` 编号列出的参考文档片段; 用户原始问题。
 
-增强的落点是 `RagChatClient`(继承 `OpenAICompatClient`): 它在 `stream` 里 `fork` 一份会话, 只把最后一条用户消息的 `content` 换成增强提示词再交给父类, 因此文档片段只出现在这一次请求里, **不写回会话历史**——下一轮提问时历史仍是用户原话, 不会因为文档内容反复堆积而撑爆上下文。
+增强的落点是 `RagChatClient`(继承 `OpenAICompatClient`): 它在 `stream` 里 `fork` 一份会话, 把本轮那条用户消息的 `content` 换成增强提示词再交给父类, 因此文档片段只出现在这一次请求里, **不写回会话历史**——下一轮提问时历史仍是用户原话, 不会因为文档内容反复堆积而撑爆上下文。
+
+这里有个容易被忽略的细节: 一次 `prompt` 可能触发多次 provider 请求(输出被 `finish_reason: length` 截断后 SDK 会续写), 而续写请求的最后一条消息已经是助手片段, 不再是用户消息。所以客户端首次进入 `stream` 时把 `{conversation, inputId}` 记下来, 之后只在"同一次运行的同一条会话"上生效, 并用 `userInput.id` 反查那条用户消息的下标再做替换。这样续写请求同样带着文档片段, 不会在第二轮起悄悄退化成无 RAG 的普通对话; 换一轮提问是新的 `RagChatClient` 实例, 锚点自然失效。
 
 ### 容错降级
 
 检索链路的每一步都可能失败: 用户没有上传任何文件(`readdir` 得到 `ENOENT`)、文档读取异常、embedding 调用失败。`OpenAIRagModel.response` 用 `.catch()` 把 `retrieveDocuments` 的所有异常收敛成空数组并记 warn 日志, 空结果时 `prompt` 为 `undefined`, `runChat` 干脆不传自定义 client, 直接走普通对话。于是三条失败路径都让本轮静默降级为普通问答, 而不是把错误抛给用户。这种"检索是增强而非依赖"的定位让 RAG 故障不会中断聊天主流程。
 
-单文件读取失败只影响那一个文件: `loadChunks` 对每个文件单独 try/catch, 记 error 后继续处理其余文件。
+单文件读取失败只影响那一个文件: `loadDocuments` 对每个文件单独 try/catch, 记 error 后继续处理其余文件; 内容全为空白的文件直接跳过, 不生成 `Document`。此外 `documents.length === 0` 与切块结果为空两种情况都在建索引前提前返回空数组, 省掉一次 embed 调用。
+
+### 自动化验证
+
+`server/test/ai.test.mjs`(`pnpm test` 即 `node --import tsx --test`)把这套行为钉成用例: 用 Node 内置 `http` 起一个假 provider, 同时扮演 `/ds` 聊天与 `/ali` embedding 两个端点, 用 `t.mock.method(os, "homedir")` 把 `~/.yukino/config.yaml` 指到临时目录, 再把 `uploads/reader/reference.txt` 写进临时 cwd, 于是整条链路不需要 MySQL、Redis 与真实模型。三个断言点值得注意: 续写请求里仍带文档片段而 `context.getMessages()` 里没有; 自动压缩走 `<summary>` 请求时不含文档片段, 但压缩后的正式请求仍带; 一次 provider 失败后下一轮上下文仍包含之前的摘要, 且失败的问句只出现一次。
 
 ### 分块参数的选择依据
 
-分块参数为 `CHUNK_SIZE = 1000`、`CHUNK_OVERLAP = 200`, 由 `splitDocument` 自行实现。1000 字符约覆盖一个完整段落或代码块, 过小会丢失段落语义, 过大则引入噪声、降低相似度匹配的精度。200 字符对应约 20% 的重叠率, 用于覆盖被截断在块边界上的关键概念: 若某个概念恰好在第 1000 字符处被切开, 重叠部分保证下一个块仍包含完整语境。
+分块参数为 `CHUNK_SIZE = 1000`、`CHUNK_OVERLAP = 200`, 交给 LangChain 的 `RecursiveCharacterTextSplitter`。1000 字符约覆盖一个完整段落或代码块, 过小会丢失段落语义, 过大则引入噪声、降低相似度匹配的精度。200 字符对应约 20% 的重叠率, 用于覆盖被截断在块边界上的关键概念: 若某个概念恰好在第 1000 字符处被切开, 重叠部分保证下一个块仍包含完整语境。
 
-实现上只有两级策略: 先按 `Array.from` 拆成码点数组(避免把代理对切坏), 每块到 1000 字符时回头找最后一个换行, 只有当换行落在半块之后(`>= CHUNK_SIZE / 2`)才采用它作为边界, 否则硬切; 下一块起点回退 200 字符形成重叠, 末尾空块直接丢弃。它没有多级递归分隔符, 也不会按空行、空格逐级回退, 行边界优先是唯一的结构感知。
+实现上不再有手写切分逻辑, 换成了递归分隔符回退: 默认分隔符序列从空行、换行、空格逐级退化, 只有在所有更细的分隔符都找不到时才硬切, 因此段落边界优先、行边界次之。`splitDocuments` 会把原 `Document` 的 `metadata` 复制到每个块上, 块的来源文件因此一路保留。
 
-向量化侧有两个硬校验: `embed` 要求返回条数与请求条数一致(否则抛错, 防止错位配对), 并按下标排序后再使用; `cosineSimilarity` 要求两条向量维度一致, 不一致直接抛错而不是静默返回 0。
+向量化与检索侧的可调项集中在 `OpenAIEmbeddings`: `batchSize` 沿用 `EMBEDDING_BATCH_SIZE`(10), `encodingFormat: "float"` 拿到原始浮点向量, `stripNewLines: false` 避免清洗掉换行后改变原文语义。`MemoryVectorStore` 内部按余弦相似度打分, 维度不一致或空向量由库侧抛错, 不再有手写的条数/维度校验。
 
 ### 无向量库的取舍
 
-检索完全在请求内完成, 进程里不保留任何向量索引: 相似度是一次 O(块数 × 维度) 的纯内存循环, 排序后 `slice(0, 5)` 取 Top-5。在单用户文档百到千块的规模下, 这比引入向量数据库更划算——无需额外部署组件, 不必做 namespace 隔离(目录本身就是隔离边界), 也不会出现"索引与文件不一致"的一致性问题。
+检索完全在请求内完成: `MemoryVectorStore` 只是把本轮的块向量放进进程内数组, 请求结束即回收, 磁盘上不保留任何索引。在单用户文档百到千块的规模下, 这比引入向量数据库更划算——无需额外部署组件, 不必做 namespace 隔离(目录本身就是隔离边界), 也不会出现"索引与文件不一致"的一致性问题。
 
-局限同样明确: 每次请求都要重新读目录、重新分块、把全部块重新向量化, 文档没变也照算, 延迟与费用都随文档量线性增长; 没有缓存、没有增量, 文档涨到数万页就不可接受。演进方向是把 embedding 结果按 `(用户名, 文件哈希, 分块序号)` 持久化, 只对变更文件重新向量化, 再在需要时换成真正的向量索引。
+局限同样明确: 每次请求都要重新读目录、重新分块、把全部块重新向量化, 文档没变也照算, 延迟与费用都随文档量线性增长; 没有缓存、没有增量, 文档涨到数万页就不可接受。演进方向是把 embedding 结果按 `(用户名, 文件哈希, 分块序号)` 持久化, 只对变更文件重新向量化, 再把 `MemoryVectorStore` 换成带持久化的向量索引。
 
 ## SSE 流式输出与断线恢复
 

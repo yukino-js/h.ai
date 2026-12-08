@@ -133,7 +133,7 @@ stateDiagram-v2
 三个宿主的行为:
 
 - 交互 UI: `currentGoal()` 按 sessionId 持有 GoalManager, 会话切换时重建。**流式运行中** 输入 `/goal`、`/goal status|pause|clear|complete` 会被正则识别并立即执行 (这几条都不产生 prompt, 不打断当前轮); 其余目标命令 (resume、continue、replace、设置) 进 follow-up 排队, 等当前轮结束再跑
-- [print-mode](./print-mode.md): 非交互单次执行同样支持 /goal; 无 prompt 的命令直接打印结果退出 (isError 时 exit code 1, stream-json 输出 `{ type: "goal", message, goal }`), 有 prompt 的命令把 prompt 作为输入正常跑 agent
+- [print-mode](./print-mode.md): 非交互单次执行同样支持 /goal —— 但拦截发生在会话层 (`AgentSession.prompt` 里 `handleGoalCommand`), 不是 print 层; 无 prompt 的命令把结果作为 `stream_text` 打印后退出 (isError 会额外发 `error` 事件并让 status 变 failed, 退出码 1, 不再有独立的 `{ type: "goal" }` 行), 有 prompt 的命令把 prompt 作为输入正常跑 agent
 - [remote](./remote.md): 会话运行时在 `run()` 入口识别 /goal 命令, 流式输出 message 后把 prompt 当作本轮 user 文本继续; 运行中同样支持 `/goal status|pause|clear|complete` 快捷控制
 
 ## 自动续跑
@@ -207,4 +207,4 @@ agent 用 Goal 工具汇报时, 三种 status 都要附非空 reason, 且只有 
 - [context-compaction](./context-compaction.md): goal_state 记录为何不进入对话历史、不受压缩影响
 - [permission](./permission.md): Goal 工具在 plan 协调工具集合中的放行规则
 - [subagent](./subagent.md): MAIN_AGENT_ONLY_TOOLS 过滤与委派 agent 的 goal 隔离
-- [print-mode](./print-mode.md): 非交互单次执行下 /goal 的退出码与 stream-json 输出
+- [print-mode](./print-mode.md): 非交互单次执行下 /goal 的拦截位置、退出码与 stream-json 输出

@@ -253,8 +253,8 @@ skill 目录变动时, 每轮提交前 `refreshSkillsIfNeeded` 自动重载 cata
 
 - **终端 TUI**（`src/ui/app.tsx`）: 完整四类型分派, 本文「分派流程」一节即其行为。
 - **remote WebSocket / 浏览器**（`src/remote/server.ts`）: 同一注册表加 `/provider` 镜像注册, `handleSlashCommand` 同样按类型分派, 并为 status / memory / mcp / thinking 提供浏览器侧的等价渲染; `/login` 和 `/provider` 在 agent 初始化之前直接广播 provider 列表（见 [remote](./remote.md)）。
-- **print 模式**（`src/print/index.ts`）: 只解析 `/goal`、`/ultracode`、`/workflows` 和命名 workflow 命令, 其余 `/` 开头的输入原样作为 prompt 发给模型（见 [print-mode](./print-mode.md)）。
-- **A2A / SDK 运行时**（`createRemoteAgent` 构造的 agent handle, `src/remote/server.ts` 的 `run`）: 只拦截 `/goal`（本地处理后若有 prompt 再进入 agent loop）, 其他 slash 输入原样进入对话; A2A executor 把任务文本直接传给 `runtime.run`（见 [a2a](./a2a.md)）。
+- **print 模式**（`src/print/index.ts`）: print 层只特判 `/ultracode`; `/goal` 由 `AgentSession.prompt` 内部处理(见 [goal](./goal.md)); 它没有命令分派层, 因此注册表里的其它命令(`/workflows`、命名 workflow、skills 命令等)会原样作为 prompt 文本进入模型（见 [print-mode](./print-mode.md)）。
+- **A2A / SDK 运行时**（`createAgentRuntime` 构造的 runtime, `src/remote/runtime-environment.ts`）: 只拦截 `/goal`（本地处理后若有 prompt 再进入 agent loop）, 其他 slash 输入原样进入对话; A2A executor 把任务文本直接传给 `runtime.run`（见 [a2a](./a2a.md)）。
 
 ### 10.1 取舍与适用边界
 

@@ -46,7 +46,7 @@ SOP 正文
 ```
 
 - frontmatter 用 Zod schema 校验: `name` 必须是 trim 后非空字符串, `mode` / `fork_context` 是枚举, 其余字段宽松保留（`z.looseObject`）。
-- `---` 分隔符必须独占一行（`SKILLS_FRONTMATTER_BLOCK_RE`）, 文件开头的 BOM 会先被去除。
+- 分隔符解析在 `parseYamlFrontmatter`（src/utils/frontmatter.ts）: 先去掉文件开头的 BOM, 用 `FRONTMATTER_OPEN_RE` 要求首行是独占一行的 `---`, 再用 `FRONTMATTER_CLOSE_RE` 找下一个独占一行的 `---`; 缺闭合分隔符直接抛 `Missing closing YAML frontmatter delimiter`。
 - frontmatter 缺失、YAML 解析失败或 schema 校验失败, 整个 skill 被跳过（返回 `null`, 只记 error log）。
 - 归一化写法: mode 缺省时检查 `context: fork`, 归一化为 `mode: fork`（与其他 agent 生态的隔离执行语义等价, 外部来源的 skill 无需改写即可加载; 见 `resolveMode`）。
 

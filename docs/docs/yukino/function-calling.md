@@ -267,11 +267,11 @@ src/tools/glob.ts, 参数 `pattern` (必填)、`path` (默认 "."):
 
 src/tools/grep.ts, 参数 `pattern` (必填)、`path` (默认 ".")、`include`:
 
-- 输出格式 `文件相对路径:行号:匹配内容` (1-based); 最多 500 个匹配行, 总输出 50KB 预算; 单行超 2000 字节截断加省略号并计数提示; 无匹配输出 `No matches found.`
-- 正则是 JS 风格: 先经 `toUnicodePattern` 把 `\w`、`\W`、`\d`、`\D`、`\b`、`\B` 重写为 Unicode property escapes (JS 的这些元字符默认只认 ASCII, 重写后 `\w+` 能匹配中文, `\b` 在 CJK 旁也成立), `\x{FFFF}` 转成 `\u{FFFF}`; 再以 `iu` 标志编译 (大小写不敏感), u-mode 拒绝的模式 (如孤立的 `{`) 退化为不带 u 编译, 都失败报 `invalid regex pattern`
-- `include` 是 minimatch glob: 裸模式 (无 `/`) 匹配任意深度的文件名, 含 `/` 匹配 workDir 相对路径; 同样 dot:true
-- 二进制检测: 前 8KB 嗅探 NUL 字符; 超过 25MB 的文件跳过; 遍历上限 10000 个条目 / 深度 25; 文件符号链接跟读, 目录符号链接不下钻
-- 灾难性回溯防护: 逐行匹配放在 worker 线程, 每个文件给 2-10s 的预算 (按文件大小折算), 超时终止 worker 并报 `the pattern timed out while matching (likely catastrophic backtracking)`, 主循环的 UI 心跳和取消始终可用
+- 输出格式 `文件相对路径:行号:匹配内容` (1-based); 最多 500 个匹配行 (`MAX_RESULTS`), 总输出 50KB 预算; 单行超 2000 字节 (`MAX_MATCH_LINE_BYTES`) 截断加省略号 `…` 并在尾部提示; 无匹配输出 `No matches found.`
+- 匹配交给 **ripgrep** 而不是进程内 JS 正则: 遍历由 `globIterate("**/*")` 自己走 (`SKIP_DIRS` 跳过 `node_modules` 等), 每个文件用 `rg --json --no-config --ignore-case --no-ignore --hidden --threads=1 --regexp <pattern>` 搜。于是正则语法是 ripgrep 的 Rust 引擎: 原生 Unicode (`\w` 能匹配中文), 不支持 lookaround 与反向引用; 非法模式在首批校验时暴露为 `Error: <stderr>`。
+- 大小写固定不敏感 (`--ignore-case`); `include` 是 minimatch glob (`dot: true`、`matchBase: true`): 裸模式匹配任意深度的文件名, 含 `/` 按 cwd 相对路径匹配。
+- 二进制与大小: 单文件上限 25MB (`MAX_GREP_FILE_BYTES`, 超限计入跳过数), 二进制由 ripgrep 的 `binary_offset` 判定 —— 同一文件在发现 NUL 之前已缓冲的匹配会被丢弃, 不会漏出半截二进制内容。
+- 批处理与超时: 文件按 128 个 / 24KB 路径批量投喂 (`GREP_BATCH_MAX_FILES`、`GREP_BATCH_MAX_PATH_BYTES`), 单批 10s 超时 (`GREP_TIMEOUT_MS`) 报 `ripgrep search timed out`; 遍历另有条目数与深度上限, 触顶写进尾部提示; 文件符号链接不跟随, 目录符号链接不下钻, `ENOENT`/`EACCES`/`EPERM` 的文件被跳过而不中断整次搜索。
 
 ### WebFetch
 
@@ -302,7 +302,7 @@ src/tools/computer-use.ts, 操作本机 GUI: 截图、点击、输入、滚动�
 - ExitPlanMode (src/tools/exit-plan-mode.ts): 要求当前处于 plan 模式且计划文件非空; 主 agent 提交给用户审批, teammate 走团队审批策略, 一次性 subagent 交回父级; EnterPlanMode/ExitPlanMode 任一成功后, agent 循环本轮暂停等待审批
 - EnterWorktree / ExitWorktree: 分类 write; 进入时 slug 缺省随机生成, 每个 agent 同时只能有一个 worktree 会话, 进入后清空 fileStateCache; 详见 [worktree](./worktree.md)
 - ToolSearch (src/tools/tool-search.ts): `query` 支持 `select:name1,name2` 直选或关键词检索延迟工具, `max_results` 默认 5 (钳制 1..50); 命中后 `markDiscovered` 转正, native 模式对 MCP 工具返回 `tool_reference` 内容块交给服务端展开, dispatch 模式在输出里指引走 McpCall; 详见 [mcp](./mcp.md)
-- McpCall (src/tools/mcp-call.ts): `server` / `tool` / `arguments` 必填, 分类 command, 自身永不 defer (它是 dispatch 模式的入口); 参数先经 `coerceBySchema` 按目标工具的完整 schema 逐层纠偏 (number→string、数字字符串→integer/number、"true"/"false"→boolean、单键对象包裹的数组解包、逗号分隔字符串切分、object/array 递归), 纠不动的原样透传让 MCP server 报自己的领域错误; 权限匹配内容统一归一为 `server__tool` 形式
+- McpCall (src/tools/mcp-call.ts): `server` / `tool` / `arguments` 必填, 分类 command, 自身永不 defer (它是 dispatch 模式的入口); `arguments` 必须是对象, 之后按目标工具的 `mcpInputSchema()` 用 `validateAgainstSchema` 做 JSON Schema (ajv) 校验, 不通过直接把 `Invalid MCP arguments: ...` 回给模型而不做本地纠型; 权限匹配内容统一归一为 `server__tool` 形式
 - AskUserQuestion (src/tools/ask-user.ts): `questions[1..4]`, 每题 `{ question, options[2..4] { label, description? }, multiSelect }` (schema 禁止额外字段); 宿主注入的 asker 弹出选择对话框并自动追加 "Other" 自定义输入项, 返回 `Record<问题文本, 答案>` 拼成 `User has answered your questions: "q" = "a", ...`; 用户取消时返回错误结果; 只在材料性歧义时使用, 不重复请求已给出的授权
 - SyntheticOutput (src/tools/synthetic-output.ts): 让 agent 以结构化 JSON 交付最终结果, 可选 jsonSchema 做顶层类型 + required 字段校验, 字符串直接返回不再包一层 JSON
 
@@ -350,7 +350,7 @@ content_block_stop
 agent 循环 (src/agent/index.ts, 见 [react-and-agent-loop](./react-and-agent-loop.md)) 把一批 tool_use 交给执行管线:
 
 1. 分批 (partitionToolCalls): 按 `tool.isConcurrencySafe(args) ?? tool.category === "read"` 判断单次调用是否可并发, 连续的可并发调用并进一个 parallel 批, 其余各自成串行批
-2. 批内逐个过检查 (executeBatch): 中断检查 → 工具过滤器检查 (委派 agent; 命中过滤回 `Tool '<name>' is not available to this agent.`) → McpCall 参数预处理 (`prepareArguments`) 与目标解析 (`resolveTarget`) → hook 引擎 PreToolUse 钩子 (包装器与目标工具各跑一次), 被拒则回 `Rejected by hook: ...` (见 [hook](./hook.md)) → 权限判定: McpCall 同时检查包装器和目标工具两条规则, `deny` 优先、`ask` 次之, 且当包装器命中显式 allow 规则而目标工具只因 mode 默认 ask 时, 用包装器的 allow 覆盖目标的 mode ask; ask 而无审批处理器直接报错不执行; ask 走 onPermissionRequest, allowAlways 时把 `rememberPatterns` 展示过的模式经 `checker.allowAlways` 持久化 (见 [permission](./permission.md))
+2. 批内逐个过检查 (executeBatch): 中断检查 → 工具过滤器检查 (委派 agent; 命中过滤回 `Tool '<name>' is not available to this agent.`) → McpCall 目标解析 (`resolveTarget`) 与参数 schema 校验 (`validateAgainstSchema`) → hook 引擎 PreToolUse 钩子 (包装器与目标工具各跑一次), 被拒则回 `Rejected by hook: ...` (见 [hook](./hook.md)) → 权限判定: McpCall 同时检查包装器和目标工具两条规则, `deny` 优先、`ask` 次之, 且当包装器命中显式 allow 规则而目标工具只因 mode 默认 ask 时, 用包装器的 allow 覆盖目标的 mode ask; ask 而无审批处理器直接报错不执行; ask 走 onPermissionRequest, allowAlways 时把 `rememberPatterns` 展示过的模式经 `checker.allowAlways` 持久化 (见 [permission](./permission.md))
 3. 执行 (StreamingExecutor, src/agent/streaming-executor.ts): 批内调用并发提交, `runPending` 谁先完成先 yield 谁的 tool_result 事件, UI 即时渲染每个工具的完成; parseError 直接变成错误结果, 未知工具名报 `Error: unknown tool '<name>'` 让模型换工具重试, 中断报 `Tool execution was cancelled before it started.`; 每次执行包一层 telemetry 观测
 4. 回写历史: 主循环一边把完成事件即时 yield 给 UI, 一边按 toolId 收集进 Map; 整批完成后按 LLM 给出的原始调用顺序重建 tool_result 块数组, 一条 user 消息写入历史 —— 完成顺序负责交互的实时性, 原始顺序负责配对和回放的稳定性
 5. 结果预算: 单条结果超 50000 字符 (MAX_OUTPUT_CHARS) 落盘换成预览 + 路径, 整批再过一遍 200000 字符的聚合预算 (MESSAGE_AGGREGATE_LIMIT), 防止并发扇出的多个「合规」结果加起来撑爆上下文; 刚从溢出文件读回的结果豁免再次落盘, 避免读回-溢出死循环

@@ -1,6 +1,6 @@
 ---
 title: Yukino http-server：静态文件服务的路径安全、协商缓存与代理回退
-description: 基于 yukino.js 1afcb40eef9 的 packages/http-server 源码解析，梳理 HttpServer 的 dispatch 管线、realpath containment、ETag/范围请求、预压缩协商、CLI 参数归一化与 workspace 内聚
+description: 基于 yukino.js 6faa325f2f7 的 packages/http-server 源码解析，梳理 HttpServer 的 dispatch 管线、realpath containment、ETag/范围请求、预压缩协商、CLI 参数归一化与 workspace 内聚
 local_path: "$HOME/github/yukino.js/packages/http-server"
 local_commit: "6faa325f2f7947170cc6dab78fcfe5667afd8e65"
 ---

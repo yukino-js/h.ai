@@ -166,7 +166,7 @@ MCPManager (src/mcp/manager.ts) 管理全部连接, 所有生命周期变更经 
 
 - 交互 UI: initClient 完成工具装配后 fire-and-forget 发起 connectMcpServers, 不阻塞启动; 连接错误以 system 消息提示
 - print 模式: 内置工具全部注册完成后才连接 MCP 并决定加载模式 (模式决策依赖全量 schema 体积, 注册不全会算不准); 错误写 stderr (`MCP warning: ...`)
-- remote server: 以 `new MCPManager(true)` 创建, 启用 MCP Apps; A2A 运行时复用 createRemoteAgent, 同样启用
+- remote server: 以 `new MCPManager(true)` 创建, 启用 MCP Apps; A2A 运行时复用同一套 runtime 装配, 同样启用
 
 ## 配置
 
@@ -360,19 +360,8 @@ ToolSearch (src/tools/tool-search.ts) 是延迟工具的发现入口, schema 为
 McpCall (src/tools/mcp-call.ts) 是 dispatch 模式的唯一调用通道, schema 为 server / tool / arguments 三者必填。
 
 - resolveTarget: tool 接受短名或全名; 全名必须能在 registry 中找到且归属声明的 server, 防止借全名绕过路由; 未知工具报错并列出当前全部可用的 `mcp__` 工具
-- prepareArguments: LLM 隔着 ToolSearch 返回的 schema 描述自由生成参数, JSON 类型漂移常见, coerceBySchema 按目标工具的 mcpInputSchema 逐层纠型:
-
-| schema 声明      | 模型给了             | 纠型结果                       |
-| ---------------- | -------------------- | ------------------------------ |
-| string           | 数字 (非布尔)        | 转字符串                       |
-| integer / number | 纯数字字符串         | 转整数 / 浮点 (不截断小数)     |
-| boolean          | `"true"` / `"false"` | 转布尔                         |
-| array            | 单键对象包裹的数组   | 解包内层数组                   |
-| array            | 逗号分隔字符串       | 按逗号拆分并 trim              |
-| object / array   | 对象 / 数组          | 按 properties / items 递归纠型 |
-
-- 纠不动的值原样透传, 交给 MCP Server 报领域错误 — 服务端错误对模型比本地类型错误更有指导性
-- agent loop 在执行 McpCall 前先跑 prepareArguments, 再按双重权限检查 (见权限一节)
+- 参数校验: `arguments` 必须是对象 (null、数组或缺失返回 `McpCall requires an 'arguments' object matching the target schema`), 随后用 `validateAgainstSchema` 按目标工具的 `mcpInputSchema()` 做 JSON Schema (ajv) 校验。校验不通过时**不纠型、不改写**, 直接把错误回给模型: `Invalid MCP arguments: <instancePath> <message>; ...`, 由模型在下一轮自行修正参数 —— 本地猜出来的类型转换只会把服务端契约的偏离藏起来。
+- 授权快照: 校验通过后 `captureAuthorization` / `validateAuthorization` 再确认一次调用目标与授权仍然一致, 防止在参数校验与真正执行之间被工具重载 (MCP reload、defer 状态变化) 换掉目标。
 
 ## Server instructions 公告
 
@@ -385,7 +374,7 @@ MCP Server 可以在 initialize 响应中携带 instructions (使用说明), 这
 
 ## MCP Apps (remote 模式)
 
-MCP Apps 让 Server 的工具返回可交互的 HTML UI, 只在 remote (浏览器) 场景启用: remote server 及 A2A 复用的 createRemoteAgent 以 `new MCPManager(true)` 创建, 交互 UI 和 print 模式都是 false。
+MCP Apps 让 Server 的工具返回可交互的 HTML UI, 只在 remote (浏览器) 场景启用: remote server 及 A2A 复用的 runtime 装配以 `new MCPManager(true)` 创建, 交互 UI 和 print 模式都是 false。
 
 ### 协商与载荷
 

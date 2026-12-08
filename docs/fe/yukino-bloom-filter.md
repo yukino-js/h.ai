@@ -1,6 +1,6 @@
 ---
 title: Yukino bloom-filter：xxHash32 双哈希布隆过滤器的尺寸推导与快照校验
-description: 基于 yukino.js 1afcb40eef9 的 packages/bloom-filter 源码解析，梳理 BloomFilter 的 optimalM/optimalK、双哈希寻址、popcount 统计与反序列化防御
+description: 基于 yukino.js 6faa325f2f7 的 packages/bloom-filter 源码解析，梳理 BloomFilter 的 optimalM/optimalK、双哈希寻址、popcount 统计与反序列化防御
 local_path: "$HOME/github/yukino.js/packages/bloom-filter"
 local_commit: "6faa325f2f7947170cc6dab78fcfe5667afd8e65"
 ---

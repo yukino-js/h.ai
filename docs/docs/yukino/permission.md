@@ -160,20 +160,20 @@ export function isSafeCommand(command: string): boolean {
 
 :::tip
 
-白名单**刻意收得很窄**: `git` / `npm` / `kubectl` 等都不在列 (落入模式矩阵 ask 或被显式规则覆盖), `find` 列入 `COMPLEX_COMMANDS` 永远要求审批。只有命中白名单的命令才直接 `allow`, 也才允许与其他工具并发执行 (`isConcurrencySafe` 即 `isSafeCommand`)。
+白名单**刻意收得很窄**: `git` / `npm` / `kubectl` / `find` 等常用但副作用面大的命令都不在列, 因此落到模式矩阵的 `ask`(或被显式规则覆盖)。只有命中白名单的命令才直接 `allow`, 也才允许与其他工具并发执行 (`isConcurrencySafe` 即 `isSafeCommand`)。
 
 :::
 
 ## shell 结构分析
 
-`analyzeShell(command, powershell?)` (src/permissions/shell.ts) 是权限层自研的轻量 shell 词法分析器, 把一行命令拆成字面简单命令列表 (`ShellAnalysis = { commands, complete }`)。它识别单/双引号 (PowerShell 用双写引号转义)、反斜杠转义 (PowerShell 是反引号)、注释和 `;` / `|` / `&&` / `||` 分隔, 遇到下列任一情况就标记 `complete = false`:
+`analyzeShell(command, powershell?)` (src/permissions/shell.ts) 是权限层对 `shell-quote` 的一层薄封装, 把一行命令拆成字面简单命令列表 (`ShellAnalysis = { commands, complete }`):
 
-- 词中出现 `$`、反引号、`(`、`)`、`{`、`}`、`<`、`>`、NUL (变量展开、命令替换、子 shell、重定向)
-- 引号未闭合, 或行尾是悬空的转义符
-- 以 `|` / `&` 开头的管道/后台语法
-- 第一个词为空、含空白 / 通配符 (`*` `?`) / 方括号 / 波浪线, 是变量赋值 (`KEY=value` 或 `KEY+=value` 形式), 或可执行文件名 (小写、去 `.exe`、取 basename) 命中 `COMPLEX_COMMANDS`
+- **分词与分段**: `parse(command, envCallback, { escape: powershell ? "`" : "\\" })`拿到 token 流; 字符串 token 进当前命令的`words`, 命中 `;`/`|`/`&`/`&&`/`||` 就收束当前命令并开下一条。
+- **`complete` 的三类否定信号**: 命令里出现反引号 / CR / LF / NUL 时初值即为 false; 变量展开 (`$VAR`、`${...}`) 会触发 `envCallback`, 把 `complete` 置 false; 其余无法字面化的复合 token(通配符 glob、子 shell、重定向等非 `comment` 的 token)同样置 false。
+- **首词的保守判断**: 任一条命令的首词含空白, 或匹配 `^[a-zA-Z_][a-zA-Z0-9_]*\+?=`(变量赋值形式), 也置 false。
+- **解析失败即不安全**: 抛错(未闭合引号、悬空转义等)时返回 `{ commands: [], complete: false }`。
 
-`COMPLEX_COMMANDS` 是一份控制流与提权可执行名单: if/then/else/elif/fi、for/while/until/do/done、case/esac、function、select、coproc、`!`、time、eval、exec、source、`.`、command、builtin、env、sudo、bash/sh/zsh/dash/ksh/fish、pwsh/powershell、xargs、find。
+`complete = true` 需要同时满足"没有不可字面化的语法"与"至少拆出一条命令", 因此空串、纯注释、含展开或重定向的命令都进不了这条快路径。注意这里**没有**可执行名单: 不再维护 `sudo` / `eval` / `bash` 之类的黑名单, 危险与否交给模式矩阵和显式规则判断, 解析器只回答"这行命令能不能按字面拆清楚"。
 
 `complete = false` 的命令在两个地方起作用:
 

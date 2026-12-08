@@ -224,7 +224,7 @@ journal 的 key (src/workflow/journal.ts): agentCallKey 取 `prompt + "\n" + 规
 项目级 `.yukino/workflows/<name>.ts|js|mjs` 下的脚本是命名工作流 (WORKFLOW_DIR_NAME = ".yukino/workflows"; 解析按 `.ts`、`.js`、`.mjs` 顺序尝试):
 
 - 名字经 sanitizeWorkflowName 校验: 拒绝 `/`、`\`、`\0`、`.`、`..`; containsPath 防路径越界; resolveNamedWorkflow 还经 realpath 校验符号链接不指向 workflows 目录之外
-- UI 与 remote 启动时 `registerNamedCommands` 扫描目录, 把每个脚本名注册为 prompt 命令 `/<name>`, 与已存在命令冲突时保留已存在者; print 模式不注册命令, 而是启动 agent 前比对 listNamedWorkflows, 命中则直接拼装提示
+- UI、remote 与 print 在会话装配阶段都经 `reloadRuntimeCommands` → `registerNamedCommands` 扫描目录, 把每个脚本名注册为 prompt 命令 `/<name>`(冲突时保留已存在者)。但**只有 UI 与 remote 具备命令分派层**(`resolveCommand` + handler); print 模式只特判 `/ultracode`、由会话层处理 `/goal`, 其余 `/<name>` 会当作普通文本进入模型 —— 脚本化场景要跑命名 workflow, 应在 prompt 里明确要求调用 Workflow 工具
 - `/<name> [args]` 注入提示让主 agent 以 `name=<name>` 调 Workflow, 用户参数转成 JSON args
 
 嵌套组合: 脚本内 `workflow(name | { scriptPath }, args)` 调用另一个工作流。子工作流在进程内复用同一引擎上下文 (共享 Semaphore、budget、journal), 可以调 agent 但不能再调 workflow —— depth ≥ 1 抛 "workflow() nesting allows only one level"; scriptPath 必须位于项目内

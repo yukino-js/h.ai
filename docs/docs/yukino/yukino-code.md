@@ -149,7 +149,7 @@ dispose 是幂等的, 只对自有工具执行释放, 并把聚合失败以 Aggr
 
 MCP 工具全名形如 `mcp__<服务器>__<工具>`, 两段各经 sanitizeSegment 清洗: 只保留字母、数字与下划线, 其余字符 (含连字符) 一律替换为下划线。
 
-经统一入口 McpCall 调用时, 权限规则的匹配目标不是某个参数, 而是 `服务器__工具` 形式 (传入全名会剥掉 mcp__ 前缀), 因此既能按服务器管控, 也能按具体工具管控。参数会先按目标工具的完整 schema 逐层归一 (coerceBySchema): 字符串与数字按全匹配模式互转、"true"/"false" 转布尔、单键对象解包进数组、逗号分隔字符串拆成数组、对象与数组递归处理, `__proto__` 这类危险键用 defineProperty 写入而不是直接赋值; 修不动的值原样透传, 让服务器自己报错而不是在本地猜。
+经统一入口 McpCall 调用时, 权限规则的匹配目标不是某个参数, 而是 `服务器__工具` 形式 (传入全名会剥掉 mcp__ 前缀), 因此既能按服务器管控, 也能按具体工具管控。参数会先按目标工具的完整 schema 做 JSON Schema 校验 (`validateAgainstSchema`), 不通过时直接回 `Invalid MCP arguments: <path> <message>` 让模型自己改; 本地不做任何类型纠偏, 避免把服务端契约的偏离藏进一层猜测。
 
 ToolSearch 是延迟工具的发现入口: query 以 `select:` 开头时按名字精确取回, 否则做关键词搜索, max_results 钳制在 1..50 (默认 5)。发现的本地工具会被 markDiscovered 进入工具数组; MCP 工具在 native 模式下额外以 tool_reference 内容块返回, 交给服务端展开。
 

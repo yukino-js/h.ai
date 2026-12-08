@@ -1,6 +1,6 @@
 ---
 title: Yukino cache：groupcache 架构的 Node 移植与 P2P 分片读穿透
-description: 基于 yukino.js 1afcb40eef9 的 packages/cache 源码解析，梳理 Group/LruStore/SingleFlightGroup/ConHashMap/ClientPicker/Server/etcd 注册发现的真实实现与一致性边界
+description: 基于 yukino.js 6faa325f2f7 的 packages/cache 源码解析，梳理 Group/LruStore/SingleFlightGroup/ConHashMap/ClientPicker/Server/etcd 注册发现的真实实现与一致性边界
 local_path: "$HOME/github/yukino.js/packages/cache"
 local_commit: "6faa325f2f7947170cc6dab78fcfe5667afd8e65"
 ---

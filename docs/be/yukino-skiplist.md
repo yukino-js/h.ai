@@ -111,7 +111,7 @@ func NewWithComparator[K, V any](compare func(a, b K) int, opts ...Option) *Skip
 
 ## 迭代与有序视图
 
-`iter.go` 用 Go 1.23 起的 `iter.Seq`/`iter.Seq2` 暴露惰性迭代：`All()` 返回 `iter.Seq2[K,V]`，`Keys()` 返回 `iter.Seq[K]`，`Values()` 返回 `iter.Seq[V]`，`Range(from,to)` 是半开区间 `[from,to)`，`RangeFrom(from)` 取所有 ≥ from 的键。
+`iterate.go` 用 Go 1.23 起的 `iter.Seq`/`iter.Seq2` 暴露惰性迭代：`All()` 返回 `iter.Seq2[K,V]`，`Keys()` 返回 `iter.Seq[K]`，`Values()` 返回 `iter.Seq[V]`，`Range(from,to)` 是半开区间 `[from,to)`，`RangeFrom(from)` 取所有 ≥ from 的键。
 
 关键在取值方式：`All()` 的闭包调用 `s.Snapshot()` 得到 `[]Entry[K,V]`，**Snapshot 在返回前就释放读锁**，随后闭包才逐项 `yield`。`Range`/`RangeFrom` 走 `rangeSnapshot`，同样在 `RLock` 下复制片段、返回前解锁。因此：
 

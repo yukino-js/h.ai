@@ -31,7 +31,7 @@ flowchart TB
 
 Yukino Codegen 是一个 AI 全栈代码生成平台: 用户用一句自然语言描述想要的应用, 平台在服务器上驱动一个真实的编码 Agent 在文件系统上迭代产出前端工程, 再在 OS 沙箱内完成依赖安装与生产构建, 把 `dist` 产物经独立监听器发布为静态预览, 最终在预览 iframe 中呈现一个真实可运行的 Web 应用。生成过程本身是实时可交互的: 用户可以中途 steering 纠偏、审批计划、回退对话与代码、切换模型与思考强度、上传图片与 @ 提及文件。本文讲的是这条主链路如何被工程化: 一轮生成如何被编排与准入, 服务器与浏览器各自承担什么职责, 生成产物如何被构建与发布为静态预览, 生成/运行/修复循环如何闭合, 以及沙箱、密钥、文件路径等安全边界如何划定。
 
-平台是一个 pnpm workspace 单仓, 由 `client/`(React 19 + Vite 7 前端)与 `server/`(Hono 4 + Prisma 7 后端)两个包组成。后端把 `@yukino.js/yukino` 当作库复用(在 `server/package.json` 中以 `latest` tag 声明)——它不是自己实现一个 Agent, 而是通过引擎的远程入口 `Remote.Server.createRemoteAgent` 拿到一整套 Agent 句柄, 再把它接到自己的会话存储、WebSocket 协议与预览构建流水线上。理解平台的关键, 是先理解这条闭环两端各自的事实权威在哪里: **服务器磁盘是文件的权威源与唯一构建场地, 浏览器只消费已发布的构建快照**。
+平台是一个 pnpm workspace 单仓, 由 `client/`(React 19 + Vite 7 前端)与 `server/`(Hono 4 + Prisma 7 后端)两个包组成。后端把 `@yukino.js/yukino` 当作库复用(在 `server/package.json` 中以 `latest` tag 声明)——它不是自己实现一个 Agent, 而是通过引擎的 SDK 入口 `createAgentSession()` 建出 `AgentSession`, 再把 `session.runtime` 接到自己的会话存储、WebSocket 协议与预览构建流水线上。理解平台的关键, 是先理解这条闭环两端各自的事实权威在哪里: **服务器磁盘是文件的权威源与唯一构建场地, 浏览器只消费已发布的构建快照**。
 
 ## 一、定位: 一句话需求如何变成可运行应用
 
@@ -174,7 +174,7 @@ WebSocket 的 `run` 消息统一进入 `submit()`, 由它按运行时状态分�
 
 ### 3.2 AgentRuntime: 句柄与会话
 
-一个 `AgentRuntime` 拥有: 引擎句柄(`RemoteAgentHandle`)、规范 DB 会话、transcript 序列计数器、已连接订阅者集合, 以及一把内部 `AsyncLock`。句柄是惰性创建的(`ensureHandle` → `createHandle`), 失败时清空 promise 以便重试。创建时:
+一个 `AgentRuntime` 拥有: 引擎句柄(`session.runtime`, 即引擎的 `AgentRuntime`)、规范 DB 会话、transcript 序列计数器、已连接订阅者集合, 以及一把内部 `AsyncLock`。句柄是惰性创建的(`ensureHandle` → `createHandle`), 失败时清空 promise 以便重试。创建时:
 
 1. `mkdir` 工作目录;
 2. 并行读取启用的 MCP 服务器行与 Hook 行;
@@ -343,11 +343,11 @@ Agent 实时协议走 `GET /app/:appId/agent/ws`(WebSocket 升级)。连接按�
 
 ## 六、与 Yukino 编码 Agent 的集成
 
-### 6.1 引擎以库形式复用: createRemoteAgent 与句柄
+### 6.1 引擎以库形式复用: createAgentSession 与 runtime 句柄
 
-平台通过 `@yukino.js/yukino` 的 `Remote.Server.createRemoteAgent` 拿到一个 `RemoteAgentHandle`, 这是集成的核心接缝(引擎整体见 [yukino-code](../docs/yukino/yukino-code.md))。句柄暴露了引擎的全部长驻状态, 平台按需取用:
+平台通过 `@yukino.js/yukino/sdk` 的 `createAgentSession()` 建会话, 拿到 `AgentSession` 以及它的 `session.runtime`(引擎的 `AgentRuntime`), 这是集成的核心接缝(引擎整体见 [yukino-code](../docs/yukino/yukino-code.md))。`server/src/agent-runtime/agent-runtime.ts` 里的同名 `AgentRuntime` 类只是平台侧的一层包装: 它负责多用户工作区、轮次串行、事件落库与交互桥, 真正的长驻状态仍由 `session.runtime` 持有, 平台按需取用:
 
-| 句柄成员                                | 平台用途                                              |
+| `session.runtime` 成员                  | 平台用途                                              |
 | --------------------------------------- | ----------------------------------------------------- |
 | `conv` / `client` / `registry`          | 会话、LLM 客户端、工具注册表, 每轮构造 `Agent` 时传入 |
 | `contextWindow` / `provider`            | 上下文窗口与 Provider 配置(切模型时重建)              |
@@ -361,7 +361,7 @@ Agent 实时协议走 `GET /app/:appId/agent/ws`(WebSocket 升级)。连接按�
 | `checker`                               | 句柄级权限检查器(与每轮检查器同步)                    |
 | `toolFilter`                            | 句柄级工具过滤, 与 coordinator 过滤叠加               |
 
-平台用 `enableCoordinatorMode: false`、`enableModelPlanMode: true` 创建句柄, 即不启用 coordinator、启用模型驱动的计划模式。
+创建时传入的是一组收敛过的选项: `persist: false`(会话不进 `~/.yukino`, 权威状态在平台自己的 Postgres transcript 表)、`disabled: true`(跳过项目资源发现, 工作区由平台管理)、`permissions` 由工作区的 `permissionMode` 映射而来, 并通过 `config` 关掉 coordinator(`enable_coordinator_mode: false`)、注入工作区自己的 hooks / MCP / `enable_memory`。计划模式沿用引擎默认的模型驱动入口, 由 `planApproval` 回调把审批转给浏览器。
 
 ### 6.2 运行时切换: 模型、思考强度、沙箱与 MCP
 

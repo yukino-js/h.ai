@@ -24,7 +24,7 @@ flowchart LR
   C[A2A 客户端 / 编排器] --> H[Agent Card 发现]
   C --> R[JSON-RPC / REST 请求]
   R --> X[YukinoA2aExecutor]
-  X --> RT[createRemoteAgent 惰性创建 runtime]
+  X --> RT[createA2aRuntime 惰性创建 runtime]
   RT --> L[agent loop 跑任务]
   L --> E[AgentEvent 转换为 task 快照 / status-update / artifact-update]
   E --> C
@@ -156,7 +156,7 @@ stateDiagram-v2
 ```
 
 - runtime 按需惰性创建 (ensureRuntime): 只有合法且非 busy 的消息才会触发; 空消息 (既无 text 也无 permission-response data part) 直接 fail, 不会创建 session 或拉起 runtime
-- 默认工厂 createA2aRuntime 复用 remote 模式的 agent 装配 (createRemoteAgent, non-interactive): 工具注册、skills、hooks、MCP、沙箱、记忆全套; agent 的工作目录是服务器启动进程的 cwd; runtime 的权限模式取自服务器配置 `permission_mode` (缺省 `default`), 调用方无法通过消息元数据提升本地策略
+- 默认工厂 createA2aRuntime 复用 remote 模式的 agent 装配 (`createRuntimeEnvironment` → `createAgentRuntime`, non-interactive): 工具注册、skills、hooks、MCP、沙箱、记忆全套; agent 的工作目录是服务器启动进程的 cwd; runtime 的权限模式取自服务器配置 `permission_mode` (缺省 `default`), 调用方无法通过消息元数据提升本地策略
 - 用户文本经 saveMessage 写入 session transcript, 与交互式模式同一套会话存储; 上下文压缩、恢复行为一致
 - 空闲驱逐: 30 分钟无活动 (DEFAULT_IDLE_TIMEOUT_MS) 后 dispose runtime, 释放 MCP 连接和后台资源, 内存中的 contextId→sessionId 映射保留; 下一条消息按 sessionId 重建 runtime 并用 rebuildFromSession 回放 transcript, 驱逐对对话透明; 若 transcript 已不可用则报 `A2A context transcript is no longer available. Start a new context.`
 - 容量上限: 最多跟踪 256 个 context (MAX_TRACKED_SESSIONS), 超出时按 LRU 驱逐完全空闲的 session (进行中或等待权限的绝不驱逐); 被驱逐 session 的映射先以「临时文件 + rename」原子写入 `~/.yukino/projects/<sha256(cwd)>/a2a-contexts/<sha256(contextId)>` (带文件锁), 无法驱逐则报 `A2A session capacity reached; retry when an active context finishes.`
@@ -230,8 +230,8 @@ A2A 面向 agent (程序驱动, 调用方也是 agent); 面向人的浏览器聊
 
 **延伸阅读**
 
-- [remote](./remote.md): createRemoteAgent 装配的工具、skills、hooks、MCP 与记忆全套
+- [remote](./remote.md): `createAgentRuntime` 装配的工具、skills、hooks、MCP 与记忆全套
 - [permission](./permission.md): input-required 握手背后的 allow / ask / deny 判定与 allowAlways 持久化
 - [react-and-agent-loop](./react-and-agent-loop.md): AgentEvent 事件类型与终态 stopReason 映射
-- [hook](./hook.md): A2A runtime 复用 createRemoteAgent 时 HookEngine 的装配
+- [hook](./hook.md): A2A runtime 复用同一套 runtime 装配时 HookEngine 的接线
 - [mcp](./mcp.md): A2A runtime 内 MCP 工具的连接与加载模式

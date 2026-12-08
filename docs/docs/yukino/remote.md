@@ -1,6 +1,6 @@
 ---
 title: "Remote 模式: Express + 同端口 WebSocket 桥的浏览器 Agent 服务"
-description: "Remote 模式把 Yukino 变成本地 Web 服务: Express HTTP 与同端口 WebSocket 桥把终端 Agent 循环暴露给浏览器 React 前端; 覆盖 127.0.0.1:18888 默认地址, token + 同源 WS 接入控制, 18 种入站 / 47 种出站消息协议, 请求生命周期与心跳, 前端组件与离线队列, 优雅关闭"
+description: "Remote 模式把 Yukino 变成本地 Web 服务: Express HTTP 与同端口 WebSocket 桥把终端 Agent 循环暴露给浏览器 React 前端; 覆盖 127.0.0.1:18888 默认地址, token + 同源 WS 接入控制, 18 种入站 / 48 种出站消息协议, 请求生命周期与心跳, 前端组件与离线队列, 优雅关闭"
 local_path: "$HOME/github/yukino-code/packages/yukino"
 local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
 ---
@@ -22,9 +22,9 @@ Remote 模式把 Yukino 变成一个本地 Web 服务: Express HTTP 服务器 + 
 ```mermaid
 flowchart TB
   B["浏览器 React 前端"] -->|"WebSocket JSON 帧, 双向 zod 校验"| RS["RemoteServer (Express + ws)"]
-  RS -->|"bridgeEvent: AgentEvent → WS 消息"| RA["RemoteAgentHandle (封装全部 agent 状态)"]
+  RS -->|"bridgeEvent: AgentEvent → WS 消息"| RA["AgentRuntime (封装全部 agent 状态)"]
   RA --> LLM["LLMClient (模型/provider 运行时可切换)"]
-  RA --> TR["ToolRegistry (18 基础工具 + LoadSkill + teams + Agent + Workflow + MCP)"]
+  RA --> TR["ToolRegistry (基座工具 + LoadSkill + teams + Agent + Workflow + MCP)"]
   RA --> CM["ConversationManager + 会话持久化 (SQLite 会话记录)"]
   RA --> FH["FileHistory (rewind 快照) + TaskList (共享任务板)"]
   RA --> PC["PermissionChecker (权限请求转发浏览器)"]
@@ -68,18 +68,19 @@ HTTP 层**没有任何账号体系**, 暴露到公网必须自己套反向代理
 
 ### 2.1 Agent 懒创建与共享会话
 
-来源: `src/remote/server.ts`（`createRemoteAgent`、`ensureAgent`）。
+来源: `src/remote/server.ts`（`ensureAgent`、`buildEnvironment`）、`src/remote/runtime-environment.ts`（`createRuntimeEnvironment`）、`src/runtime/factory.ts`（`createAgentRuntime`）。
 
-- agent 装配有懒创建兜底: `run()` 启动时先尝试 `createRemoteAgent`, 失败（例如 provider 未配置）只记一条警告, 推迟到第一条消息经 `ensureAgent()` 重试; 初始化去重靠共享的 init Promise, 失败会给所有客户端广播 `error`。
+- agent 装配有懒创建兜底: `run()` 启动时不阻塞地尝试 `ensureAgent()`, 内部经 `createRuntimeEnvironment()` 调 `createAgentRuntime` 组装 runtime; 失败（例如 provider 未配置）只记一条警告并向所有客户端广播 `error`, 推迟到第一条消息重试。初始化去重靠共享的 `agentInitPromise`, 并发请求只会触发一次装配。
+- runtime 持有的是引擎的 `AgentRuntime`(会话句柄的唯一形态): 模型、工具注册表、会话、文件历史、任务板、权限检查器、hooks / skills / 记忆都在这一层, remote 只负责把事件翻译成 WS 消息。
 - 与 [terminal-ui](./terminal-ui.md) 共享同一套 Agent 循环和会话存储: remote 会话经同一套 `SessionManager` 写进 `~/.yukino/yukino.db`, 既能被 CLI `--resume` 恢复, 也能在浏览器里用 `/resume` 选择器恢复（最多列 50 条, `SESSION_LIST_LIMIT`）。
 - 记忆的后台整理（consolidation）在 remote 和交互式 UI 都会运行, 同一套 `MemoryConsolidator` 门槛: 距上次整理 ≥ 24h、会话数 ≥ 5、文件锁互斥（`src/memory/constants.ts` 的 `DEFAULT_MIN_HOURS` / `DEFAULT_MIN_SESSIONS`）。
 
 ### 2.2 工具装配
 
-来源: `src/bootstrap/tool-registry.ts`（`createToolRegistry`）、`src/remote/server.ts`（remote 追加注册段）。
+来源: `src/bootstrap/tool-registry.ts`（`createToolRegistry`）、`src/runtime/factory.ts`（追加注册段）。
 
-- `createToolRegistry` 以交互模式给出 18 个基础工具（Goal、TodoWrite/TeamTodoWrite、TaskOutput、Bash、PowerShell、ComputerUse、EditFile、EnterPlanMode、EnterWorktree、ExitPlanMode、ExitWorktree、ReadFile、ToolSearch、McpCall、WriteFile、Glob、Grep、WebFetch; 见 [function-calling](./function-calling.md)）。
-- remote 再注册 LoadSkill、AskUserQuestion、TeamCreate、SendMessage、TeamDelete、TeamList、TaskStop、SyntheticOutput、Agent、Workflow（`attachWorkflow`）和 MCP 工具包装; 与终端 UI 的差异是 remote 不注册 InstallSkill（该工具只在 `src/ui/app.tsx` 的终端路径注册）。
+- `createToolRegistry` 给出 19 个基座工具: Goal、TodoWrite/TeamTodoWrite、TaskOutput、Bash、PowerShell、ComputerUse、EditFile、ApplyPatch、EnterWorktree、ExitPlanMode、ExitWorktree、ReadFile、ToolSearch、McpCall、WriteFile、Glob、Grep、WebFetch, 以及按配置条件注册的 EnterPlanMode(`enableModelPlanMode`) 与 CodeMode(`code_mode.mode !== "off"`; 见 [function-calling](./function-calling.md))。
+- 追加注册统一在 `createAgentRuntime` 里完成, 终端与 remote 共用同一份: LoadSkill、AskUserQuestion(仅在宿主提供了 `askUser` 回调时)、TeamCreate/SendMessage/TeamDelete/TeamList/TaskStop、Agent、Workflow(`attachWorkflow`)、MCPResources 与 MCP 工具包装; InstallSkill 在 `loadProjectResources !== false`(即项目可信) 时注册, remote 与终端一致, 差别只在各自的信任来源。
 - skills 同时被接成 slash 命令: inline 模式注册为 `prompt` 类型, fork 模式注册为 `skill_fork` 类型（隔离 subagent 里执行, 见 [skills](./skills.md)、[slash-command](./slash-command.md)）。
 
 ## 三、WebSocket 协议
@@ -111,15 +112,15 @@ JSON 帧为 `{ type, data }`。双向 schema 定义在 `src/remote/protocol.ts`�
 | cancel                 | 中断当前 agent loop                     |
 | ping                   | 心跳, 回 pong                           |
 
-### 3.2 server → client（47 种）
+### 3.2 server → client（48 种）
 
-`src/remote/protocol.ts` 的 `ServerMessageSchema` 定义 47 个消息类型。
+`src/remote/protocol.ts` 的 `ServerMessageSchema` 定义 48 个消息类型。
 
 - **连接与会话**: connected（session/cwd/streaming）、commands（slash 命令列表）、status（model/provider/permissionMode/thinkingLevel/thinkingLevels/sandboxEnabled/sandboxAutoAllow/contextWindow 快照）、session_list、runtime_status（运行时状态）、session_tree（会话树）、input_prefill（填入输入框）、clear、command_done、run_state（streaming）、pong、system（系统消息, 可带 markdown 标记）。
 - **历史回放**: replay_user、replay_assistant。
 - **流式输出**: stream_text、stream_end、thinking_text。
 - **工具**: tool_use（toolId/toolName/args）、tool_result（output/isError/elapsed/mcpApp）、tool_output（增量输出）。
-- **交互**: permission_request（id/toolName/description/rememberPatterns）、ask_user（id/questions）、plan_approval_request（id/planPath/planContent）、plan_approval_closed、request_expired（待决请求失效）。
+- **交互**: permission_request（id/toolName/description/rememberPatterns）、ask_user（id/questions）、plan_approval_request（id/planPath/planContent）、plan_approval_closed、interaction_snapshot（pendingIds/planId, 供重连方一次性对齐待决交互）、request_expired（待决请求失效）。
 - **steering**: steering_queued、steering_delivered（流式期间追加消息）。
 - **生命周期**: turn_complete（turn）、loop_complete（stopReason/totalTurns/elapsed）、usage（inputTokens/outputTokens/contextTokens/contextWindow）、error、compact、retry（reason/waitMs）。
 - **面板与状态**: history、todo_update（boardId/tasks）、subagents、background_tasks、teammates、followups。
@@ -165,7 +166,7 @@ JSON 帧为 `{ type, data }`。双向 schema 定义在 `src/remote/protocol.ts`�
 
 来源: `src/remote/browser/src/hooks/`、`src/remote/browser/src/constants.ts`。
 
-- `use-web-socket`: 连接与重连; `use-chat`: 消息 reducer, `ChatItem` 模型, 最多保留 1000 条（`MAX_CHAT_ITEMS`）; `use-auto-scroll`: 跟随滚动, 用户上翻或按住拖拽时暂停; `use-scroll-follow`: 键盘下拉菜单的光标行滚入可视区; `use-theme`; `offline-queue`。
+- `use-web-socket`: 连接与重连; `use-chat`: 消息 reducer, `ChatItem` 模型, 最多保留 1000 条（`MAX_CHAT_ITEMS`）; `use-auto-scroll`: 跟随滚动, 用户上翻或按住拖拽时暂停; `use-theme`; `offline-queue`。
 - WebSocket 断开自动重连（3s 间隔, `RECONNECT_DELAY_MS`）, 连接状态 connecting / connected / reconnecting 展示在状态栏。
 - 高频消息（`stream_text` / `thinking_text` / `tool_output`）按帧合并后经 `requestAnimationFrame` 批量派发, 避免每个 token 一次渲染。
 - **离线队列**: 只重放 `user_message`（上限 100 条 / 1MB, `MAX_PENDING_MESSAGES` / `MAX_PENDING_BYTES`）; 权限/提问/plan 审批、ping、图片上传等离线即视为过期直接丢弃 —— 重连后重放旧授权可能重新授权或触发旧请求, 图片上传体积大且靠服务端应答闭环, 调用方会显式报告丢弃而非静默排队。
@@ -184,7 +185,7 @@ sequenceDiagram
   participant Sig as SIGINT/SIGTERM
   participant RS as RemoteServer.stop()
   participant WS as WS 客户端/服务器
-  participant RA as RemoteAgentHandle
+  participant RA as AgentRuntime
   Sig->>RS: 触发优雅关闭
   RS->>RS: 置 stopping, cancelActiveRun, 清 followups
   RS->>WS: 停定时器, 关闭 WS + HTTP

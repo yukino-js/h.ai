@@ -124,7 +124,7 @@ apps/task_flow/
 9. `journal.Open` (lsm_tree, 目录为空串则禁用)、`consensus.NewLedger` (单成员 raft)。
 10. `engine.OpenReportPeers`: 配置了 `etcd_endpoints` 才启动 yukino_cache gRPC server + ClientPicker; `yukino_cache.NewGroup` 注册报告分组; 有 peers 时 `RegisterPeers`。
 11. 两份 `cache_aside.Service` (sched/cond 定义缓存) + MySQL DAO 适配 + Redis 缓存。
-12. redis_lock client、redis_mq producer (`WithMsgQueueLen`)、`time_wheel.NewRTimeWheel`。
+12. redis_lock client、redis_mq producer (`WithMsgQueueLen`)、`time_wheel.NewRedisDelayQueue`。
 13. `chredis.NewRedisHashRing("task_flow:nodes", ...)` + `consistent_hash.NewConsistentHash` (FNV 哈希器 + `engine.RingMigrator`); `SingletonRegistry.Register` 心跳并把自己加入环。
 14. `engine.NewTXStore` + `tcc.NewTXManager(WithTimeout(30s), WithMonitorTick(5s))`; `NewDispatcher`、`NewReportStore`、`NewDeadLetterMailbox`; 注册两个 TCC 参与者 `execution_reserve` 与 `mq_dispatch`。
 15. `NewExecutor`、`NewConditionPipeline`、`cdc.NewRelay`、`NewMonitor`、`NewMigrator`; `seedDemoTasks` (OnConflict DoNothing)。
@@ -213,7 +213,7 @@ Migrator 是单例角色 (见后文集群协调), 每 `migrate_tick_seconds` (�
 
 ### 分布式时间轮: 单 ZSET + key 索引
 
-`time_wheel.RTimeWheel` 把所有任务放在一个全局有序集合 `yukino_time_wheel_tasks:{wheel}`, 另配一个索引哈希 `yukino_time_wheel_task_index:{wheel}` (key → 任务 JSON)。后台 ticker 每秒醒一次, 用三段 Lua 完成:
+`time_wheel.RedisDelayQueue` 把所有任务放在一个全局有序集合 `yukino_time_wheel_tasks:{wheel}`, 另配一个索引哈希 `yukino_time_wheel_task_index:{wheel}` (key → 任务 JSON)。后台 ticker 每秒醒一次, 用三段 Lua 完成:
 
 - `LuaAddTasks`: 先按 key 从索引哈希取出旧任务并 `ZREM`, 再 `HSET` 写新任务、`ZADD` 入队 (score = `executeAt.Unix()`, member = 任务 JSON)。
 - `LuaDeleteTask`: 从索引哈希取任务 JSON, 取不到返回 0; 否则 `ZREM` 有序集合成员并 `HDEL` 索引——删除只认 key, `executeAt` 参数仍在签名里但不再参与定位。
@@ -477,7 +477,7 @@ Monitor 是另一个单例角色: 本地 `time_wheel.NewTimeWheel(32, 5s)` 驱�
 | 组件            | 问题域                   | taskflow 用法                    | 建议入口文件                                                                           |
 | --------------- | ------------------------ | -------------------------------- | -------------------------------------------------------------------------------------- |
 | redis_mq        | 消息队列                 | exec/cond 两个主题               | `consumer.go`, `producer.go`, `redis/redis.go`                                         |
-| time_wheel      | 延迟任务调度             | 定时触发回调; monitor 本地轮     | `time_wheel.go`, `redis_time_wheel.go`, `time_wheel_lua.go`                            |
+| time_wheel      | 延迟任务调度             | 定时触发回调; monitor 本地轮     | `time_wheel.go`, `redis_delay_queue.go`, `time_wheel_lua.go`                           |
 | redis_lock      | 分布式锁                 | 四处互斥                         | `lock.go`, `red_lock.go`, `lua.go`, `option.go`                                        |
 | consistent_hash | 分片/角色归属            | migrator/monitor 单例            | `consistent_hash.go`, `redis/hash_ring.go`                                             |
 | cache_aside     | 缓存一致性               | 任务定义缓存                     | `service.go`, `redis/cache.go`, `redis/lua.go`                                         |
@@ -493,7 +493,7 @@ Monitor 是另一个单例角色: 本地 `time_wheel.NewTimeWheel(32, 5s)` 驱�
 
 以定时任务 "Daily MySQL Data Inspection" 的 10:00 计划点为例, 把组件串起来:
 
-1. **物化**: Migrator (提前最多 60 分钟) `InsertPending` 一行 `sched:{id}:{unix}` 的 pending 执行, `RTimeWheel.AddTask` 注册全局 ZSET 条目与 key 索引。
+1. **物化**: Migrator (提前最多 60 分钟) `InsertPending` 一行 `sched:{id}:{unix}` 的 pending 执行, `RedisDelayQueue.AddTask` 注册全局 ZSET 条目与 key 索引。
 2. **回调**: 到点后时间轮 Lua 拉出任务, HTTP POST `/internal/v1/fire`。
 3. **门禁 1 (定义)**: Dispatcher 重读任务定义, 校验 enabled 与 `matchesSchedule`。
 4. **门禁 2 (Bloom)**: `MaybeSeen` 命中则查 SQL 确认是否已完成。
@@ -565,7 +565,7 @@ loop:
 
 **本地轮 (`time_wheel.go`)**: `NewTimeWheel(slotNum, tick)`; `slots []*list.List` + `keyToETask map[string]*taskElement{task, pos, cycle, key, executeAt}`; 单个 run goroutine 多路 select (stopChan / addTaskCh / removeTaskCh / ticker)。`getPosAndCircle` 以构造时记下的下一个 tick 为基准换算槽位与圈数: 到期时刻不晚于下一个 tick 时 `ticks = 1`, 否则 `ticks = 1 + ceil((executeAt - nextTick) / tick)`; 再令 `advance = ticks - 1`, 得 `pos = (当前槽 + advance) % slotNum`、`cycle = advance / slotNum`; 同 key 重复 Add 是**替换**。到期时 cycle 大于 0 就减一再等下一圈, 否则起新 goroutine 执行 (带 recover), 并从链表与索引中摘除。taskflow 的 Monitor 用它安排 30s 一轮的清扫; `Stop` 会等 run 循环退出并等待在执行的任务结束。
 
-**分布式轮 (`redis_time_wheel.go`)**: 没有中心进程, 靠 Redis + 多节点扫描。全局一个 ZSET `yukino_time_wheel_tasks:{wheel}` (member = 任务 JSON, score = 执行时刻 Unix 秒) 加一个索引哈希 `yukino_time_wheel_task_index:{wheel}` (key → 任务 JSON); 后台 1s ticker 用三段 Lua (见第一部分) 原子完成 "按 key 替换旧任务 / 按 key 删除 / 按分数取到期并移除"。到期任务交给 16 个 worker、每轮扫描共用一个 30s context 执行 HTTP 回调; 注册前 pre-check method/URL。
+**分布式轮 (`redis_delay_queue.go`)**: 没有中心进程, 靠 Redis + 多节点扫描。全局一个 ZSET `yukino_time_wheel_tasks:{wheel}` (member = 任务 JSON, score = 执行时刻 Unix 秒) 加一个索引哈希 `yukino_time_wheel_task_index:{wheel}` (key → 任务 JSON); 后台 1s ticker 用三段 Lua (见第一部分) 原子完成 "按 key 替换旧任务 / 按 key 删除 / 按分数取到期并移除"。到期任务交给 16 个 worker、每轮扫描共用一个 30s context 执行 HTTP 回调; 注册前 pre-check method/URL。
 
 **开发坑**:
 

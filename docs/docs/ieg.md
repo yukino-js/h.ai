@@ -11,7 +11,7 @@ local_commit: "84fbb86abf04179fdfc5e7bda819e2f2b6790b58"
 
 **NoSQL 管理端部分**不绑定单一代码仓库: native 侧为第三方 C++ `.so` 动态库, JS 绑定经 ffi-napi (评估迁移 N-API Addon), 进程池/连接池基于 generic-pool; 可观测性栈为 prom-client + Prometheus + Grafana、OpenTelemetry (OTLP/Prometheus 导出)、Sentry Node。文中给出的包名、指标名与 API 名称按当前主流版本口径撰写; 具体依赖版本以落地项目的 lockfile 为准, 本文不钉版本号。
 
-**前端监控部分**: SDK 相关章节 (JSError 模型、滚动窗口录屏、sourcemap 反解、FSP 计算、网络监听与批量上报、全链路 trace) 对照本地仓库 `~/github/yukino-sentry/sentry` @ `cfbf83784ac` 核验, 源码路径标注于对应小节; 其余章节 (资源竞态、手写 SWR、引导脚本监控) 为通用工程实践总结, 文中实测数字均标注为记录值或估算示例, 不在该仓库源码内复算。
+**前端监控部分**: SDK 相关章节 (JSError 模型、滚动窗口录屏、sourcemap 反解、FSP 计算、网络监听与批量上报、全链路 trace) 对照本地仓库 `~/github/yukino-sentry/sentry` @ `dbc0d82c3ab` 核验, 源码路径标注于对应小节; 其余章节 (资源竞态、手写 SWR、引导脚本监控) 为通用工程实践总结, 文中实测数字均标注为记录值或估算示例, 不在该仓库源码内复算。
 
 :::
 
@@ -765,8 +765,8 @@ if (shouldScreenRecord) {
 
 两个工程化细节（实现见 `sentry/src/core/error-dedup.ts` 与 `sentry/src/core/handle-code-error.ts`）:
 
-- 错误去重: 用 `Error-message-filename-line-column` 拼接的字符串作为错误签名, 放入容量 1000 的 `BoundedSet`（`sentry/src/utils/data-structures.ts`）, 超出容量时淘汰最早插入的记录, 相同错误只上报一次（由 `repeatCodeError` 配置开关）, 防止循环报错打爆上报通道。对于 filename 为空或 unknown 的错误则跳过去重始终上报, 因为这类错误没有可靠签名, 去重键会误合并不同错误。
-- 批量聚合: 每条错误入队都会重置 2000ms 的防抖窗口, 窗口内无新错误后批量发送; 按 `type-name-message` 分组的同一错误达到 5 次及以上时, 折叠为一条带 `batchErrorLength`（聚合条数）与 `batchErrorLastHappenTime`（最后发生时间）的记录, 不足 5 次仍逐条上报。
+- 错误去重: 用 `Error-message-filename-line-column` 拼出的 `errorId` 作为签名, 交给 `reportOncePerError`（`sentry/src/core/error-dedup.ts`）: 进程内维护 `Map<errorId, 上次上报时间>`, 10s 窗口（`windowMs = 10_000`）内重复签名直接丢弃, 超过 1000 条（`maxFingerprints`）时按插入序淘汰最旧的一条。`repeatCodeError` 的语义是「允许重复上报」—— 默认 `false` 才走去重, 置 `true` 时每次错误都上报。filename 为空或 unknown 的错误跳过去重始终上报, 因为这类错误没有可靠签名, 合并会误伤。
+- 批量聚合: `BatchErrorManager.push` 入队, 满 100 条立即 flush, 否则从**第一条**入队起算 2000ms 定时器（`timeoutID ??=` 只在空时设置, 不是每次重置的防抖）到点 flush; 分组键是 `[type, name, message, traceId, pageUrl, line, column]` 的 JSON, 同组达到 5 条及以上折叠为一条带 `batchErrorLength`（聚合条数）与 `batchErrorLastHappenTime`（最后发生时间）的记录, 不足 5 条仍逐条上报。
 
 ### 跨域脚本错误只有 Script error 的成因与解决
 

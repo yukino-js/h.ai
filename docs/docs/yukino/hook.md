@@ -98,7 +98,7 @@ hooks:
 
 ### 生效范围
 
-HookEngine 只在两处创建: 交互式 UI (src/ui/app.tsx) 和 remote 的 createRemoteAgent (src/remote/server.ts); A2A 复用 createRemoteAgent 并传入 config.hooks (见 [a2a](./a2a.md)), 因此同样生效
+HookEngine 只在两处创建: 交互式 UI (src/ui/app.tsx) 和 remote 的 runtime 装配 (src/remote/runtime-environment.ts → src/runtime/factory.ts); A2A 复用同一套 runtime 装配并传入 config.hooks (见 [a2a](./a2a.md)), 因此同样生效
 
 - print 模式不创建 HookEngine, hook 不生效 (见 [print-mode](./print-mode.md))
 - subagent 不创建 HookEngine, hook 只作用于主 Agent 的循环 (见 [subagent](./subagent.md))
@@ -317,7 +317,7 @@ hooks:
 启动时 validate 全部 hook 配置 (src/hooks/index.ts), 校验失败抛错阻断启动, 两个调用点:
 
 - 交互式 UI: 初始化 LLM 客户端前 (src/ui/app.tsx)
-- remote 的 createRemoteAgent: 创建 agent handle 时 (src/remote/server.ts), [a2a](./a2a.md) 共用这个入口
+- remote 的 runtime 装配: `createRuntimeEnvironment` 构造 `AgentRuntime` 时 (src/remote/runtime-environment.ts), [a2a](./a2a.md) 共用这个入口
 
 校验规则:
 
@@ -338,5 +338,5 @@ hooks:
 - [react-and-agent-loop](./react-and-agent-loop.md): 九个事件在主循环中的触发点与通知 drain 时机
 - [permission](./permission.md): pre_tool_use reject 与权限判定的先后顺序
 - [agents-md-and-memory](./agents-md-and-memory.md): session_start 注入项目约定与长期记忆注入的区别
-- [a2a](./a2a.md): A2A 运行时复用 createRemoteAgent 装配 HookEngine 的路径
+- [a2a](./a2a.md): A2A 运行时复用同一套 runtime 装配接 HookEngine 的路径
 - [remote](./remote.md): remote 宿主中 MCP Apps 工具调用的 pre-tool hook 通路
