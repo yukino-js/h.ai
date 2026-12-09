@@ -2,12 +2,12 @@
 title: "Remote 模式: Express + 同端口 WebSocket 桥的浏览器 Agent 服务"
 description: "Remote 模式把 Yukino 变成本地 Web 服务: Express HTTP 与同端口 WebSocket 桥把终端 Agent 循环暴露给浏览器 React 前端; 覆盖 127.0.0.1:18888 默认地址, token + 同源 WS 接入控制, 18 种入站 / 48 种出站消息协议, 请求生命周期与心跳, 前端组件与离线队列, 优雅关闭"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `90a15504e86` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/remote/server.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/remote/server.ts)、[`src/remote/protocol.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/remote/protocol.ts)、[`src/bootstrap/tool-registry.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/bootstrap/tool-registry.ts)
 
@@ -71,7 +71,7 @@ HTTP 层**没有任何账号体系**, 暴露到公网必须自己套反向代理
 来源: `src/remote/server.ts`（`ensureAgent`、`buildEnvironment`）、`src/remote/runtime-environment.ts`（`createRuntimeEnvironment`）、`src/runtime/factory.ts`（`createAgentRuntime`）。
 
 - agent 装配有懒创建兜底: `run()` 启动时不阻塞地尝试 `ensureAgent()`, 内部经 `createRuntimeEnvironment()` 调 `createAgentRuntime` 组装 runtime; 失败（例如 provider 未配置）只记一条警告并向所有客户端广播 `error`, 推迟到第一条消息重试。初始化去重靠共享的 `agentInitPromise`, 并发请求只会触发一次装配。
-- runtime 持有的是引擎的 `AgentRuntime`(会话句柄的唯一形态): 模型、工具注册表、会话、文件历史、任务板、权限检查器、hooks / skills / 记忆都在这一层, remote 只负责把事件翻译成 WS 消息。
+- runtime 持有的是引擎的 `AgentRuntime`(会话句柄的唯一形态): 模型、工具注册表、会话、文件历史、任务板、权限检查器、hooks / skills / 记忆都在这一层, remote 只负责把事件翻译成 WS 消息。会话命令（`tree`、`fork`、`clone`、`export` 等）的占位注册已收敛到默认命令注册表, `createRuntimeEnvironment` 只负责重载项目资源, 不再补注册这批名字。
 - 与 [terminal-ui](./terminal-ui.md) 共享同一套 Agent 循环和会话存储: remote 会话经同一套 `SessionManager` 写进 `~/.yukino/yukino.db`, 既能被 CLI `--resume` 恢复, 也能在浏览器里用 `/resume` 选择器恢复（最多列 50 条, `SESSION_LIST_LIMIT`）。
 - 记忆的后台整理（consolidation）在 remote 和交互式 UI 都会运行, 同一套 `MemoryConsolidator` 门槛: 距上次整理 ≥ 24h、会话数 ≥ 5、文件锁互斥（`src/memory/constants.ts` 的 `DEFAULT_MIN_HOURS` / `DEFAULT_MIN_SESSIONS`）。
 
@@ -147,7 +147,7 @@ JSON 帧为 `{ type, data }`。双向 schema 定义在 `src/remote/protocol.ts`�
 - **待决请求超时**: 10 分钟（`PENDING_REQUEST_TIMEOUT_MS = 10 * 60 * 1000`）无响应自动了结: 权限自动拒绝、提问按空答案继续、plan 审批过期, 均伴随 system 消息。
 - **plan 审批与终端对齐**: plan 模式下一轮运行成功退出 plan（ExitPlanMode/EnterPlanMode 成功）后弹出审批, `yolo` 进 bypassPermissions、`manual` 回 default, 批准后读取 plan 文件构造执行 prompt 自动开工; `feedback` 则把反馈当作新消息继续规划。
 - **双向心跳**: 前端每 10s 发 `ping`（`PING_INTERVAL_MS`）, 服务端只回发送者 `pong`; 服务端每 30s 向每个客户端发 WS 层 ping（`HEARTBEAT_INTERVAL_MS`）, 75s 没收到 pong 就 terminate（`HEARTBEAT_STALE_MS`）, 清理半开连接。
-- **运行中发来的消息**: 普通文本走 steering（`steering_queued` → agent 注入成功后的 `steering_delivered`）, 投递太晚的 leftover 变成后续轮次; `/goal` 控制指令就地处理; slash 命令和 Bash 命令进 followups 队列排队, 空闲槽位腾出后依次重放。
+- **运行中发来的消息**: 普通文本与可 steering 的 prompt 命令（自定义命令、inline skill、命名 workflow、`/ultracode`）走 steering（`steering_queued` → agent 注入成功后的 `steering_delivered`）, 投递太晚的 leftover 变成后续轮次; `/goal` 与 `/warming` 控制指令就地处理; `local` / `local_ui` / `skill_fork` 命令、带 `agent` 的 `/plan` `/review` 以及 Bash 命令进 followups 队列排队, 空闲槽位腾出后依次重放。注册表查不到的 `/xxx` 不再报错, 与普通文本一样进入对话（判定见 [slash-command](./slash-command.md) 的「流式期间」一节）。
 - **空闲唤醒**: 服务端每 250ms 检查一次 leader 邮箱和后台任务通知（`WAKEUP_POLL_INTERVAL_MS`）, 有待投递的就起一轮无用户消息的通知轮（对齐终端的 `useNotificationWakeup`）; teammate 状态每 500ms diff 一次（`TEAMMATE_POLL_INTERVAL_MS`）, 有变化才广播 `teammates`。
 
 ## 四、浏览器前端

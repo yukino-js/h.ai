@@ -2,12 +2,12 @@
 title: "Yukino Code"
 description: "yukino 栏目: 终端 Coding Agent Yukino Code (npm 包 @yukino.js/yukino) 源码解析, 覆盖 ReAct 主循环与事件流、LLM 三协议接入、工具调用与 MCP、system prompt 与上下文压缩、权限/沙箱/Hook、AGENTS.md 与三层记忆 (SQLite 会话树)、Skill 与 Slash Command、Subagent/Agent Team/Workflow/Worktree/Goal 多代理协作、TUI/Print/Remote/A2A/ACP 宿主形态, 以及遥测、任务跟踪与代码评审"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `90a15504e86` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`README.md`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/README.md)、[`package.json`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/package.json)、[`src/cli.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/cli.ts)
 
@@ -27,9 +27,9 @@ flowchart TB
   A --> I[TUI Print RPC Remote A2A ACP]
 ```
 
-yukino-code 仓库 `packages/yukino` (Yukino Code, npm 包 `@yukino.js/yukino`, Node `^22.19.0 || >=23.5.0`) 的系统性源码笔记, 共 28 个页面 (含本落地页). CLI 用 React 19 + Ink 7 渲染单窗格终端界面, 通过可配置的 LLM Provider 驱动「模型到工具再回到模型」的自治循环; 全部文档以该仓库源码为唯一事实依据. 总览篇见 [what-is-an-agent](./what-is-an-agent.md) 与 [yukino-code](./yukino-code.md), 其余页面按子系统拆分, 顺序与侧边栏一致.
+yukino-code 仓库 `packages/yukino` (Yukino Code, npm 包 `@yukino.js/yukino`, Node `^22.19.0 || >=24.0.0`) 的系统性源码笔记, 共 28 个页面 (含本落地页). CLI 用 React 19 + Ink 7 渲染单窗格终端界面, 通过可配置的 LLM Provider 驱动「模型到工具再回到模型」的自治循环; 全部文档以该仓库源码为唯一事实依据. 总览篇见 [what-is-an-agent](./what-is-an-agent.md) 与 [yukino-code](./yukino-code.md), 其余页面按子系统拆分, 顺序与侧边栏一致.
 
-同一 monorepo 下的 `packages/app` 是基于 `@yukino.js/yukino` 的 Electron 桌面端 (Yukino Desktop, 包名 `@yukino.js/app`), 复用同一套 runtime 与 `~/.yukino/config.yaml`; `packages/mcp` 是官方 MCP 工具集, 见 [yukino-mcp](../../fe/yukino-mcp.md). 本栏目只解析 `packages/yukino` 这个 TypeScript 终端形态.
+同一 monorepo 下的 `packages/app` 是基于 `@yukino.js/yukino` 的 Electron 桌面端 (Yukino Desktop, 包名 `@yukino.js/app`), 复用同一套 runtime 与 `~/.yukino/config.yaml`; `packages/mcp` 是官方 MCP 工具集, 见 [yukino-mcp](../../fe/yukino-mcp.md). 本栏目只解析 `packages/yukino` 这个 TypeScript 终端形态; 仓库根目录的 flake (`flake.nix`、`nix/package.nix`、`nix/pnpm.nix`) 负责从源码构建与分发 CLI, 见 [Nix 与 NixOS](../nix.md).
 
 | 页面                                              | 内容概要                                                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -50,7 +50,7 @@ yukino-code 仓库 `packages/yukino` (Yukino Code, npm 包 `@yukino.js/yukino`, 
 | [remote](./remote.md)                             | Remote 模式: Express + 同端口 WebSocket 桥把 Yukino 变成本地 Web 服务, 浏览器 React 前端对齐终端 UI 功能; 覆盖 127.0.0.1:18888 默认地址, token + 同源 WS 接入控制, 18 种入站 / 48 种出站消息协议, 请求生命周期与心跳, 前端组件与离线队列, 优雅关闭                                                                         |
 | [sandbox](./sandbox.md)                           | OS 级沙箱: Bash 命令放进 macOS seatbelt / Linux bubblewrap 隔离执行, 文件系统写入收敛到允许目录, 网络可整体关闭; 覆盖 sandbox 配置与 /sandbox 切换, Sandbox 接口, RuntimeSandbox 策略映射, 每命令独立 worker 与 BashTool 集成, worktree 联动与 auto_allow 免确认                                                           |
 | [skills](./skills.md)                             | Skill: 写给 AI 的 SOP (SKILL.md + YAML frontmatter), inline / fork 两种执行模式; 覆盖三层目录扫描与优先级, 渐进式披露两阶段加载, LoadSkill / InstallSkill 工具, $ARGUMENTS 替换, 热加载三层机制, 自动注册为 Slash Command 与目录型 skill 资产                                                                              |
-| [slash-command](./slash-command.md)               | Slash Command: / 输入在进入 agent loop 前被拦截, 解析, 匹配注册表并按类型 (local / local_ui / prompt / skill_fork) 分派; 覆盖注册顺序与优先级, 内置命令清单, 用户自定义命令与参数替换, 命名 workflow, skill 命令, 输入补全与使用频率追踪, 各前端宿主差异                                                                   |
+| [slash-command](./slash-command.md)               | Slash Command: / 输入在进入 agent loop 前被拦截, 解析, 匹配注册表并按类型 (local / local_ui / prompt / skill_fork) 分派; 覆盖注册顺序与优先级, 未知命令回退为普通消息, 流式期间可 steering 的 prompt 命令, 内置命令清单, 用户自定义命令与参数替换, 命名 workflow, skill 命令, 输入补全与使用频率追踪, 各前端宿主差异       |
 | [subagent](./subagent.md)                         | Yukino 的委派子系统: Agent 工具把有界子任务交给独立的 agent loop 执行, 覆盖参数与校验、角色定义、fork 上下文继承、五层工具过滤、后台异步任务, 以及 teammate 的多团队选择语义                                                                                                                                               |
 | [system-prompt](./system-prompt.md)               | system prompt 的构成: 8 个模块与环境探测、system/tools/messages 三字段的分工与 prompt cache 取舍, 以及 <system-reminder> 动态指令注入与周期性提醒机制                                                                                                                                                                      |
 | [task-tracking](./task-tracking.md)               | 两套同名不同义的 task 机制: TodoWrite 任务板 (私有板与团队共享板、原子增量编辑、依赖校验) 与 TaskManager 后台任务 (登记、通知、TaskOutput/TaskStop), 含多团队下的板选择语义                                                                                                                                                |

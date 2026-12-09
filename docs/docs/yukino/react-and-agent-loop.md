@@ -2,12 +2,12 @@
 title: "ReAct and Agent Loop"
 description: "ReAct 范式与 Agent 主循环: Agent.run() 是 AsyncGenerator<AgentEvent>, 每轮经 abort / 预算检查, reminder 注入, 上下文压缩, LLM 流消费, 错误自愈, max_tokens 恢复与分批工具执行; 覆盖退出条件, Steering, partitionToolCalls 与 StreamingExecutor, Plan Mode 约束"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/agent`、`src/llm`、`src/compact`、`src/prompt`、`src/permissions`）在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/agent`、`src/llm`、`src/compact`、`src/prompt`、`src/permissions`）在 `90a15504e86` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/agent/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/index.ts)、[`src/agent/streaming-executor.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/streaming-executor.ts)、[`src/compact/recovery.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/compact/recovery.ts)
 
@@ -219,6 +219,8 @@ agent loop 运行中 (LLM 正在流式输出或工具正在执行), 用户输入
 - 每条 steering 作为一条 user 消息入历史并持久化, yield `steering_delivered` 事件
 - LLM 响应没有 tool_use 但有排队的 steering 时, 循环继续而不是结束
 - 投递前可以撤回 (`removeSteering`), 用于 UI 中编辑尚未投递的排队消息
+- 内容有三种来源 (`SteeringContent`): 只给文本时按 `@` 引用与图片展开 (`expandAtRefsWithImages`) 后再入历史; 给内容块数组时原样使用（带附件的消息）; 给一个 `() => string` 函数时**到投递时刻才求值** —— inline skill 这类有副作用的 prompt 命令因此不会提前激活 skill, 撤回后也不留痕
+- 只有轮次仍在运行时 `steer()` 才成立（内部要求存在 `abortSignal` 与 `currentAgent`）; 返回 false 时宿主把消息退回 follow-up 队列, 等轮次结束后重放
 
 ## 执行工具
 

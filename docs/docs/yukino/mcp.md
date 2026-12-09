@@ -2,12 +2,12 @@
 title: "MCP"
 description: "MCP 接入: JSON-RPC 2.0 协议与 stdio / streamable http 传输, MCPClient / MCPManager 生命周期, 用户级与项目级配置与环境变量展开, mcp__ 命名与权限匹配, per-server 曝光策略与 eager / native / dispatch 三种延迟加载模式, ToolSearch / McpCall, server instructions 公告与 remote 模式的 MCP Apps"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/mcp`、`src/tools`、`src/config`、`src/permissions`）在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/mcp`、`src/tools`、`src/config`、`src/permissions`）在 `90a15504e86` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/mcp/config.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/mcp/config.ts)、[`src/mcp/manager.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/mcp/manager.ts)、[`src/mcp/strategy.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/mcp/strategy.ts)
 

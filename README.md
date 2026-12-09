@@ -36,7 +36,7 @@ study, internships, and work. It covers three broad areas:
   scheduled-task, task-flow), and libs (yukino_cache, yukino_http, yukino_log,
   yukino_orm, yukino_rpc, yukino_skiplist).
 - **Work notes & research** (`docs/docs`) — TikTok and IEG retrospectives,
-  Docker/Kubernetes and the JSError auto-fix sandbox, protocol research (A2UI, MCP Apps),
+  Docker/Kubernetes/NixOS and the JSError auto-fix sandbox, protocol research (A2UI, MCP Apps),
   coding-agent surveys (Claude Code, Pi), AI framework surveys (LangChain.js, LangGraph.js),
   and three source-analysis columns: `yukino` (the coding-agent CLI), `yukino-dev-agent`,
   and `yukino-ecomm-agent`.

@@ -1,6 +1,6 @@
 ---
 title: "工作文档"
-description: "工作实践、开源项目调研与项目源码解析: TikTok/IEG 工作复盘、Docker/K8s 与 JSError 自动修复云沙箱实战、A2UI/MCP Apps 协议与方案调研、Coding Agent 调研、AI 框架与平台调研, 以及 yukino/yukino-dev-agent/yukino-ecomm-agent 三个项目专栏"
+description: "工作实践、开源项目调研与项目源码解析: TikTok/IEG 工作复盘、Docker/K8s/Nix 与 JSError 自动修复云沙箱实战、A2UI/MCP Apps 协议与方案调研、Coding Agent 调研、AI 框架与平台调研, 以及 yukino/yukino-dev-agent/yukino-ecomm-agent 三个项目专栏"
 ---
 
 **主线一览**
@@ -27,6 +27,7 @@ flowchart TB
 - [ieg](./ieg.md): NoSQL 管理端与前端监控工程实践. 类组件迁移函数组件的语义映射与请求竞态、ffi 调用的内存模型与进程池隔离、TCP 连接池的四类异常处理、闭包引用导致的内存泄漏排查、可观测性体系, 以及 JSError 上报、rrweb 现场还原、sourcemap 定位、资源竞态、FSP 计算与手写 SWR 方案.
 - [docker](./docker.md): Docker 容器原理与工程实践. namespace/cgroups/UnionFS、镜像构建、网络与存储、运行时安全, 以及面试知识体系.
 - [k8s](./k8s.md): Kubernetes 架构与排障. Pod/控制器/Service/调度/探针/资源管理/RBAC, 以及场景题与速刷自检.
+- [nix](./nix.md): Nix 与 NixOS. `/nix/store` 的输入寻址与闭包、Nix 语言与 `mkDerivation`、flakes 的输入锁与纯评估、NixOS 的模块系统与代际回滚; 并以 yukino-code 仓库根目录的 flake 为例, 拆解一个 pnpm + Node CLI 如何从源码构建、包装成三平台产物.
 - [agent-sandbox](./agent-sandbox.md): JSError 自动修复沙箱设计。结合 Yukino Codegen 的进程级工作区隔离，讨论 Kubernetes Job 中的修复流程、复现验证与发布门禁。
 
 ## 协议与方案调研

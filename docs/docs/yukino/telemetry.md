@@ -2,12 +2,12 @@
 title: "Telemetry: 三后端遥测、观测点与隐私洗消"
 description: "遥测子系统: OpenTelemetry/Langfuse/Sentry 三后端的启用条件与装配、agent/LLM/tool 三层观测点与指标、隐私洗消规则, 以及生命周期与环境变量参考"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `90a15504e86` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/telemetry/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/telemetry/index.ts)、[`src/main.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/main.tsx)、[`src/telemetry/providers.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/telemetry/providers.ts)
 

@@ -2,12 +2,12 @@
 title: "OS 级沙箱: macOS seatbelt 与 Linux bubblewrap 的命令隔离"
 description: "OS 级沙箱把 Bash 命令放进 macOS seatbelt / Linux bubblewrap 隔离执行, 文件系统写入收敛到允许目录, 网络可整体关闭; 覆盖 sandbox 配置、RuntimeSandbox、每命令独立 worker、worktree 写根与 auto_allow"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `90a15504e86` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/bootstrap/sandbox.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/bootstrap/sandbox.ts)、[`src/tools/bash.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/tools/bash.ts)、[`src/permissions/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/permissions/index.ts)
 
@@ -80,7 +80,7 @@ if (checker) {
 }
 ```
 
-TUI（`src/ui/app.tsx`）有一份自己的同名闭包, 策略几乎一致, 差别是 `allowWrite` 为 `[cwd, "/tmp", tmpdir()]`（额外硬编码 `/tmp`）; 每次 agent loop 启动和用户用 `!` 前缀直接执行命令前都会重新套用当前开关状态, 并按 `available()` 的真实结果决定权限层的 `sandboxEnabled` / `sandboxAutoAllow` 是否置位 —— 沙箱不可用时 auto_allow 不会生效。
+TUI（`src/ui/app.tsx`）有一份自己的同名闭包, 策略与之一致, `allowWrite` 同样是 `[cwd, tmpdir()]`; 每次 agent loop 启动和用户用 `!` 前缀直接执行命令前都会重新套用当前开关状态, 并按 `available()` 的真实结果决定权限层的 `sandboxEnabled` / `sandboxAutoAllow` 是否置位 —— 沙箱不可用时 auto_allow 不会生效。
 
 临时目录也需要写权限，因为构建工具和 Git 会在那里创建文件。策略路径在交给运行时前会经过 `resolveToolPath` 与 `canonicalPath` 处理。
 
@@ -100,7 +100,7 @@ TUI（`src/ui/app.tsx`）有一份自己的同名闭包, 策略几乎一致, 差
 
 `prepare` 以 `process.execPath` 为可执行文件，传入 `sandbox-worker.js` 和包含命令、策略、shell 路径及命令 ID 的 JSON 参数。每条 Bash 命令使用独立子进程，因为上游 `SandboxManager` 的策略与清理是进程全局的，并行 worktree 和后台命令需要分别持有各自的策略。
 
-worker 在 `SandboxManager.initialize()` 前把 IPC 使用的 `TMPDIR` 设为 `/tmp`，避免深层 worktree 路径超过 Unix socket 路径限制。有原始命令临时目录时将它传入 `CLAUDE_CODE_TMPDIR`。随后 `wrapWithSandboxArgv()` 生成受限执行的参数与环境，`execa` 接管子进程。worker 在退出时向 stderr 附加运行时收集到的沙箱违规信息，并在 `finally` 调用 `SandboxManager.reset()`。收到 SIGINT 或 SIGTERM 时，它通过同一个 `AbortSignal` 取消命令。
+worker 在 `SandboxManager.initialize()` 前把 IPC 使用的 `TMPDIR` 设为 `/tmp`，避免深层 worktree 路径超过 Unix socket 路径限制。原命令临时目录按 `TMPDIR` → `TMP` → `TEMP` 依次回退读取，有值时将它传入 `CLAUDE_CODE_TMPDIR`。随后 `wrapWithSandboxArgv()` 生成受限执行的参数与环境，`execa` 接管子进程。worker 在退出时向 stderr 附加运行时收集到的沙箱违规信息，并在 `finally` 调用 `SandboxManager.reset()`。收到 SIGINT 或 SIGTERM 时，它通过同一个 `AbortSignal` 取消命令。
 
 ## 四、与 Bash 工具的集成
 

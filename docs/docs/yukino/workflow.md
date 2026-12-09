@@ -2,12 +2,12 @@
 title: "Workflow"
 description: "Workflow 子系统: 用确定性 JavaScript 脚本编排多个 subagent, 覆盖脚本模型与注入原语、并发上限、journal 持久化与重放、生命周期回流与 /workflows 监控"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/workflow/`、`src/ui/workflows-dialog.tsx`）在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/workflow/`、`src/ui/workflows-dialog.tsx`）在 `90a15504e86` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/workflow/workflow-tool.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/workflow/workflow-tool.ts)、[`src/workflow/run-workflow.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/workflow/run-workflow.ts)、[`src/workflow/vm.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/workflow/vm.ts)
 

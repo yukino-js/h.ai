@@ -2,12 +2,12 @@
 title: "Yukino 源码解析: 终端 Coding Agent 的子系统机制"
 description: "按 Agent 主循环与事件流、Provider 适配与重试、工具系统与 MCP 延迟加载、上下文压缩与恢复、检查点与 fork、长期记忆、subagents 与团队、coordinator 与持久 goal、权限、Hooks 与沙箱、运行模式与遥测等子系统, 深入论述 Yukino Code 内置核的实现思路与设计取舍, 并以三十一问的设计问答篇补充边界与取舍"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `90a15504e86` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/cli.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/cli.ts)、[`src/main.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/main.tsx)、[`src/agent/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/index.ts)、[`src/bootstrap/tool-registry.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/bootstrap/tool-registry.ts)
 
@@ -657,7 +657,7 @@ else batches.push({ concurrent: safe, blocks: [call] });
 
 ### 19. steering 队列是什么? 为什么在轮次边界投递?
 
-steering 是用户在 Agent 运行中插入的补充消息。它们不会立刻打进对话, 而是先进入队列; 主循环在轮次边界 (工具结果之后、下一次模型调用之前) 统一排空, 逐条作为用户消息注入并发出 steering_delivered 事件。
+steering 是用户在 Agent 运行中插入的补充消息。它们不会立刻打进对话, 而是先进入队列; 主循环在轮次边界 (工具结果之后、下一次模型调用之前) 统一排空, 逐条作为用户消息注入并发出 steering_delivered 事件。队列里装的不只是纯文本: 运行中提交的可 steering 的 prompt 命令 (inline skill、自定义命令、命名 workflow) 也走同一条路径, 它们的 prompt 由 `prepareSteeringPrompt` 决定时机 —— 普通命令立即渲染, inline skill 则把渲染推迟到投递时刻, 以免在消息还没进对话时就激活 skill。
 
 在边界投递有两个原因。第一是配对安全: 如果在工具执行中途插入用户消息, 会破坏 tool_use 与 tool_result 的相邻关系。第二是缓存友好: 边界处插入不会让模型对当前批工具结果的理解错位。队列还支持在投递前撤回 (用户把消息召回编辑器), 以及退出时的排空, 保证不丢用户输入。steering 队列非空同时是目标续跑与预算总结轮的抑制条件——用户在说话时, 机器不抢方向。
 

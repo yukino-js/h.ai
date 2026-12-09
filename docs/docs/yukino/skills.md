@@ -2,12 +2,12 @@
 title: "Skill: 写给 AI 的 SOP, 三层目录扫描与渐进式披露"
 description: "Skill 是带 YAML frontmatter 的 SKILL.md SOP, 支持 inline / fork 两种执行模式; 覆盖三层目录扫描与优先级, 渐进式披露两阶段加载, LoadSkill / InstallSkill 工具, $ARGUMENTS 替换, 热加载三层机制, 自动注册为 Slash Command 与目录型 skill 资产"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `90a15504e86` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/skills/catalog.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/skills/catalog.ts)、[`src/skills/executor.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/skills/executor.ts)、[`src/skills/prompts.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/skills/prompts.ts)
 
@@ -194,7 +194,7 @@ SOP 正文
 
 skill 加载后由 `wireSkillsToRegistry` 逐个注册为 Slash Command（见 [slash-command](./slash-command.md)）:
 
-- inline 模式 → `prompt` 类型命令, handler 执行 `runInline`, 命令行参数作为 args 传入。
+- inline 模式 → `prompt` 类型命令, handler 执行 `runInline`, 命令行参数作为 args 传入。inline skill 命令也是流式期间唯一可以 steering 的 skill 形态: 命令系统返回惰性 prompt, 真正投递时才调用 handler 激活 skill（见 [slash-command](./slash-command.md) 的「流式期间」一节）。
 - fork 模式 → `skill_fork` 类型命令, UI 特殊处理: 构造 fork host 启动 subagent, 结果作为 assistant 消息展示。
 - 描述加 `[skill]` 后缀, 标记 `isSkill` 使其不出现在 `/help` 列表（skill 通过 `/skills` 发现）。
 - 注册顺序: 内置命令 → 用户自定义命令（`~/.yukino/prompts/*.md`）→ skills; 名字冲突时保留先注册的（用户命令优先于 skill）, 重复注册被静默跳过, 保证幂等。

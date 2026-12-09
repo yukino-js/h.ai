@@ -2,12 +2,12 @@
 title: "Permission"
 description: "权限系统: 对每次工具调用回答 allow / ask / deny, 多层短路判定 — plan 守卫, 显式规则, 协调工具, 安全命令白名单, shell 结构分析, 路径沙箱, OS 沙箱自动放行, 模式矩阵; 覆盖规则文件语法与裁决优先级, remember scope 持久化与人在回路审批"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/permissions`、`src/tools`、`src/config`、`src/utils`、`src/teams`）在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/permissions`、`src/tools`、`src/config`、`src/utils`、`src/teams`）在 `90a15504e86` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/permissions/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/permissions/index.ts)、[`src/permissions/shell.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/permissions/shell.ts)、[`tests/permissions.test.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/tests/permissions.test.ts)
 

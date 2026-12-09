@@ -1,19 +1,19 @@
 ---
 title: "Slash Command: 命令拦截、类型分派与内置命令清单"
-description: "Slash Command 以 / 开头的输入在进入 agent loop 前被拦截、解析、匹配注册表并按类型 (local / local_ui / prompt / skill_fork) 分派; 覆盖注册顺序与优先级, 内置命令清单, 用户自定义命令与参数替换, 命名 workflow, skill 命令, 输入补全与使用频率追踪, 各前端宿主差异"
+description: "Slash Command 以 / 开头的输入在进入 agent loop 前被拦截、解析、匹配注册表并按类型 (local / local_ui / prompt / skill_fork) 分派; 覆盖注册顺序与优先级, 未知命令回退为普通消息, 流式期间可 steering 的 prompt 命令, 内置命令清单, 用户自定义命令与参数替换, 命名 workflow, skill 命令, 输入补全与使用频率追踪, 各前端宿主差异"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `90a15504e86` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/commands/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/commands/index.ts)、[`src/commands/commands.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/commands/commands.ts)、[`src/commands/loader.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/commands/loader.ts)
 
 :::
 
-Slash Command: 以 `/` 开头的输入在进入 agent loop 之前被命令系统拦截, 先解析、匹配注册表, 再按命令类型分派 —— 要么就地执行本地 UI 动作, 要么构造 prompt 发给 LLM。命令的定义、解析、注册集中在 `src/commands/`, 分派逻辑由各前端宿主（终端 UI、remote WebSocket server 等）各自实现。本文按「解析与注册 → 四种类型 → TUI 分派流程 → 内置命令清单 → prompt 命令 → 自定义命令 → 命名 workflow → skill 命令 → 补全与频率追踪 → 宿主差异」的顺序展开。
+Slash Command: 以 `/` 开头的输入在进入 agent loop 之前被命令系统拦截, 先解析、匹配注册表, 再按命令类型分派 —— 要么就地执行本地 UI 动作, 要么构造 prompt 发给 LLM。命令的定义、解析、注册集中在 `src/commands/`, 分派逻辑由各前端宿主（终端 UI、remote WebSocket server 等）各自实现。本文按「解析与注册 → 四种类型 → TUI 分派流程 → 流式期间的 steering → 内置命令清单 → prompt 命令 → 自定义命令 → 命名 workflow → skill 命令 → 补全与频率追踪 → 宿主差异」的顺序展开。
 
 **主线一览**
 
@@ -21,7 +21,7 @@ Slash Command: 以 `/` 开头的输入在进入 agent loop 之前被命令系统
 flowchart TD
   A["用户输入 / 开头"] --> B["parse + resolve 解析命令名与 args"]
   B --> C{"注册表命中?"}
-  C -->|否| Z["交回普通用户消息 / Unknown command"]
+  C -->|否| Z["resolve 返回 null: 交回普通用户消息"]
   C -->|是| D{"按类型分派"}
   D --> L["local: handler 结果作为 system 消息"]
   D --> U["local_ui: 动作 token, UI 执行对话框 / 模式切换"]
@@ -40,12 +40,13 @@ flowchart TD
 - 只有以 `/` 开头的输入才进入命令流程; 首个空白之前的部分是命令名, 其余部分去掉首尾空白后作为 `args`。
 - 命令名不允许包含 `/`: 名字里带 `/` 的输入被判定为文件系统路径（如 `/path/to/file`）, `parse` 返回 `null`, 按普通用户消息处理。
 - 注册表查找大小写不敏感（`/HELP` 命中 `help`）, `resolve` 返回注册时的规范命令名。
+- `resolve` 只返回注册表里真实存在的命令: 查不到时返回 `null`, 与「不是命令」的输入走同一条路径 —— 宿主不再输出 `Unknown command`, 而是把这段文本当普通用户消息发给模型。`Unknown command` 只保留在 `/help <name>` 查不到命令时的提示文本里。
 
 `resolve` 还内置了 `/skill` 路由捷径:
 
 - `/skill <name> [args]` 改写为 `/<name> [args]`, 即按名运行 skill。
 - `/skill reload` 路由到 `/skills reload`。
-- `/skill` 不带参数时不改写, 注册表里没有 `skill` 命令, 报 unknown command。
+- `/skill` 不带参数时不改写; 注册表里没有 `skill` 命令, `resolve` 返回 `null`, 这句文本按普通用户消息发送。
 
 ### 1.2 Command 结构与 CommandRegistry
 
@@ -70,11 +71,12 @@ interface Command {
 
 终端 UI（`src/ui/app.tsx`）和 remote WebSocket server（`src/remote/server.ts`）都以 `createDefaultRegistry()` 为底座, 再按顺序追加注册, 名字已被占用时跳过:
 
-1. 内置命令（`src/commands/commands.ts` 的 `createDefaultRegistry`）。
-2. `/provider`: 不在默认注册表里, 由 TUI 和 remote 各自单独注册（remote 侧注释为「镜像终端注册, 让浏览器也能用 /provider」）。
-3. 用户自定义命令 `loadUserCommands()`; 与内置命令冲突时抛错被捕获, 保留内置命令。
-4. skill 命令 `wireSkillsToRegistry()`; 跳过已占用的名字, 所以用户 `*.md` 文件优先于同名 skill。
-5. 命名 workflow 命令 `registerNamedCommands()`; 同样跳过已占用的名字。
+1. 内置命令（`src/commands/commands.ts` 的 `createDefaultRegistry`）: 先注册 `SESSION_COMMAND_NAMES` 里的会话命令（`tree`、`fork`、`clone`、`name`、`tags`、`archive`、`unarchive`、`maintenance`、`export`、`import`、`diagnostics`）与 `warming`, 统一为 `local_ui` 占位命令（handler 原样返回命令名）; 这批命令的真实实现由 TUI 和 remote 各自按名字拦截, 服务会话树、分支、归档与导入导出。remote 侧此前在 `createRuntimeEnvironment` 里补注册, 现已收敛到默认注册表, 两个宿主不再各留一份清单。
+2. `/reload`、`/settings`、`/retry`、`/workflows`、`/ultracode`、`/login`、`/model` 等其余内置命令。
+3. `/provider`: 不在默认注册表里, 由 TUI 和 remote 各自单独注册（remote 侧注释为「镜像终端注册, 让浏览器也能用 /provider」）。
+4. 用户自定义命令 `loadUserCommands()`; 与内置命令冲突时抛错被捕获, 保留内置命令。
+5. skill 命令 `wireSkillsToRegistry()`; 跳过已占用的名字, 所以用户 `*.md` 文件优先于同名 skill。
+6. 命名 workflow 命令 `registerNamedCommands()`; 同样跳过已占用的名字。
 
 ## 二、四种命令类型
 
@@ -99,10 +101,10 @@ interface Command {
 flowchart TD
   A["用户输入 / 开头"] --> B{"resolve 返回 null?"}
   B -->|是| Z["交回普通用户消息"]
-  B -->|否| C{"/mcp 拦截?"}
-  C -->|是| M["reload / connect / list"]
-  C -->|否| D{"注册表查不到?"}
-  D -->|是| U["Unknown command"]
+  B -->|否| C{"会话命令?"}
+  C -->|是| S1["会话树 / 分支 / 归档 / 导入导出"]
+  C -->|否| D{"/mcp 拦截?"}
+  D -->|是| M["reload / connect / list"]
   D -->|否| E{"/goal 拦截?"}
   E -->|是| G["handleGoalCommand 本地处理"]
   E -->|否| F{"/status / /memory 拦截?"}
@@ -112,9 +114,9 @@ flowchart TD
 
 `runSlashCommand` 的判定顺序:
 
-1. `resolve` 返回 `null`（不以 `/` 开头, 或命令名含 `/`）→ 返回 false, 交回普通用户消息路径。
-2. `/mcp` 按名字拦截: `/mcp reload` 重读配置并 reconnect; 否则先尝试连接尚未连接的 server, 再列出已连接 server 和 MCP 工具数。
-3. 注册表查不到 → `Unknown command: /<name>`。
+1. `resolve` 返回 `null`（不以 `/` 开头、命令名含 `/`, 或注册表查不到该名字）→ 返回 false, 交回普通用户消息路径, 这段文本原样发给模型。
+2. 命中 `SESSION_COMMAND_NAMES` → 交给会话管理层: `/tree` 打开会话树或按参数跳转/打标签, `/fork`、`/clone`、`/name`、`/tags`、`/export`、`/import`、`/diagnostics` 走 `sessionTransferCommand` 重建会话, `/archive`、`/unarchive`、`/maintenance` 走 `sessionMaintenanceCommand`。
+3. `/mcp` 按名字拦截: `/mcp reload` 重读配置并 reconnect; 否则先尝试连接尚未连接的 server, 再列出已连接 server 和 MCP 工具数。
 4. `/goal` 按名字拦截: 调用 `handleGoalCommand` 本地处理, 见 [goal](./goal.md)。
 5. `/status`、`/memory` 按名字拦截, 用实时应用状态渲染比注册表 handler 更丰富的输出。
 6. 之后按类型分派: local_ui 走动作 token 的 switch; local 执行 handler 并把结果作为 system 消息（例外: 裸 `/thinking` 且 client 支持设置时打开强度选择器）; prompt 型带 `agent` 的走 `runSubagentCommand`, 不带的把 handler 输出作为用户消息跑一轮 agent loop; skill_fork 走 `runFork`。
@@ -123,12 +125,44 @@ flowchart TD
 
 每次命令执行都会通过 `recordInput` 记录一条带 `commandName`（解析后的规范命令名）的输入历史, 供使用频率统计（见下文）。
 
+### 3.1 流式期间: 可 steering 的 prompt 命令
+
+来源: `src/commands/commands.ts`（`isSteerableCommand`、`prepareSteeringPrompt`）、`src/ui/app.tsx`（`handleSubmit`）、`src/remote/server.ts`（steering 分支）、`src/sdk/agent-session.ts`（`queuePromptCommand`）。
+
+agent loop 正在流式输出时, slash 输入不再一律排队等下一轮, 而是先判断这条命令能不能作为 steering 注入运行中的轮次:
+
+- 判定函数 `isSteerableCommand`: 类型为 `prompt`、没有绑定 `agent`、且名字不是 `goal`。满足条件的命令（用户自定义命令、inline skill、命名 workflow、`/ultracode`）可以把 handler 产出的 prompt 当作本轮用户消息, 在下一个 turn 边界注入。
+- `prepareSteeringPrompt` 决定 prompt 何时求值: 普通 prompt 命令立即调用 handler 拿到字符串; `isSkill` 的 inline skill 返回一个 **惰性函数**, 到投递时刻才执行 handler —— 因为 skill 的 handler 在激活 skill 时才有副作用, 提前求值会在消息还没进对话时就把 skill 挂上, 撤回的 steering 也就留下了脏状态。
+- 不可 steering 的命令（`local` / `local_ui` / `skill_fork`、带 `agent` 的 `/plan` `/review`、`/goal`）与 Bash 命令、空闲前的输入一起进 follow-up 队列, 等槽位空出后重放。
+- handler 产出空字符串时直接丢弃这次提交; `steer()` 因为轮次已结束而失败时, 退回 follow-up 队列。
+- 同一套语义在三个宿主实现: TUI 的 `handleSubmit`、remote 的 `handleSteering`、SDK 的 `queuePromptCommand`（队列里记录命令名与 prompt, 投递时同样按需求值）。SDK 对非可 steering 命令抛 `Expected a queueable prompt command`。
+
+:::tip
+
+流式期间提交 `/skill-name` 这类 inline skill 命令, skill 的激活发生在 steering 真正投递的那一刻; 在投递前用 ↑ 撤回队列消息, 就不会激活它。
+
+:::
+
 ## 四、内置命令清单
 
 来源: `src/commands/commands.ts`（`createDefaultRegistry`）、`src/ui/app.tsx` 与 `src/remote/server.ts` 的类型分派分支。
 
 | 命令                   | 类型     | 行为                                                                                                                                                                                                                                                                                       |
 | ---------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| /tree [query]          | local_ui | 打开会话树（可按 label / go 等参数直接定位条目）, 用于在分支历史里跳转; 由宿主按名字拦截（见 [agents-md-and-memory](./agents-md-and-memory.md) 的会话树）                                                                                                                                  |
+| /fork [entryId]        | local_ui | 从指定条目（缺省为最近一条用户消息）分叉出新会话, 原会话保留                                                                                                                                                                                                                               |
+| /clone                 | local_ui | 复制当前会话为新会话并切换过去                                                                                                                                                                                                                                                             |
+| /name [name]           | local_ui | 给会话命名; `/name suggest` 用本地启发式生成候选名并请用户确认                                                                                                                                                                                                                             |
+| /tags [a,b]            | local_ui | 查看或设置会话标签, `/tags clear` 清空                                                                                                                                                                                                                                                     |
+| /archive /unarchive    | local_ui | 归档或取消归档会话, 从默认列表里收起                                                                                                                                                                                                                                                       |
+| /maintenance           | local_ui | 会话库维护: `preview` / `cleanup` / `delete [JSON target]`                                                                                                                                                                                                                                 |
+| /export                | local_ui | 导出会话为 jsonl 或 `--html` 单文件查看器; `--all` 导出整棵会话树                                                                                                                                                                                                                          |
+| /import `<jsonl>`      | local_ui | 从导出文件导入会话                                                                                                                                                                                                                                                                         |
+| /diagnostics [file]    | local_ui | 生成已脱敏的本地诊断预览（`--include-transcript` 附带对话原文）, 可确认后写文件; 不上传任何数据                                                                                                                                                                                            |
+| /warming [status]      | local_ui | 缓存预热控制: `status`（默认）、`stop`、`resume`                                                                                                                                                                                                                                           |
+| /reload                | local_ui | 重读配置与项目资源（skills、命令、MCP、偏好）, 必要时重新请求项目信任                                                                                                                                                                                                                      |
+| /settings              | local_ui | 打开运行时设置面板（展示与偏好）                                                                                                                                                                                                                                                           |
+| /retry [status]        | local_ui | 自动重试控制: `status`（默认）、`on`、`off`、`abort`（取消等待中的重试）                                                                                                                                                                                                                   |
 | /workflows             | local_ui | 无参数打开 workflow 运行监控面板; 带参数交给 `WorkflowService.command`: `list`、`<runId>` 查看结果、`stop <runId>`、`resume <runId>`（见 [workflow](./workflow.md)）                                                                                                                       |
 | /ultracode [args]      | prompt   | handler 拼接 `ULTRACODE_PROMPT` + 任务描述, 引导主 agent 用 Workflow 工具编排多 subagent, 后台运行, 用 /workflows 监控（见 [workflow](./workflow.md)）                                                                                                                                     |
 | /login                 | local_ui | 打开 provider 配置表单, 保存并激活一个 LLM provider                                                                                                                                                                                                                                        |
@@ -254,6 +288,7 @@ skill 目录变动时, 每轮提交前 `refreshSkillsIfNeeded` 自动重载 cata
 - **终端 TUI**（`src/ui/app.tsx`）: 完整四类型分派, 本文「分派流程」一节即其行为。
 - **remote WebSocket / 浏览器**（`src/remote/server.ts`）: 同一注册表加 `/provider` 镜像注册, `handleSlashCommand` 同样按类型分派, 并为 status / memory / mcp / thinking 提供浏览器侧的等价渲染; `/login` 和 `/provider` 在 agent 初始化之前直接广播 provider 列表（见 [remote](./remote.md)）。
 - **print 模式**（`src/print/index.ts`）: print 层只特判 `/ultracode`; `/goal` 由 `AgentSession.prompt` 内部处理(见 [goal](./goal.md)); 它没有命令分派层, 因此注册表里的其它命令(`/workflows`、命名 workflow、skills 命令等)会原样作为 prompt 文本进入模型（见 [print-mode](./print-mode.md)）。
+- **SDK**（`src/sdk/agent-session.ts`）: `prompt()` 把命令文本原样交给 agent loop, 只额外提供 `queuePromptCommand(text, delivery)` 把可 steering 的 prompt 命令排进队列（投递时按需渲染 prompt、记录 `commandName`）; 非可 steering 命令抛 `Expected a queueable prompt command`。
 - **A2A / SDK 运行时**（`createAgentRuntime` 构造的 runtime, `src/remote/runtime-environment.ts`）: 只拦截 `/goal`（本地处理后若有 prompt 再进入 agent loop）, 其他 slash 输入原样进入对话; A2A executor 把任务文本直接传给 `runtime.run`（见 [a2a](./a2a.md)）。
 
 ### 10.1 取舍与适用边界

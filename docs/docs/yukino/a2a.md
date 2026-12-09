@@ -2,12 +2,12 @@
 title: "A2A"
 description: "A2A (Agent2Agent) 互通协议: `--a2a` 模式下 Yukino 作为 A2A 1.0 服务器运行 (默认监听 127.0.0.1:18890), 基于 `@a2a-js/sdk` 提供 Agent Card 发现、JSON-RPC 与 REST 双绑定、artifact 流式助手文本与 input-required 权限握手扩展, 供其他 agent 或编排器发现、派发任务并消费流式更新"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/a2a`、`src/remote`、`src/permission`、`src/session`）在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/a2a`、`src/remote`、`src/permission`、`src/session`）在 `90a15504e86` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/a2a/server.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/a2a/server.ts)、[`src/a2a/card.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/a2a/card.ts)、[`src/a2a/executor.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/a2a/executor.ts)
 
@@ -99,7 +99,7 @@ Agent Card 是 A2A 的服务发现文档, 描述这个 agent 是谁、能做什�
       "protocolVersion": "1.0",
     },
   ],
-  "version": "0.0.24", // 跟随当前运行的 Yukino 版本 (src/bootstrap/version.ts)
+  "version": "0.0.27", // 跟随当前运行的 Yukino 版本 (src/bootstrap/version.ts)
   "capabilities": {
     "streaming": true,
     "pushNotifications": false,

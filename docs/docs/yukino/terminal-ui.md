@@ -2,12 +2,12 @@
 title: "Terminal UI: 交互式 TUI 渲染、输入与快捷键"
 description: "交互式 TUI: 主屏原生滚动加实时帧的渲染模型、stdin 过滤、输入框 (粘贴折叠、剪贴板图片、补全菜单)、快捷键、用户 Bash、Agents 列表、prompt 历史与退出摘要"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `90a15504e86` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/ui/app.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/ui/app.tsx)、[`src/ui/input.tsx`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/ui/input.tsx)、[`src/bootstrap/interaction-summary.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/bootstrap/interaction-summary.ts)
 
@@ -64,15 +64,17 @@ Yukino 使用终端的**主屏**, 不进 alternate screen, 启动时主动写 `\
 - **剪贴板图片**: Ctrl+V（Windows 是 Alt+V, 那里终端保留了 Ctrl+V 做文本粘贴）或空文本粘贴触发读图 —— macOS 走 osascript, Linux 走 wl-paste（Wayland）或 xclip（X11）, Windows 走 PowerShell; 必须是 PNG, 上限 32 MiB。图片存进 `~/.yukino/sessions/artifacts/<session-id>/file-history/`, 文件名取内容 sha256 前 16 位 hex（重复粘贴复用同一文件）, 输入框里显示为 `[Image #1]`; 提交时还原成 cwd 相对的带引号 `'@path'` 引用, 经 @ 展开作为内联图片块发送。
 - 占位符按整体移动/删除（`inputBoundary` 让光标和退格跳过整个标记）, 提交时 `expandPastes` 一次还原, 标记内部的类标记文本不会被二次展开。
 - **补全菜单**: 单行 `/` 开头弹出 slash 命令菜单 —— 先精确、再前缀、再 Fuse.js 模糊; 空查询把最近使用的 5 个命令排在 RECENTLY USED 区; 输入行尾部显示 ghost 补全文本; `/think`/`/thinking` 后接 thinking 级别候选。`@` 弹出文件菜单（`scanCwdFiles` 扫描 cwd 相对路径, 跳过隐藏文件和依赖目录; 结果缓存 30 s, 文件写入或 agent 轮次结束通过 fileFactsVersion 立即失效）, 对光标所在行的 `@` 前缀匹配。slash 菜单只在单行时出现; `@` 菜单在 `/` 开头和 `!`/`!!` 输入下禁用。
-- **提交路由**（`src/ui/app.tsx`）: `!`/`!!` 前缀先走用户 Bash（不经模型）; `/` 走 [slash-command](./slash-command.md); 模型流式期间的普通文本 steering 进运行中的轮次（在下一个轮次边界注入, status 区显示 `Steering:` 行）, 其余情况进 follow-up 队列, 空闲时按序发送（显示 `Follow-up:` 行）; 空输入按 ↑ 把最近一条队列消息弹回编辑器。
+- **提交路由**（`src/ui/app.tsx`）: `!`/`!!` 前缀先走用户 Bash（不经模型）; `/` 先经 `resolve` 判定 —— 流式期间命中可 steering 的 prompt 命令（自定义命令、inline skill、命名 workflow、`/ultracode`）时作为 steering 注入运行中的轮次, 其余命令走 [slash-command](./slash-command.md) 的分派或进 follow-up 队列; 模型流式期间的普通文本同样 steering 进运行中的轮次（在下一个轮次边界注入, status 区显示 `Steering:` 行）, 其余情况进 follow-up 队列, 空闲时按序发送（显示 `Follow-up:` 行）; 忙时 `/goal` 控制子命令、`/warming`、`/retry` 就地处理; 空输入按 ↑ 把最近一条队列消息弹回编辑器。
 
 ```mermaid
 flowchart TD
   A["用户提交输入"] --> B{"前缀?"}
   B -->|"! / !!"| C["用户 Bash (不经模型)"]
-  B -->|"/"| D["slash command 分派"]
+  B -->|"/"| D{"流式中且可 steering?"}
+  D -->|是| F["steering, 投递时才渲染 prompt"]
+  D -->|否| E2["命令分派 / follow-up 队列"]
   B -->|"普通文本"| E{"模型流式期间?"}
-  E -->|是| F["steering, 下一轮边界注入"]
+  E -->|是| F
   E -->|否| G["follow-up 队列, 空闲时发送"]
 ```
 

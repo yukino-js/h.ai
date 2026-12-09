@@ -2,12 +2,12 @@
 title: "ACP: Agent Client Protocol 接入"
 description: "yukino 的 ACP 支持: --acp 走 stdio、--acp-ws 走 WebSocket, 用 @agentclientprotocol/sdk 把 agent 会话暴露给编辑器客户端; 覆盖 initialize 能力声明、new/load/resume/list/close 会话生命周期、prompt 回合到 SessionUpdate 的映射、工具种类与权限请求、模型选择与传输安全"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/acp`、`src/cli.ts`）在 `4f3f122c00e` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。`package.json` 声明 `@agentclientprotocol/sdk` 为 `^2.12.1`。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/acp`、`src/cli.ts`）在 `90a15504e86` 的源码事实撰写；文中的路径、常量与 API 名称均可在该检出中定位。`package.json` 声明 `@agentclientprotocol/sdk` 为 `^2.12.1`。
 
 最新源码入口见[`src/acp/agent.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/acp/agent.ts)、[`src/acp/turn.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/acp/turn.ts)、[`src/acp/updates.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/acp/updates.ts)、[`src/acp/websocket.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/acp/websocket.ts)
 

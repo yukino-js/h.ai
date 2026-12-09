@@ -2,12 +2,12 @@
 title: "What is an Agent: 概念拆解与 Yukino 的形态"
 description: "agent 的概念拆解与 Yukino 的形态: provider 配置与三协议客户端、核心循环、五层架构、七种运行模式、内置工具分组, 以及 plan 文件、任务清单、持久目标三类一等公民制品"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino` 在 `90a15504e86` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/cli.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/cli.ts)、[`src/agent/constants.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/constants.ts)、[`src/agent/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/agent/index.ts)
 
@@ -37,7 +37,7 @@ agent 是 LLM 在循环中根据环境反馈自主使用工具的系统。拆开
 
 ## 二、Yukino 的形态
 
-Yukino 是一个基于终端的 AI coding agent: 以 npm 包 `@yukino.js/yukino`（本检出为 `0.0.24`）发布, 只有一个 bin 入口 `yukino`（`package.json` 的 `bin` 指向 `dist/main.js`, 由 `src/cli.ts` 构建）, `engines.node` 声明 `^22.19.0 || >=23.5.0`。它连接可配置的 LLM provider, 用 React `19.2.7` + Ink `^7.1.1` 渲染终端 UI, 在单个面板里提供流式输出、工具执行反馈、权限对话框和 slash 命令; 除了交互式使用, 还支持脚本化、远程浏览器、agent 互通等宿主形态。
+Yukino 是一个基于终端的 AI coding agent: 以 npm 包 `@yukino.js/yukino`（本检出为 `0.0.27`）发布, 只有一个 bin 入口 `yukino`（`package.json` 的 `bin` 指向 `dist/main.js`, 由 `src/cli.ts` 构建）, `engines.node` 声明 `^22.19.0 || >=24.0.0`。它连接可配置的 LLM provider, 用 React `19.2.7` + Ink `^7.1.1` 渲染终端 UI, 在单个面板里提供流式输出、工具执行反馈、权限对话框和 slash 命令; 除了交互式使用, 还支持脚本化、远程浏览器、agent 互通等宿主形态。
 
 ### 2.1 provider 配置与三协议客户端
 
@@ -121,6 +121,8 @@ graph TD
 ## 六、分发与更新
 
 `npm install -g @yukino.js/yukino` 全局安装后, `yukino update` 检查 npm dist-tag（默认 `latest`, `--tag` 可指定其他 tag）并自更新到更高版本; 版本相同或更低时不做任何操作（`src/update/index.ts`）。TUI 启动时经 `checkForUpdate()`（`src/update/version-check.ts`, 由 `src/ui/use-update-notice.ts` 调用）异步检查新版本, 有可用更新时给出提示, 网络错误不打断界面。
+
+除 npm 与 install.sh / install.ps1 之外, 仓库根目录的 flake 提供第三种分发形态: `nix run .` 直接运行、`nix profile add .#yukino` 装进 profile。它从源码构建 CLI（锁定的 pnpm 依赖 + Node 24），产物与 npm 全局安装无关, 因此 `yukino update` 那套改 npm 全局目录的自更新逻辑不适用于它 —— 升级靠拉取新提交后重新构建, 被别的 flake 引用时则更新对应 input。构建细节与 NixOS 侧的声明式安装见 [Nix 与 NixOS](../nix.md)。
 
 ## 七、Agent 驱动开发中的制品
 

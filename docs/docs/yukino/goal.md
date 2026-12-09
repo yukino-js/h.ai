@@ -2,12 +2,12 @@
 title: "Goal"
 description: "持久目标 (Persistent Goal): GoalManager 状态机、/goal 命令与 Goal 工具三件套, 让 agent 跨轮次、跨用户消息朝一个目标自动推进 — 循环退出前先问是否续跑, 直到完成、受阻或预算耗尽"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/goal`、`src/tools`、`src/agent`、`src/subagent`、`src/session`）在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/goal`、`src/tools`、`src/agent`、`src/subagent`、`src/session`）在 `90a15504e86` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/goal/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/goal/index.ts)、[`src/tools/goal.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/tools/goal.ts)、[`tests/goal.test.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/tests/goal.test.ts)
 

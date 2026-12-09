@@ -2,12 +2,12 @@
 title: "Print Mode"
 description: "Print 模式 (-p / --stdin): 非交互一次性执行, 复用 SDK 的 createAgentSession 装配完整会话, 订阅事件流输出 text 或逐行 stream-json; 覆盖旗标冲突矩阵、/ultracode 特判、与交互模式的真实差异 (权限请求无消费方、计划审批无出口)、waitForBackground 等待策略、status 归并与退出码、result 汇总行字段"
 local_path: "$HOME/github/yukino-code/packages/yukino"
-local_commit: "4f3f122c00e595ca86432ae6a56ceca2bbfc9a86"
+local_commit: "90a15504e869780ec1655d31e00e3bdbd69925ee"
 ---
 
 :::note[事实基线]
 
-本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/print/index.ts`、`src/cli.ts`、`src/bootstrap`、`src/sdk`）在 `4f3f122c00e` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
+本文依据 `$HOME/github/yukino-code/packages/yukino`（子路径 `src/print/index.ts`、`src/cli.ts`、`src/bootstrap`、`src/sdk`）在 `90a15504e86` 的源码事实撰写；文中路径、常量与 API 名称均可在该检出中定位。
 
 最新源码入口见[`src/print/index.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/print/index.ts)、[`src/cli.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/cli.ts)、[`src/sdk/factory.ts`](https://github.com/hangtiancheng/yukino-code/blob/main/packages/yukino/src/sdk/factory.ts)
 
