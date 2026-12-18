@@ -1,12 +1,12 @@
 import { llms } from "fumadocs-core/source";
-import { canonicalUrl, siteBase } from "./site";
+import { canonicalPageUrl, canonicalUrl, searchPath, siteBase } from "./site";
 import { source } from "./source";
 
 const markdown = llms(source, {
   section: () => false,
   renderUrl: (node) => canonicalUrl(node.url),
   renderPage: async (page) =>
-    `# ${page.data.title} (${canonicalUrl(`${page.url}/`)})\n\n${await page.data.getText("processed")}`,
+    `# ${page.data.title} (${canonicalPageUrl(page.url)})\n\n${await page.data.getText("processed")}`,
 });
 
 export async function staticPaths() {
@@ -22,8 +22,8 @@ export async function staticPaths() {
   );
 
   return {
-    pages: ["/", ...pagePaths],
-    files: ["/search.json", ...(await markdown.files())],
+    pages: [...new Set(["/", ...pagePaths])],
+    files: [searchPath, ...(await markdown.files())],
   };
 }
 

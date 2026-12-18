@@ -7,10 +7,20 @@ export const siteOrigin = "https://yukino-js.github.io";
 export const siteBase = "/h.ai/";
 export const githubUrl = "https://github.com/yukino-js/h.ai";
 
+export const searchPath = "/search.json";
+
 export function publicPath(path: string) {
   return `${siteBase}${path.replace(/^\//, "")}`;
 }
 
 export function canonicalUrl(path: string) {
   return new URL(publicPath(path), siteOrigin).href;
+}
+
+export function canonicalPageUrl(url: string) {
+  return canonicalUrl(url === "/" ? "/" : `${url}/`);
+}
+
+export function markdownPath(url: string) {
+  return url === "/" ? "/index.md" : `${url}.md`;
 }

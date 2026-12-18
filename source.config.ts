@@ -26,7 +26,9 @@ const remarkMarkdownExportLinks: Plugin<[], Root> = () => (tree, file) => {
     const path = relative(docsDirectory, fileURLToPath(target))
       .split(sep)
       .join("/");
-    const url = canonicalUrl(`/${getSlugs(path).join("/")}.md${target.hash}`);
+    const slugs = getSlugs(path).join("/");
+    const exportPath = slugs ? `/${slugs}.md` : "/index.md";
+    const url = canonicalUrl(`${exportPath}${target.hash}`);
     replaceSource(file, node, (s) => `[${s.inner(node)}](${url})`, "markdown");
   });
 };

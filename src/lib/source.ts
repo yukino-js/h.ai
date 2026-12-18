@@ -17,3 +17,5 @@ const docs = defineDocs({
 });
 
 export const source = loader({ baseUrl: "/", source: docs.toFumadocsSource() });
+
+export type DocPage = typeof source.$inferPage;
