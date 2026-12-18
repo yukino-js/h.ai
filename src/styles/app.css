@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../");
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 
@@ -12,8 +12,30 @@
   --color-fd-primary-foreground: #101830;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-fd-primary) 24%, transparent);
+}
+
+.document-content h2 {
+  border-bottom: 1px solid var(--color-fd-border);
+  padding-bottom: 0.45rem;
+}
+
+.document-content thead {
+  background: var(--color-fd-muted);
+}
+
+.document-content tbody tr:nth-child(even) {
+  background: var(--color-fd-muted);
+}
+
 .mermaid-diagram svg {
   display: block;
+  width: var(--diagram-width, 100%);
   margin-inline: auto;
   height: auto;
 }

@@ -29,7 +29,7 @@ function Home() {
       {...layoutOptions}
       links={sections.map(({ text, url }) => ({ text, url }))}
     >
-      <main className="home-index mx-auto grid w-full max-w-6xl gap-12 px-6 py-16 md:grid-cols-[1.15fr_1fr] md:items-center md:gap-16 md:px-10 md:py-28">
+      <div className="home-index mx-auto grid w-full max-w-6xl gap-12 px-6 py-16 md:grid-cols-[1.15fr_1fr] md:items-center md:gap-16 md:px-10 md:py-28">
         <section className="max-w-lg">
           <h1 className="text-4xl leading-tight font-bold tracking-tight sm:text-5xl lg:text-6xl">
             写给工程师的
@@ -81,7 +81,7 @@ function Home() {
             </Link>
           ))}
         </nav>
-      </main>
+      </div>
     </HomeLayout>
   );
 }

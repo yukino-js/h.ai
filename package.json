@@ -13,7 +13,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "preview": "vite preview",
+    "preview": "vite preview --mode static-preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --fix --cache --quiet .",
     "format": "prettier -w ./ --experimental-cli",
