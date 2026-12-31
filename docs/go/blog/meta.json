@@ -1,0 +1,14 @@
+{
+  "title": "官方博客译文",
+  "pages": [
+    "13-years-of-go",
+    "go1.18-workspace-best-practice",
+    "go118-beta2",
+    "go118-release",
+    "go118-two-new-tutorial",
+    "go118beta1",
+    "survey-change",
+    "twelve-years-of-go",
+    "when-to-use-generics"
+  ]
+}

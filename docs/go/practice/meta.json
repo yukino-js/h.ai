@@ -1,0 +1,17 @@
+{
+  "title": "标准库与实战",
+  "pages": [
+    "devops-jenkins01",
+    "gin-01",
+    "gin-02",
+    "mysql-01",
+    "redis-01",
+    "rpc-01",
+    "rpc-02",
+    "std-01",
+    "std-02",
+    "style",
+    "style-google",
+    "swagger"
+  ]
+}

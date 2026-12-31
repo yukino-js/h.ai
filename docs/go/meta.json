@@ -1,0 +1,5 @@
+{
+  "title": "Go",
+  "root": true,
+  "pages": ["index", "scripts", "basics", "advanced", "practice", "blog"]
+}
